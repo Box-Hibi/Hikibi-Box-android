@@ -1,5 +1,10 @@
 name: Compilar APK
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -16,7 +21,20 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :app:assembleDebug --stacktrace
+      - name: Publicar APK directo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk HiKibi-Box.apk
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
+          test -n "$VERSION"
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" HiKibi-Box.apk --clobber
+          else
+            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --title "HiKibi Box $VERSION" --notes "APK Android. Descarga el archivo HiKibi-Box.apk."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: HiKibi-Box-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: HiKibi-Box.apk
