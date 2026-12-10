@@ -1,0 +1,29 @@
+/* Full-screen lyrics, isolated from the main player. */
+#lyricsPanel{padding:0!important;background:linear-gradient(155deg,#292a31,#14151b 55%,#090a0d)!important;display:flex;flex-direction:column;animation:lyricsRise .38s cubic-bezier(.2,.85,.25,1);overflow:hidden}
+@keyframes lyricsRise{from{transform:translateY(100%)}to{transform:none}}
+.lyGrab{width:42px;height:4px;border-radius:10px;background:#fff5;align-self:center;margin:10px 0 8px;flex:none}
+#lyricsPanel .lyHeader{display:flex;align-items:center;gap:9px;padding:8px 16px;flex:none}
+#lyArt{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff1;flex:none}
+#lyricsPanel .lyHeader>div{flex:1;min-width:0}
+#lyricsPanel .lyHeader b,#lyricsPanel .lyHeader small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyricsPanel .lyHeader button{width:34px;height:34px;border-radius:50%;background:#fff1;flex:none}
+.karaokeTools{display:flex;gap:8px;padding:6px 20px}
+.karaokeTools button{padding:8px 14px;border-radius:18px;background:#fff1;color:white;font-size:12px}
+.karaokeTools button:disabled{opacity:.35}
+#lyricsPanel #lyrics{flex:1;min-height:0;margin:0;padding:12px 25px 32vh!important;background:none;mask-image:none;text-align:left;scrollbar-width:none}
+#lyricsPanel #lyrics.synced:before,#lyricsPanel #lyrics.synced:after{content:none!important;display:none!important}
+#lyricsPanel #lyrics.synced p{font-size:clamp(25px,7vw,36px);line-height:1.25;letter-spacing:-.025em;margin:0 0 25px;font-weight:800;color:#fff;opacity:.3;filter:blur(.8px);transform:scale(.96);transform-origin:left center;transition:opacity .4s,filter .4s,transform .4s}
+#lyricsPanel #lyrics.synced p.near{opacity:.52;filter:none}
+#lyricsPanel #lyrics.synced p.current{opacity:1;filter:none;transform:none;text-shadow:0 0 22px #ffffff25}
+#lyricsPanel.karaokeOn #lyrics p.current .karaokeWord{color:#ffffff55;transition:color .12s}
+#lyricsPanel.karaokeOn #lyrics p.current .karaokeWord.sung{color:white}
+#lyricsPanel.karaokeOn #lyrics p.current .karaokeWord.wordNow{color:#fff;text-shadow:0 0 15px #ffffffa0}
+#lyricsPanel .lyFooter{padding:10px 24px max(16px,env(safe-area-inset-bottom));background:#101115;color:white;flex:none}
+#lyricsPanel .lyControls{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+#lyricsPanel #lyPlay{background:white;color:#141414;width:60px;height:60px;border-radius:50%}
+#lyricsPanel #lySeek{width:100%;accent-color:white}
+#lyQueue{display:block;margin:6px auto;color:#fff9;font-size:13px}
+#lyricsPanel.quietLyrics .lyHeader,#lyricsPanel.quietLyrics .lyFooter,#lyricsPanel.quietLyrics .karaokeTools{display:none}
+#lyricsHelp:empty{display:none}
+#lyRepeat[data-repeat="1"]{position:relative}
+#lyRepeat[data-repeat="1"]:after{content:"1";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:800;background:#101115}
