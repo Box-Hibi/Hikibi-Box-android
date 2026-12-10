@@ -20,7 +20,7 @@ final class FastAudioPlayer {
  private static final OkHttpClient HTTP=new OkHttpClient.Builder().connectTimeout(8,TimeUnit.SECONDS).readTimeout(20,TimeUnit.SECONDS).build();
  final Context context; android.media.audiofx.Equalizer eq; final ExoPlayer exo; Prepared prepared;Completed completed;Info info;Error error;boolean initialReady=false,released=false;
  FastAudioPlayer(Context c){context=c.getApplicationContext();
- DefaultLoadControl control=new DefaultLoadControl.Builder().setBufferDurationsMs(10000,45000,650,1800).setPrioritizeTimeOverSizeThresholds(true).build();
+ DefaultLoadControl control=new DefaultLoadControl.Builder().setBufferDurationsMs(5000,15000,350,900).setPrioritizeTimeOverSizeThresholds(true).build();
  DefaultDataSource.Factory factory=new DefaultDataSource.Factory(c,new OkHttpDataSource.Factory(HTTP));
  exo=new ExoPlayer.Builder(c).setLoadControl(control).setMediaSourceFactory(new DefaultMediaSourceFactory(factory)).build();
  exo.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),false);
