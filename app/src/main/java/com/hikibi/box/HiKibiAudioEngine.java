@@ -15,6 +15,7 @@ final class HiKibiAudioEngine {
  void clear(){urls.clear();}
  JSONArray search(String query)throws Exception{
  String key=query.trim().toLowerCase(Locale.ROOT);Entry hit=catalog.get(key);if(hit!=null&&hit.valid(300000))return new JSONArray(hit.value);
+ try{JSONArray primary=InnerTubeCatalog.search(query);if(primary.length()>0){if(catalog.size()>60)catalog.clear();catalog.put(key,new Entry(primary.toString()));android.util.Log.i("HiKibiSearch","provider=innertubex results="+primary.length());return primary;}}catch(Exception ex){android.util.Log.w("HiKibiSearch","InnerTubeX catalog unavailable: "+ex.getClass().getSimpleName());}
  var extractor=ServiceList.YouTube.getSearchExtractor(query,Collections.singletonList(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS),"");
  extractor.fetchPage();JSONArray out=new JSONArray();Set<String> seen=new HashSet<>();
  for(InfoItem item:extractor.getInitialPage().getItems()){if(!(item instanceof StreamInfoItem))continue;try{StreamInfoItem t=(StreamInfoItem)item;String url=t.getUrl(),title=t.getName();if(url==null||title==null||!seen.add(url)||t.getDuration()>900)continue;JSONObject j=new JSONObject();j.put("url",url);j.put("title",title);j.put("artist",t.getUploaderName()==null?"":t.getUploaderName());j.put("duration",Math.max(0,t.getDuration()));j.put("image",t.getThumbnails().isEmpty()?"":t.getThumbnails().stream().max(Comparator.comparingLong(im->(long)im.getWidth()*im.getHeight())).get().getUrl());out.put(j);if(out.length()>=30)break;}catch(Exception bad){android.util.Log.w("HiKibiSearch","Invalid item",bad);}}
