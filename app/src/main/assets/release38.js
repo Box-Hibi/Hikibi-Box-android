@@ -1,7 +1,7 @@
 (()=>{
-const defaults={enabled:false,bands:[0,0,0,0,0],speed:1,preservePitch:true,bassEnabled:false,bass:400,spatialEnabled:false,spatial:500,loudEnabled:false,loudGain:200};
+const defaults={crossfadeEnabled:true,crossfadeSeconds:5,enabled:false,bands:[0,0,0,0,0],speed:1,preservePitch:true,bassEnabled:false,bass:400,spatialEnabled:false,spatial:500,loudEnabled:false,loudGain:200};
 let cfg={...defaults,...get('hb-eq',{})};if(!Array.isArray(cfg.bands)||cfg.bands.length!==5)cfg.bands=[0,0,0,0,0];
-let timer;function save(){put('hb-eq',cfg);clearTimeout(timer);timer=setTimeout(()=>N?.audioEffects(JSON.stringify(cfg)),120)}
+let timer;function save(){put('hb-eq',cfg);clearTimeout(timer);timer=setTimeout(()=>{N?.audioEffects(JSON.stringify(cfg));N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds))},120)}
 const lab=document.createElement('section');lab.id='hbLab38';lab.hidden=true;document.body.append(lab);
 const style=document.createElement('style');style.textContent=`
 #hbLab38:not([hidden]){display:block;position:fixed;inset:0;z-index:9999;background:var(--bg,#000);color:var(--fg,#fff);overflow:auto}
@@ -37,8 +37,10 @@ range(card('Simulador envolvente','Virtualización estéreo; no es Dolby Atmos',
 range(card('Refuerzo de graves','Aumenta frecuencias bajas','∿','bassEnabled'),'bass','Intensidad',0,100,1,10,v=>v+'%');
 range(card('Sonoridad','Realce de volumen, no normalización LUFS','▥','loudEnabled'),'loudGain','Ganancia',0,6,.5,100,v=>v.toFixed(1)+' dB');
 const speed=card('Velocidad','Ajuste de velocidad de reproducción','◷'),sr=range(speed,'speed','Reproducción',.5,2,.05,1,v=>v.toFixed(2)+'×'),sc=elem('div','labChips');speed.append(sc);for(const v of [.75,1,1.25,1.5,2]){const b=elem('button','',v+'×');b.onclick=()=>{sr.value=v;sr.dispatchEvent(new Event('input'))};sc.append(b)}const row=elem('label','labRow','Preservar tono'),pitch=elem('input');pitch.type='checkbox';pitch.checked=cfg.preservePitch;pitch.onchange=()=>{cfg.preservePitch=pitch.checked;save()};row.append(pitch);speed.append(row);
+range(card('Transiciones','Desvanecimiento entre canciones','⇄','crossfadeEnabled'),'crossfadeSeconds','Duración',1,12,1,1,v=>v+' s');
 const reset=elem('button','labReset','Restablecer audio');reset.onclick=()=>{cfg={...defaults,bands:[0,0,0,0,0]};save();draw()};wrap.append(reset)}
 for(const b of $('futureSettings').querySelectorAll('button'))if(['Hibi Audio','Ecualizador'].includes(b.querySelector('b')?.textContent))b.onclick=()=>{draw();lab.hidden=false};
+N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds));
 const oldReceive=window.receive;window.receive=(ev,d)=>{if(ev==='localTracks'&&Array.isArray(d)){d=d.filter(t=>!t.download||!Object.values(savedOffline).some(x=>x.localUrl===t.url))}oldReceive(ev,d);if(ev==='offlineIndex'){const map=new Map((d||[]).map(x=>[x.localUrl,x.track]));history=unique(history.map(t=>map.get(t.url)||t));put('history',history);if(view==='home')renderHome()}};
 const prevStart38=start;start=function(t){const original=Object.values(savedOffline).find(x=>x.localUrl===t?.url);return prevStart38(original?.track||t)};
 const origTrack38=track;track=function(t,a,tile=false){const el=origTrack38(t,a,tile);if(!canPlay(t)){el.classList.add('offlineUnavailable');el.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation()},true)}return el};
