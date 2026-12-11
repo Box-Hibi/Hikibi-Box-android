@@ -83,4 +83,19 @@ main>div:not([hidden]),.rail>*,#noticePanel:not([hidden]),#now:not([hidden]),#ly
 @keyframes hbLoadSpiral{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.hbBuffering .hbLoadingSpiral{animation:none!important}}
 #followedArtists .hbArtistArt{font-family:Georgia,'Times New Roman',serif!important;font-weight:400!important;font-style:italic;letter-spacing:-.055em;font-size:clamp(36px,11vw,58px)!important}
+</style><style>
+#hbLibraryJobs{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#hbLibraryJobs .hbDlRow{display:grid!important;grid-template-columns:38px minmax(0,1fr) 36px 34px 30px;gap:5px!important;width:100%;min-width:0;box-sizing:border-box}
+#hbLibraryJobs .hbDlRow img{width:38px;height:38px}
+#hbLibraryJobs .hbDlInfo{min-width:0;overflow:hidden}
+#hbLibraryJobs .hbDlRow button{min-width:0!important;padding:3px!important;font-size:12px!important}
+#hbLibraryJobs .hbDlRing{width:36px;height:36px}
+#hbLibraryJobs .hbDlRing span{width:28px;height:28px}
+#offlineDialog:not([hidden]){position:fixed!important;inset:0!important;z-index:99999!important;display:flex!important;align-items:flex-end!important;justify-content:center!important}
+#offlineDialog .sheet{position:relative!important;bottom:auto!important;transform:none!important;opacity:1!important;animation:none!important;max-height:75dvh!important;width:100%!important;max-width:440px!important;overflow-y:auto!important;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
+#offlineBody{display:block!important;width:100%;min-width:0;overflow:visible!important}
+#playlistView .hbBatchProgress{width:100%;max-width:100%;overflow:visible}
+#playlistTracks .track{min-width:0;max-width:100%;box-sizing:border-box}
+#playlistTracks .track .info{min-width:0;flex:1;overflow:hidden}
+#playlistTracks .hbTrackDl{min-width:30px!important;width:auto!important;flex:none!important;white-space:nowrap}
 </style></body></html>
