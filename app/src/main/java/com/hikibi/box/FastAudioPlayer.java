@@ -18,7 +18,7 @@ final class FastAudioPlayer {
  interface Info {boolean call(FastAudioPlayer p,int w,int x);}
  interface Error {boolean call(FastAudioPlayer p,int w,int x);}
  private static final OkHttpClient HTTP=new OkHttpClient.Builder().connectTimeout(8,TimeUnit.SECONDS).readTimeout(20,TimeUnit.SECONDS).build();
- final Context context; android.media.audiofx.Equalizer eq; android.media.audiofx.BassBoost bass; android.media.audiofx.Virtualizer spatial; android.media.audiofx.LoudnessEnhancer loud; ExoPlayer exo; android.media.MediaPlayer disk; boolean diskReady=false; boolean diskFallback=false; String diskPath; Prepared prepared;Completed completed;Info info;Error error;boolean initialReady=false,released=false,localSource=false,localPrimed=false; int retries=0; long lastPosition=-1,lastAdvance=0; int stallRetries=0; boolean retryPending=false; final android.os.Handler retryHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ final Context context; android.media.audiofx.Equalizer eq; android.media.audiofx.BassBoost bass; android.media.audiofx.Virtualizer spatial; android.media.audiofx.LoudnessEnhancer loud; ExoPlayer exo; LocalPcmPlayer pcm; android.media.MediaPlayer disk; boolean diskReady=false; boolean diskFallback=false; String diskPath; Prepared prepared;Completed completed;Info info;Error error;boolean initialReady=false,released=false,localSource=false,localPrimed=false; int retries=0; long lastPosition=-1,lastAdvance=0; int stallRetries=0; boolean retryPending=false; final android.os.Handler retryHandler=new android.os.Handler(android.os.Looper.getMainLooper());
  FastAudioPlayer(Context c){this(c,false);}
  FastAudioPlayer(Context c,boolean local){context=c.getApplicationContext();if(local)return;
  DefaultLoadControl control=new DefaultLoadControl.Builder().setBufferDurationsMs(60000,120000,1000,2500).setPrioritizeTimeOverSizeThresholds(true).build();
@@ -41,16 +41,16 @@ final class FastAudioPlayer {
  if(cfg.optBoolean("loudEnabled"))try{loud=new android.media.audiofx.LoudnessEnhancer(id);loud.setTargetGain(Math.max(0,Math.min(600,cfg.optInt("loudGain",200))));loud.setEnabled(true);}catch(Exception e){android.util.Log.w("HiKibiAudio","Loudness unavailable",e);}
  }
  void setAudioAttributes(AudioAttributes a){}
- void setDataSource(String s){localSource=s.startsWith("/")||s.startsWith("file:");localPrimed=false;if(localSource){diskPath=s.startsWith("file:")?Uri.parse(s).getPath():s;try{disk=new android.media.MediaPlayer();disk.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());disk.setDataSource(diskPath);disk.setOnPreparedListener(m->{if(released||m!=disk)return;diskReady=true;initialReady=true;android.util.Log.i("HiKibiAudio","Local MediaPlayer ready");if(prepared!=null)prepared.call(this);});disk.setOnCompletionListener(m->{if(!released&&m==disk&&completed!=null)completed.call(this);});disk.setOnErrorListener((m,w,x)->{if(!released&&m==disk)fallbackDisk(w,x);return true;});return;}catch(Exception e){if(disk!=null){disk.release();disk=null;}throw new IllegalStateException("No se pudo abrir el audio local",e);}}exo.setMediaItem(MediaItem.fromUri(s.startsWith("/")?Uri.fromFile(new java.io.File(s)):Uri.parse(s)));}
+ void setDataSource(String s){localSource=s.startsWith("/")||s.startsWith("file:");if(localSource){diskPath=s.startsWith("file:")?Uri.parse(s).getPath():s;pcm=new LocalPcmPlayer(diskPath,new LocalPcmPlayer.Listener(){public void ready(){if(released)return;initialReady=true;android.util.Log.i("HiKibiAudio","Local PCM player ready");if(prepared!=null)prepared.call(FastAudioPlayer.this);}public void ended(){if(!released&&completed!=null)completed.call(FastAudioPlayer.this);}public void error(Exception e){android.util.Log.e("HiKibiAudio","Local PCM failure",e);if(!released&&error!=null)error.call(FastAudioPlayer.this,-1,0);}});return;}exo.setMediaItem(MediaItem.fromUri(Uri.parse(s)));}
  private void fallbackDisk(int w,int x){if(error!=null)error.call(this,w,x);}
  void setOnPreparedListener(Prepared l){prepared=l;}void setOnCompletionListener(Completed l){completed=l;}void setOnInfoListener(Info l){info=l;}void setOnErrorListener(Error l){error=l;}
- void prepareAsync(){if(disk!=null){try{disk.prepareAsync();}catch(Exception e){fallbackDisk(-1,0);}}else exo.prepare();}
- void start(){if(disk!=null){disk.setVolume(1f,1f);disk.start();}else exo.play();}
- void pause(){if(disk!=null){if(diskReady)disk.pause();}else exo.pause();}
- boolean isPlaying(){if(disk!=null){try{return diskReady&&disk.isPlaying();}catch(Exception e){return false;}}return exo.isPlaying();}
- int getDuration(){if(disk!=null){try{return diskReady?disk.getDuration():0;}catch(Exception e){return 0;}}long d=exo.getDuration();return d==C.TIME_UNSET?0:(int)Math.min(Integer.MAX_VALUE,d);}
- int getCurrentPosition(){if(disk!=null){try{return diskReady?disk.getCurrentPosition():0;}catch(Exception e){return 0;}}return (int)Math.min(Integer.MAX_VALUE,exo.getCurrentPosition());}
- void seekTo(int p){if(disk!=null){if(diskReady)disk.seekTo(p);}else exo.seekTo(p);}
- void setVolume(float l,float r){if(disk!=null)disk.setVolume(l,r);else exo.setVolume((l+r)/2);}
- void release(){if(!released){released=true;retryHandler.removeCallbacksAndMessages(null);releaseEffects();if(disk!=null){disk.release();disk=null;}if(exo!=null)exo.release();}}
+ void prepareAsync(){if(pcm!=null){pcm.prepare();return;}if(disk!=null){try{disk.prepareAsync();}catch(Exception e){fallbackDisk(-1,0);}}else exo.prepare();}
+ void start(){if(pcm!=null){pcm.start();return;}if(disk!=null){disk.setVolume(1f,1f);disk.start();}else exo.play();}
+ void pause(){if(pcm!=null){pcm.pause();return;}if(disk!=null){if(diskReady)disk.pause();}else exo.pause();}
+ boolean isPlaying(){if(pcm!=null)return pcm.isPlaying();if(disk!=null){try{return diskReady&&disk.isPlaying();}catch(Exception e){return false;}}return exo.isPlaying();}
+ int getDuration(){if(pcm!=null)return pcm.duration();if(disk!=null){try{return diskReady?disk.getDuration():0;}catch(Exception e){return 0;}}long d=exo.getDuration();return d==C.TIME_UNSET?0:(int)Math.min(Integer.MAX_VALUE,d);}
+ int getCurrentPosition(){if(pcm!=null)return pcm.position();if(disk!=null){try{return diskReady?disk.getCurrentPosition():0;}catch(Exception e){return 0;}}return (int)Math.min(Integer.MAX_VALUE,exo.getCurrentPosition());}
+ void seekTo(int p){if(pcm!=null){pcm.seek(p);return;}if(disk!=null){if(diskReady)disk.seekTo(p);}else exo.seekTo(p);}
+ void setVolume(float l,float r){if(pcm!=null){pcm.volume((l+r)/2);return;}if(disk!=null)disk.setVolume(l,r);else exo.setVolume((l+r)/2);}
+ void release(){if(!released){released=true;retryHandler.removeCallbacksAndMessages(null);releaseEffects();if(pcm!=null){pcm.release();pcm=null;}if(disk!=null){disk.release();disk=null;}if(exo!=null)exo.release();}}
 }
