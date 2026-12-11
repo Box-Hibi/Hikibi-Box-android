@@ -1,0 +1,58 @@
+/* Adapted from HiKibi Box 0.25 Edición Cómic. All visual overrides are opt-in. */
+html.cx{--cx-acc:#ffd400;--cx-acc2:#ff3d81;--cx-acc3:#19c2ff;--cx-on1:#111;--cx-on2:#fff;--cx-on3:#111;--ink:#111;--bw:3px;--sh:4px;--dot:rgba(17,17,17,.13);--cx-title:'Bangers','Luckiest Guy','Impact','Arial Black',sans-serif;--cx-body:'Comic Neue','Comic Sans MS','Chalkboard SE','Marker Felt',system-ui,sans-serif;--bg:#fff6d6;--bg2:#fff;--fg:#141414;--mut:#4d4560;--line:#141414;--card:#fff;--soft:#fff;--tile:#141414;--acc:var(--cx-acc);--accfg:var(--cx-on1)}
+html.cx[data-theme=dark]{--bg:#1b1745;--bg2:#26205f;--fg:#fff;--mut:#cfc8f5;--line:#000;--card:#2d2778;--soft:#352e8a;--tile:#000;--dot:rgba(255,255,255,.07);--ink:#000}
+html.cx body{font-family:var(--cx-body);font-weight:700;background:radial-gradient(var(--dot) 1.4px,transparent 1.8px) 0 0/15px 15px,var(--bg)}
+html.cx.nodots body{background:var(--bg)}
+html.cx button,html.cx input,html.cx textarea,html.cx select{font-family:var(--cx-body);font-weight:800}
+html.cx svg{stroke-width:2.6}
+html.cx h1,html.cx h2,html.cx .brand{font-family:var(--cx-title);font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--cx-acc);-webkit-text-stroke:calc(var(--bw)*1.6) var(--ink);paint-order:stroke fill;text-shadow:calc(var(--sh)*.75) calc(var(--sh)*.75) 0 var(--ink);transform:rotate(-1.2deg);transform-origin:left center}
+html.cx h1{font-size:clamp(34px,10vw,46px);line-height:1}html.cx h2{line-height:1.05}html.cx h3{font-family:var(--cx-title);font-weight:400;letter-spacing:.05em;text-transform:uppercase}
+html.cx .eyebrow{font-family:var(--cx-title);color:var(--cx-acc2)}html.cx .sheet h2,html.cx #noticePanel h2,html.cx #editDialog h2{transform:none}
+html.cx .brandMark{color:var(--cx-acc2);filter:drop-shadow(2px 2px 0 var(--ink))}
+html.cx .primary{background:var(--cx-acc);color:var(--cx-on1);border:var(--bw) solid var(--ink);border-radius:16px;box-shadow:var(--sh) var(--sh) 0 var(--ink);font-family:var(--cx-title);letter-spacing:.06em;text-transform:uppercase}
+html.cx .secondary{background:var(--card);color:var(--fg);border:var(--bw) solid var(--ink);border-radius:16px;box-shadow:calc(var(--sh) - 1px) calc(var(--sh) - 1px) 0 var(--ink)}
+html.cx .primary:active,html.cx .secondary:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+html.cx .round,html.cx .hbRound{background:var(--cx-acc2);color:var(--cx-on2);border:var(--bw) solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+html.cx #account,html.cx .avatarCircle{background:var(--cx-acc3);color:var(--cx-on3)}html.cx #bell{background:var(--cx-acc);color:var(--cx-on1)}
+html.cx .homeSearch,html.cx input:not([type=range]):not([type=checkbox]):not([type=color]):not([type=file]),html.cx textarea,html.cx select{background:var(--card)!important;color:var(--fg);border:var(--bw) solid var(--ink)!important;border-radius:16px!important;box-shadow:3px 3px 0 var(--ink)}
+html.cx .tile img,html.cx .mixRail .mixCard img,html.cx .collectionCard img,html.cx .track img{border:var(--bw) solid var(--ink)!important;box-shadow:var(--sh) var(--sh) 0 var(--ink)!important;border-radius:16px!important}
+html.cx .track{margin:0 0 10px;padding:8px 10px 8px 8px;border:var(--bw) solid var(--ink);border-radius:18px;background:var(--card);box-shadow:var(--sh) var(--sh) 0 var(--ink)}
+html.cx .track img{box-shadow:none!important;border-width:2px!important;border-radius:12px!important}
+html.cx .track>button:not(.info){background:var(--cx-acc);color:var(--cx-on1);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+html.cx .track>button.hbHeart.on{background:var(--cx-acc2);color:var(--cx-on2)}
+html.cx .exploreTile{border:var(--bw) solid var(--ink)!important;border-radius:18px!important;box-shadow:var(--sh) var(--sh) 0 var(--ink);font-family:var(--cx-title);letter-spacing:.05em}
+html.cx .exploreGrid>*:nth-child(3n+1){background:var(--cx-acc)!important;color:var(--cx-on1)!important}
+html.cx .exploreGrid>*:nth-child(3n+2){background:var(--cx-acc2)!important;color:var(--cx-on2)!important}
+html.cx .exploreGrid>*:nth-child(3n){background:var(--cx-acc3)!important;color:var(--cx-on3)!important}
+html.cx .shuffleHero{background:var(--cx-acc3);color:var(--cx-on3);border:calc(var(--bw) + 1px) solid var(--ink);border-radius:26px;box-shadow:calc(var(--sh) + 3px) calc(var(--sh) + 3px) 0 var(--ink);transform:rotate(-1.2deg);isolation:isolate}
+html.cx .shuffleHero:before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;background:radial-gradient(#0003 1.6px,transparent 2px) 0 0/10px 10px;mask:linear-gradient(100deg,transparent 30%,#000)}
+html.cx .shuffleHero:after{content:"";position:absolute;right:-6px;bottom:-14px;width:190px;height:190px;z-index:-1;background:var(--cx-acc);clip-path:polygon(50% 0,61% 20%,82% 9%,80% 33%,100% 38%,85% 55%,98% 75%,74% 76%,68% 100%,50% 84%,32% 100%,26% 76%,2% 75%,15% 55%,0 38%,20% 33%,18% 9%,39% 20%);animation:cxSpin 16s linear infinite}
+@keyframes cxSpin{to{transform:rotate(360deg)}}html.cx .shuffleHero h2{color:#fff;font-size:28px}html.cx .shuffleHero p{color:var(--cx-on3)}html.cx .shuffleHero .primary:after{display:none}
+html.cx .libraryFilters button,html.cx .tabs button,html.cx .haChips button{background:var(--card);color:var(--fg);border:var(--bw) solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+html.cx .libraryFilters button.active,html.cx .tabs button.active,html.cx .libraryFilters .on,html.cx .tabs .on{background:var(--cx-acc2);color:var(--cx-on2)}
+html.cx .dock nav{background:var(--card);border:var(--bw) solid var(--ink);box-shadow:var(--sh) var(--sh) 0 var(--ink);backdrop-filter:none}
+html.cx .dock nav button{color:var(--fg)}html.cx .dock nav button.active{color:var(--cx-on1)}html.cx #navBubble i{background:var(--cx-acc);border:var(--bw) solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+html.cx .dock #mini{background:var(--cx-acc2);color:var(--cx-on2);border:var(--bw) solid var(--ink);box-shadow:var(--sh) var(--sh) 0 var(--ink)}
+html.cx .dock #mini small{color:var(--cx-on2)}html.cx .dock #mini img{border:2px solid var(--ink);border-radius:50%}
+html.cx .dock #miniPlay,html.cx .dock #miniNext{background:var(--cx-acc);color:var(--cx-on1);border:2px solid var(--ink)}
+html.cx .dock #miniProgress{height:5px;border-radius:9px;background:#0004}html.cx .dock #miniProgress i{background:var(--cx-acc)}
+html.cx #now:not(.hbAnimatedCover){background:radial-gradient(var(--dot) 1.4px,transparent 1.8px) 0 0/15px 15px,var(--bg)}
+html.cx #now .album{border:calc(var(--bw) + 2px) solid var(--ink)!important;border-radius:26px!important;box-shadow:calc(var(--sh) + 5px) calc(var(--sh) + 5px) 0 var(--ink)!important}
+html.cx #now .controls .primary{background:var(--cx-acc);color:var(--cx-on1)}html.cx #now .controls button:not(.primary),html.cx #now .nowhead button{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);background:var(--card);color:var(--fg)}
+html.cx #now .controls button.on{background:var(--cx-acc2);color:var(--cx-on2)!important}html.cx #seek,html.cx input[type=range]{accent-color:var(--cx-acc2)}
+html.cx #playlistHero,html.cx #artistView .hero,html.cx .settingsProfile,html.cx .listenStats,html.cx .releaseCard,html.cx .sheet,html.cx .hbDlRow,html.cx .hbBatchProgress,html.cx #hbLab38 .labCard{border:var(--bw) solid var(--ink)!important;box-shadow:var(--sh) var(--sh) 0 var(--ink);border-radius:20px;background-color:var(--card)}
+html.cx .settingsGroup>button,html.cx .settingsGroup>.settingsSwitch{border:var(--bw) solid var(--ink)!important;box-shadow:3px 3px 0 var(--ink);background:var(--card)!important}
+html.cx .settingsGroup svg{color:var(--fg)}html.cx .settingsSwitch input:checked{background:var(--cx-acc2)}
+html.cx #hbArtistPortrait,html.cx .hbArtistArt{border:var(--bw) solid var(--ink);box-shadow:var(--sh) var(--sh) 0 var(--ink)}
+html.cx .hbArtistCard{border:var(--bw) solid var(--ink);background:var(--card);border-radius:20px;box-shadow:var(--sh) var(--sh) 0 var(--ink)}
+html.cx #lyricsPanel{background:linear-gradient(155deg,var(--bg2),var(--bg))!important;color:var(--fg)}
+html.cx #lyricsPanel #lyrics.synced p{color:var(--fg)}html.cx #lyricsPanel #lyrics.synced p.current{color:var(--cx-acc);-webkit-text-stroke:1px var(--ink);paint-order:stroke fill}
+html.cx #lyricsPanel .lyFooter{background:var(--card);color:var(--fg)}html.cx #lyricsPanel #lyPlay{background:var(--cx-acc);color:var(--cx-on1);border:var(--bw) solid var(--ink)}
+html.cx .cxPow{position:fixed;z-index:99999;pointer-events:none;font-family:var(--cx-title);font-size:30px;color:var(--cx-acc);-webkit-text-stroke:5px #111;paint-order:stroke fill;text-shadow:3px 3px 0 #111;white-space:nowrap;animation:cxPow .65s ease-out forwards}
+@keyframes cxPow{from{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(.5)}30%{transform:translate(-50%,-75%) rotate(-8deg) scale(1.1)}to{opacity:0;transform:translate(-50%,-125%) rotate(-8deg)}}
+#hbInterfacePanel .cxPal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#hbInterfacePanel .cxPal button{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px}
+#hbInterfacePanel .cxPal button[aria-pressed=true]{outline:2px solid var(--fg)}#hbInterfacePanel .cxDots{display:flex}#hbInterfacePanel .cxDots i{width:22px;height:22px;border:2px solid #111;border-radius:50%}
+#hbInterfacePanel .cxPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#hbInterfacePanel .cxPick input{width:100%;height:44px;min-width:0}
+#hbInterfacePanel label{display:flex;align-items:center;justify-content:space-between;gap:10px}#hbInterfacePanel input[type=range]{max-width:65%}
+html.cx.hbBackground .shuffleHero:after,html.cx body:not(.hbPlaying) #miniCover{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){html.cx .shuffleHero:after,html.cx .cxPow{animation:none!important}}
