@@ -1,5 +1,5 @@
-var connected=true;window.hbConnected=connected;let savedOffline={},downloadBusy=new Set();
-function availableOffline(t){return !!t&&(t.url?.startsWith('local:')?local.some(x=>x.url===t.url):!!savedOffline[t.url]?.localUrl)}
+var connected=false;try{connected=!!N?.initialNetwork()}catch{}window.hbConnected=connected;let savedOffline={},downloadBusy=new Set();try{for(const x of JSON.parse(N?.initialOffline()||'[]'))if(x.track?.url&&x.localUrl)savedOffline[x.track.url]=x}catch{}
+function availableOffline(t){return !!t&&(t.url?.startsWith('local:')?(local.some(x=>x.url===t.url)||Object.values(savedOffline).some(x=>x.localUrl===t.url)):!!savedOffline[t.url]?.localUrl)}
 function offlineSource(t){return savedOffline[t.url]?.localUrl||t.url}
 function offlineToast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(offlineToast.timer);offlineToast.timer=setTimeout(()=>e.hidden=true,3300)}
 function canPlay(t){return connected||availableOffline(t)}
