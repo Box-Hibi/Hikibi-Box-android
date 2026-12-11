@@ -1,0 +1,36 @@
+/* Preserve the portrait UI; only reflow when the display is wide and short. */
+@media (orientation:landscape) and (min-width: 500px) {
+ html,body{overflow-x:hidden}
+ main{max-width:1100px;margin:auto;padding-inline:max(24px,env(safe-area-inset-left))}
+ .dock{width:min(100%,820px)}
+ #now:not([hidden]){max-width:none;width:100%;height:100%;padding:12px max(22px,env(safe-area-inset-right)) 12px max(22px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(140px,42%) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto auto auto;column-gap:clamp(16px,4vw,42px);row-gap:3px;align-content:start;align-items:center;overflow-y:auto}
+ #now>.nowhead{grid-column:1/-1;grid-row:1}
+ #now>.album{grid-column:1;grid-row:2/9;align-self:center;justify-self:center;width:min(100%,calc(100vh - 88px),360px);margin:0;aspect-ratio:1}
+ #now>.titleRow{grid-column:2;grid-row:2;min-width:0}
+ #now>.titleRow h2{margin:0;font-size:clamp(18px,3vw,27px);white-space:nowrap;overflow:hidden}
+ #now>#artist{grid-column:2;grid-row:3;justify-self:start;margin:0;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #now>#status{grid-column:2;grid-row:4;font-size:11px;max-height:30px;overflow:hidden}
+ #now>#seek{grid-column:2;grid-row:5;margin:3px 0}
+ #now>.times{grid-column:2;grid-row:6}
+ #now>.controls{grid-column:2;grid-row:7;margin:4px 0;gap:4px}
+ #now .controls .primary{width:52px;height:52px}
+ #now .controls button:not(.primary){width:38px;height:38px;padding:6px}
+ #now>#lyricsHint{grid-column:2;grid-row:8;height:28px;padding:5px}
+ #now>#nextPreview{grid-column:2;grid-row:9;margin:0}
+ #lyricsPanel:not([hidden]){display:grid;grid-template-columns:minmax(200px,38%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:12px;height:100%;overflow:hidden}
+ #lyricsPanel .lyGrab{display:none}
+ #lyricsPanel .lyHeader{grid-column:1;grid-row:1;min-height:0;padding:8px;gap:5px}
+ #lyricsPanel .lyHeader button{width:30px;height:30px;padding:4px}
+ #lyricsPanel #lyArt{width:36px;height:36px}
+ #lyricsPanel .karaokeTools{grid-column:1;grid-row:2;padding:2px 8px;display:flex;flex-wrap:wrap}
+ #lyricsPanel .lyFooter{grid-column:1;grid-row:3;align-self:center;padding:8px 12px;gap:4px;min-width:0;background:transparent}
+ #lyricsPanel #lyrics{grid-column:2;grid-row:1/4;min-height:0;height:100%;padding:12vh 24px 30vh!important;overflow-y:auto;overscroll-behavior:contain}
+ #lyricsPanel #lyrics.synced p,#lyricsPanel #lyrics.synced p.current{font-size:clamp(22px,3.6vw,38px);line-height:1.24;margin:0 0 20px}
+ #lyricsPanel .lyControls{width:100%;gap:4px;margin:4px 0}
+ #lyricsPanel .lyControls button{padding:6px}
+ #lyricsPanel #lyPlay{width:48px;height:48px}
+ #lyricsPanel #lyQueue{margin:2px auto}
+ #lyricsPanel.quietLyrics{grid-template-columns:1fr}
+ #lyricsPanel.quietLyrics #lyrics{grid-column:1/-1}
+ .overlay .sheet{max-width:740px;margin:auto;max-height:94vh;border-radius:22px}
+}
