@@ -48,7 +48,7 @@ jobs:
           cat "$RUNNER_TEMP/current-cert.txt"
           CURRENT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/current-cert.txt" | sort)
           test -n "$CURRENT"
-          VERSION=$(awk -F "'" '/versionName/{print $2; exit}' app/build.gradle)
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
           mkdir -p "$RUNNER_TEMP/previous-apk"
           if gh release view --json tagName > "$RUNNER_TEMP/latest-release.json" 2>/dev/null; then
             gh release download --pattern HiKibi-Box.apk --dir "$RUNNER_TEMP/previous-apk"
@@ -57,7 +57,7 @@ jobs:
             test -n "$PREVIOUS"
             if [ "$CURRENT" != "$PREVIOUS" ]; then
               LAST_TAG=$(jq -r '.tagName' "$RUNNER_TEMP/latest-release.json")
-              if [ "$VERSION" = "0.38" ] && [[ "$LAST_TAG" =~ ^v?0\.([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -lt 38 ] && ! gh release view v0.38 >/dev/null 2>&1; then
+              if [ "$VERSION" = "0.38" ] && [ "$(printf '%s\n' "$CURRENT" | awk '{print $NF}' | sort -u)" = "212bb8f4f255c676849473cf336b21d0cfb6208ef0904e68746f05f7f9cbbc94" ]; then
                 echo "::notice::Migración autorizada a la firma permanente desde v0.38."
               else
               echo "::error::El certificado no coincide con la última publicación. No se publicará un APK incompatible."
@@ -79,8 +79,9 @@ jobs:
           TAG="v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" HiKibi-Box.apk --clobber
+            gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --title "HiKibi Box $VERSION" --notes "APK Android. Descarga HiKibi-Box.apk. La versión 0.38 inicia la firma permanente: si Android rechaza actualizar desde una versión anterior, guarda tus datos antes de desinstalarla. Las futuras versiones conservarán esta firma."
+            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --latest --title "HiKibi Box $VERSION" --notes "APK Android. Descarga HiKibi-Box.apk. La versión 0.38 inicia la firma permanente: si Android rechaza actualizar desde una versión anterior, guarda tus datos antes de desinstalarla. Las futuras versiones conservarán esta firma."
           fi
       - uses: actions/upload-artifact@v4
         with:
