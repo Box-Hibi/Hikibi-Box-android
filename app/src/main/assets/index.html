@@ -72,4 +72,15 @@ html,body{max-width:100%;overflow-x:hidden;touch-action:pan-y}
 #sleepPanel .hbSleepWheel button{width:100%;height:32px;padding:0;font-size:22px;background:transparent}
 #sleepPanel .hbSleepWheel input{width:100%!important;max-width:none!important;min-width:0!important;text-align:center;font-size:28px!important;font-weight:700;background:transparent;border:0;padding:8px 0;appearance:textfield;box-sizing:border-box}
 #sleepPanel .hbSleepWheel input::-webkit-inner-spin-button{appearance:none}
+</style><style>
+/* Do not replay entrance animations on live view/card updates. */
+main>div:not([hidden]),.rail>*,#noticePanel:not([hidden]),#now:not([hidden]),#lyricsPanel:not([hidden]){animation:none!important}
+.rail img,.tile img{transition:none!important}
+#play .hbLoadingSpiral,#miniPlay .hbLoadingSpiral,#immersivePlay .hbLoadingSpiral,#lyPlay .hbLoadingSpiral{display:none!important;fill:none!important;stroke:none!important;transform-origin:50% 50%}
+#play.hbBuffering>svg:not(.hbLoadingSpiral),#miniPlay.hbBuffering>svg:not(.hbLoadingSpiral),#immersivePlay.hbBuffering>svg:not(.hbLoadingSpiral),#lyPlay.hbBuffering>svg:not(.hbLoadingSpiral){display:none!important}
+#play.hbBuffering .hbLoadingSpiral,#miniPlay.hbBuffering .hbLoadingSpiral,#immersivePlay.hbBuffering .hbLoadingSpiral,#lyPlay.hbBuffering .hbLoadingSpiral{display:block!important;animation:hbLoadSpiral 1.5s linear infinite!important}
+.hbLoadingSpiral path{fill:none!important;stroke:currentColor!important;stroke-width:78!important;stroke-linecap:round}
+@keyframes hbLoadSpiral{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.hbBuffering .hbLoadingSpiral{animation:none!important}}
+#followedArtists .hbArtistArt{font-family:Georgia,'Times New Roman',serif!important;font-weight:400!important;font-style:italic;letter-spacing:-.055em;font-size:clamp(36px,11vw,58px)!important}
 </style></body></html>
