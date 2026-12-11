@@ -1,7 +1,7 @@
 (()=>{
 const defaults={crossfadeEnabled:true,crossfadeSeconds:5,enabled:false,bands:[0,0,0,0,0],speed:1,preservePitch:true,bassEnabled:false,bass:400,spatialEnabled:false,spatial:500,loudEnabled:false,loudGain:200};
-let cfg={...defaults,...get('hb-eq',{})};if(!Array.isArray(cfg.bands)||cfg.bands.length!==5)cfg.bands=[0,0,0,0,0];
-let timer;function save(){put('hb-eq',cfg);clearTimeout(timer);timer=setTimeout(()=>{N?.audioEffects(JSON.stringify(cfg));N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds))},120)}
+let cfg={...defaults,...get('hb-eq',{})};if(!get('hb-crossfade-restored-v48',false)){cfg.crossfadeEnabled=true;put('hb-eq',cfg);put('hb-crossfade-restored-v48',true)}if(!Array.isArray(cfg.bands)||cfg.bands.length!==5)cfg.bands=[0,0,0,0,0];
+let timer;function save(){put('hb-eq',cfg);clearTimeout(timer);timer=setTimeout(()=>{N?.audioEffects(JSON.stringify(cfg));N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds));if(typeof refreshUpcoming==='function')refreshUpcoming(true)},120)}
 const lab=document.createElement('section');lab.id='hbLab38';lab.hidden=true;document.body.append(lab);
 const style=document.createElement('style');style.textContent=`
 #hbLab38:not([hidden]){display:block;position:fixed;inset:0;z-index:9999;background:var(--bg,#000);color:var(--fg,#fff);overflow:auto}
@@ -37,7 +37,7 @@ range(card('Simulador envolvente','Virtualización estéreo; no es Dolby Atmos',
 range(card('Refuerzo de graves','Aumenta frecuencias bajas','∿','bassEnabled'),'bass','Intensidad',0,100,1,10,v=>v+'%');
 range(card('Sonoridad','Realce de volumen, no normalización LUFS','▥','loudEnabled'),'loudGain','Ganancia',0,6,.5,100,v=>v.toFixed(1)+' dB');
 const speed=card('Velocidad','Ajuste de velocidad de reproducción','◷'),sr=range(speed,'speed','Reproducción',.5,2,.05,1,v=>v.toFixed(2)+'×'),sc=elem('div','labChips');speed.append(sc);for(const v of [.75,1,1.25,1.5,2]){const b=elem('button','',v+'×');b.onclick=()=>{sr.value=v;sr.dispatchEvent(new Event('input'))};sc.append(b)}const row=elem('label','labRow','Preservar tono'),pitch=elem('input');pitch.type='checkbox';pitch.checked=cfg.preservePitch;pitch.onchange=()=>{cfg.preservePitch=pitch.checked;save()};row.append(pitch);speed.append(row);
-range(card('Transiciones','Desvanecimiento entre canciones','⇄','crossfadeEnabled'),'crossfadeSeconds','Duración',1,12,1,1,v=>v+' s');
+range(card('Crossfade','Transición suave entre canciones','⇄','crossfadeEnabled'),'crossfadeSeconds','Duración',1,12,1,1,v=>v+' s');
 const reset=elem('button','labReset','Restablecer audio');reset.onclick=()=>{cfg={...defaults,bands:[0,0,0,0,0]};save();draw()};wrap.append(reset)}
 for(const b of $('futureSettings').querySelectorAll('button'))if(['Hibi Audio','Ecualizador'].includes(b.querySelector('b')?.textContent))b.onclick=()=>{draw();lab.hidden=false};
 N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds));
