@@ -6,7 +6,7 @@ import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 final class DlpAudio {
  static boolean initialized; static long lastCheck;
- static synchronized void init(MainActivity a)throws Exception{if(!initialized){YoutubeDL.getInstance().init(a.getApplicationContext());initialized=true;}if(System.currentTimeMillis()-lastCheck>86400000L){try{YoutubeDL.getInstance().updateYoutubeDL(a.getApplicationContext(),YoutubeDL.UpdateChannel.STABLE);lastCheck=System.currentTimeMillis();}catch(Exception ex){android.util.Log.w("HiKibiDownload","Engine update failed",ex);}}}
+ static synchronized void init(MainActivity a)throws Exception{if(!initialized){YoutubeDL.getInstance().init(a.getApplicationContext());initialized=true;}if(System.currentTimeMillis()-lastCheck>86400000L){try{YoutubeDL.getInstance().updateYoutubeDL(a.getApplicationContext(),YoutubeDL.UpdateChannel.STABLE.INSTANCE);lastCheck=System.currentTimeMillis();}catch(Exception ex){android.util.Log.w("HiKibiDownload","Engine update failed",ex);}}}
  static void save(MainActivity a,JSONObject t,File dir,String key)throws Exception{
  String link=t.optString("url");Uri u=Uri.parse(link);if(!"https".equals(u.getScheme())||!java.util.Arrays.asList("www.youtube.com","youtube.com","music.youtube.com","youtu.be","vimeo.com","www.vimeo.com","soundcloud.com","www.soundcloud.com").contains(u.getHost()))throw new IOException("Fuente no compatible");
  init(a);if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("No se pudo crear directorio");String process=java.util.UUID.randomUUID().toString();

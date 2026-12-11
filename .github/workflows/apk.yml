@@ -28,8 +28,7 @@ jobs:
             printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/hibi.jks"
             echo "HIBI_KEYSTORE_FILE=$RUNNER_TEMP/hibi.jks" >> "$GITHUB_ENV"
           else
-            echo "::error::Falta HIBI_KEYSTORE_BASE64. Se bloquea la publicación para evitar APK incompatibles."
-            exit 1
+            echo "::warning::Falta la firma permanente. Se generará solo un APK de prueba, sin publicación oficial."
           fi
       - run: gradle :app:assembleDebug --stacktrace
         env:
@@ -37,6 +36,7 @@ jobs:
           HIBI_KEY_ALIAS: ${{ secrets.HIBI_KEY_ALIAS }}
           HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
       - name: Verificar certificado y compatibilidad con la publicación anterior
+        if: env.HIBI_KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,6 +63,7 @@ jobs:
             exit 1
           fi
       - name: Publicar APK directo
+        if: env.HIBI_KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,4 +79,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: HiKibi-Box-APK
-          path: HiKibi-Box.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
