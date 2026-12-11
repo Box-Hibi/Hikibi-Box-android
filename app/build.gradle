@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 android { namespace 'com.hikibi.box'; compileSdk 37
- defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 26; versionName '0.26' }
+ defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 27; versionName '0.27' }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
