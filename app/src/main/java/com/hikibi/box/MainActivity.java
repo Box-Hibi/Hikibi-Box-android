@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
  @JavascriptInterface public void uiError(String message){android.util.Log.e("HiKibiWeb",message);}
 
  @JavascriptInterface public void audioEffects(String json){getSharedPreferences("audio",MODE_PRIVATE).edit().putString("effects",json).apply();h.post(()->{if(player!=null)player.applyEffects();if(nextPlayer!=null)nextPlayer.applyEffects();});}
+ @JavascriptInterface public void testUpdateNotification(){h.post(()->{if(!UpdateCheck.test(this)){Intent i=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}else emit("notificationTest","Notificación de prueba enviada");});}
+ @Override protected void onResume(){super.onResume();UpdateCheck.checkNow(this);}
  @JavascriptInterface public void checkVersion(){searchIo.execute(()->{try(Response r=http.newCall(new Request.Builder().url("https://api.github.com/repos/Box-Hibi/Hikibi-Box-android/releases/latest").header("Accept","application/vnd.github+json").build()).execute()){if(!r.isSuccessful()||r.body()==null){emit("versionStatus","No hay una versión pública publicada.");return;}emit("versionInfo",new JSONObject(r.body().string()));}catch(Exception e){emit("versionStatus","No se pudieron consultar las actualizaciones.");}});}
 
  @JavascriptInterface public void importFolder(){h.post(()->{android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,94);});}
