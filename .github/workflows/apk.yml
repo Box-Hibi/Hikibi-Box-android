@@ -28,13 +28,40 @@ jobs:
             printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/hibi.jks"
             echo "HIBI_KEYSTORE_FILE=$RUNNER_TEMP/hibi.jks" >> "$GITHUB_ENV"
           else
-            echo "::warning::No se configuró firma estable. Este APK de prueba puede requerir reinstalación."
+            echo "::error::Falta HIBI_KEYSTORE_BASE64. Se bloquea la publicación para evitar APK incompatibles."
+            exit 1
           fi
       - run: gradle :app:assembleDebug --stacktrace
         env:
           HIBI_STORE_PASSWORD: ${{ secrets.HIBI_STORE_PASSWORD }}
           HIBI_KEY_ALIAS: ${{ secrets.HIBI_KEY_ALIAS }}
           HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
+      - name: Verificar certificado y compatibilidad con la publicación anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -n "$APKSIGNER"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          "$APKSIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/current-cert.txt"
+          cat "$RUNNER_TEMP/current-cert.txt"
+          CURRENT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/current-cert.txt" | sort)
+          test -n "$CURRENT"
+          mkdir -p "$RUNNER_TEMP/previous-apk"
+          if gh release view --json tagName > "$RUNNER_TEMP/latest-release.json" 2>/dev/null; then
+            gh release download --pattern HiKibi-Box.apk --dir "$RUNNER_TEMP/previous-apk"
+            "$APKSIGNER" verify --print-certs "$RUNNER_TEMP/previous-apk/HiKibi-Box.apk" > "$RUNNER_TEMP/previous-cert.txt"
+            PREVIOUS=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/previous-cert.txt" | sort)
+            test -n "$PREVIOUS"
+            if [ "$CURRENT" != "$PREVIOUS" ]; then
+              echo "::error::El certificado no coincide con la última publicación. No se publicará un APK incompatible."
+              exit 1
+            fi
+          else
+            echo "::warning::No se pudo obtener la publicación anterior; comprobar manualmente antes de distribuir."
+            exit 1
+          fi
       - name: Publicar APK directo
         env:
           GH_TOKEN: ${{ github.token }}
