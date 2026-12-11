@@ -1,0 +1,12 @@
+(()=>{
+const panel=$('immersive'),video=document.createElement('video');video.id='hbMotionVideo';video.muted=true;video.loop=true;video.playsInline=true;video.preload='none';video.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;display:none';panel.insertBefore(video,panel.querySelector('.immersiveShade'));
+let ready=false,revision=0,active=false;const enabled=()=>get('hb-motion',false);
+function sync(){const want=ready&&enabled()&&!panel.hidden&&!document.hidden;if(want===active)return;active=want;if(want){video.src='https://hikibi.local/motion.mp4?v='+revision;video.style.display='block';video.play().catch(()=>{video.style.display='none';active=false})}else{video.pause();video.removeAttribute('src');video.load();video.style.display='none'}}
+video.onerror=()=>{video.style.display='none';active=false};
+const group=$('futureSettings'),b=document.createElement('button');b.innerHTML='<span><b>HiKibi Motion</b><small>Video personalizado en pantalla completa</small></span><i class="chev"></i>';group.append(b);
+b.onclick=()=>{const body=settingPanel('HiKibi Motion');const note=document.createElement('p');note.textContent='Video MP4 local, en bucle y sin sonido. Solo se reproduce con la pantalla completa abierta.';const label=document.createElement('label');label.textContent='Activar fondo animado ';const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=enabled();toggle.onchange=()=>{put('hb-motion',toggle.checked);sync()};label.append(toggle);const pick=document.createElement('button');pick.className='secondary';pick.textContent='Seleccionar video MP4';pick.onclick=()=>N?.chooseMotion();body.append(note,label,pick)};
+new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',sync);
+const receive=window.receive;window.receive=(e,d)=>{if(e==='motionReady'){ready=!!d;revision++;if(active){active=false;video.pause();video.removeAttribute('src');video.load()}sync();return}if(e==='motionError'){offlineToast(d||'No se pudo cargar el video');return}receive(e,d)};
+N?.motionState();
+const prevArt=art;art=function(img,t){const saved=t&&savedOffline[t.url]?.track?.cachedImage;if(saved){img.onerror=null;img.src=saved;return}prevArt(img,t)};
+})();
