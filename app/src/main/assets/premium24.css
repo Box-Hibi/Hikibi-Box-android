@@ -43,7 +43,7 @@ button[aria-label^="Favor"]:not(.on) svg{color:var(--mut)}
 .settingsGroup>button>i:not(.chev){font-size:0}
 #futureSettings>button{display:flex;align-items:center}
 #futureSettings>button>span{flex:1;text-align:left}
-#futureSettings>button::before{content:"";width:36px;height:36px;border-radius:11px;flex:none;background:linear-gradient(145deg,#8e8e93,#48484a)}
+#futureSettings>button::before{content:none!important;display:none!important}
 .futureRow{align-items:center}
 
 /* ---------- Dock en cristal ---------- */
@@ -265,3 +265,5 @@ main>div:not([hidden]){animation:viewIn .42s var(--ease)}
 [data-theme=light] .nameFx[data-ns=neon]{--g:linear-gradient(90deg,#0094b3,#5a3de0,#0094b3)}
 [data-theme=light] .nameFx[data-ns=aurora]{--g:linear-gradient(90deg,#00a870,#0086c8,#8a3ad8,#00a870)}
 [data-theme=light] .nameFx[data-ns=fire]{--g:linear-gradient(90deg,#c21f00,#e68a00,#ff7a00,#c21f00)}
+
+#futureSettings>button>svg{background:none!important;padding:0!important;border-radius:0!important;color:var(--fg)!important;width:23px!important;height:23px!important;flex:none} .hbCustomTimer{display:grid;gap:12px;padding:12px 0}.hbCustomTimer[hidden]{display:none!important}.hbCustomTimer label{display:flex;align-items:center;justify-content:space-between;gap:12px}.hbCustomTimer input{width:100px;max-width:45%;min-width:0!important;flex:none!important}.hbCustomTimer small{color:var(--mut)}
