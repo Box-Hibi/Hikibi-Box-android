@@ -5,13 +5,13 @@ import android.net.Uri;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 final class DlpAudio {
- static boolean initialized;
- static synchronized void init(MainActivity a)throws Exception{if(!initialized){YoutubeDL.getInstance().init(a.getApplicationContext());initialized=true;}}
+ static boolean initialized; static long lastCheck;
+ static synchronized void init(MainActivity a)throws Exception{if(!initialized){YoutubeDL.getInstance().init(a.getApplicationContext());initialized=true;}if(System.currentTimeMillis()-lastCheck>86400000L){try{YoutubeDL.getInstance().updateYoutubeDL(a.getApplicationContext(),YoutubeDL.UpdateChannel.STABLE);lastCheck=System.currentTimeMillis();}catch(Exception ex){android.util.Log.w("HiKibiDownload","Engine update failed",ex);}}}
  static void save(MainActivity a,JSONObject t,File dir,String key)throws Exception{
  String link=t.optString("url");Uri u=Uri.parse(link);if(!"https".equals(u.getScheme())||!java.util.Arrays.asList("www.youtube.com","youtube.com","music.youtube.com","youtu.be","vimeo.com","www.vimeo.com","soundcloud.com","www.soundcloud.com").contains(u.getHost()))throw new IOException("Fuente no compatible");
- init(a);if(!dir.mkdirs())throw new IOException("No se pudo crear directorio");String process=java.util.UUID.randomUUID().toString();
- YoutubeDLRequest req=new YoutubeDLRequest(link);req.addOption("--no-playlist");req.addOption("--no-config");req.addOption("-f","bestaudio");req.addOption("--max-filesize","150M");req.addOption("--retries","3");req.addOption("-o",new File(dir,"audio.%(ext)s").getAbsolutePath());
- YoutubeDL.getInstance().execute(req,process,(progress,eta,line)->{a.downloadProgress(key,Math.max(0,Math.min(100,progress.intValue())),100,"running");if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))YoutubeDL.getInstance().destroyProcessById(process);return kotlin.Unit.INSTANCE;});
+ init(a);if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("No se pudo crear directorio");String process=java.util.UUID.randomUUID().toString();
+ YoutubeDLRequest req=new YoutubeDLRequest(link);req.addOption("--no-playlist");req.addOption("--continue");req.addOption("--part");req.addOption("--socket-timeout","30");req.addOption("--fragment-retries","10");req.addOption("--no-config");req.addOption("-f","bestaudio");req.addOption("--max-filesize","150M");req.addOption("--retries","3");req.addOption("-o",new File(dir,"audio.%(ext)s").getAbsolutePath());
+ try{YoutubeDL.getInstance().execute(req,process,(progress,eta,line)->{a.downloadProgress(key,Math.max(0,Math.min(100,progress.intValue())),100,"running");if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))YoutubeDL.getInstance().destroyProcessById(process);return kotlin.Unit.INSTANCE;});}catch(Exception ex){if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))return;throw ex;}if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))return;
  File[] files=dir.listFiles(f->f.isFile()&&f.getName().matches("audio\\.(m4a|webm|opus|ogg|mp3|aac|wav|flac)"));if(files==null||files.length!=1)throw new IOException("No se obtuvo un archivo de audio completo");
  File dest=new File(a.musicDir(),"download_"+java.util.UUID.randomUUID()+"_"+files[0].getName());if(!files[0].renameTo(dest))throw new IOException("No se pudo almacenar audio");try{a.linkOffline(t,dest);}catch(Exception ex){dest.delete();throw ex;}a.downloadProgress(key,100,100,"done");
  }
