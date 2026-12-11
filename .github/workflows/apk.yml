@@ -48,6 +48,7 @@ jobs:
           cat "$RUNNER_TEMP/current-cert.txt"
           CURRENT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/current-cert.txt" | sort)
           test -n "$CURRENT"
+          VERSION=$(awk -F "'" '/versionName/{print $2; exit}' app/build.gradle)
           mkdir -p "$RUNNER_TEMP/previous-apk"
           if gh release view --json tagName > "$RUNNER_TEMP/latest-release.json" 2>/dev/null; then
             gh release download --pattern HiKibi-Box.apk --dir "$RUNNER_TEMP/previous-apk"
@@ -55,8 +56,13 @@ jobs:
             PREVIOUS=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/previous-cert.txt" | sort)
             test -n "$PREVIOUS"
             if [ "$CURRENT" != "$PREVIOUS" ]; then
+              LAST_TAG=$(jq -r '.tagName' "$RUNNER_TEMP/latest-release.json")
+              if [ "$VERSION" = "0.38" ] && [[ "$LAST_TAG" =~ ^v?0\.([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -lt 38 ] && ! gh release view v0.38 >/dev/null 2>&1; then
+                echo "::notice::Migración autorizada a la firma permanente desde v0.38."
+              else
               echo "::error::El certificado no coincide con la última publicación. No se publicará un APK incompatible."
               exit 1
+              fi
             fi
           else
             echo "::warning::No se pudo obtener la publicación anterior; comprobar manualmente antes de distribuir."
@@ -74,7 +80,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" HiKibi-Box.apk --clobber
           else
-            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --title "HiKibi Box $VERSION" --notes "APK Android. Descarga el archivo HiKibi-Box.apk."
+            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --title "HiKibi Box $VERSION" --notes "APK Android. Descarga HiKibi-Box.apk. La versión 0.38 inicia la firma permanente: si Android rechaza actualizar desde una versión anterior, guarda tus datos antes de desinstalarla. Las futuras versiones conservarán esta firma."
           fi
       - uses: actions/upload-artifact@v4
         with:
