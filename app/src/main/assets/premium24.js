@@ -78,7 +78,7 @@ const f=document.createElement('form');f.className='dialogForm';
 f.innerHTML=`<input type="text" id="epName" maxlength="40" placeholder="Nombre" value="${esc(get('hb-profile',''))}"><textarea id="epBio" placeholder="Descripción" maxlength="140">${esc(get('hb-bio',''))}</textarea><button type="submit" class="primary">Guardar</button>`;
 f.onsubmit=e=>{e.preventDefault();put('hb-profile',f.querySelector('#epName').value.trim());put('hb-bio',f.querySelector('#epBio').value.trim());$('profileName').value=get('hb-profile','');d.hidden=true;renderProfile()};
 body.append(f);d.hidden=false}
-$('profilePhoto')?.addEventListener('change',()=>setTimeout(()=>{if(!$('profilePanel').hidden)renderProfile()},900));
+$('account').onclick=()=>{renderProfile();$('profilePanel').hidden=false};
 
 /* ---- notificaciones: tarjeta de novedades + campana ---- */
 const news=$('premiumNews');
