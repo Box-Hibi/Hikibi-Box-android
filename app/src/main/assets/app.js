@@ -5,7 +5,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>openView(b.data
  const items=queue.map(t=>({url:t.url,source:offlineSource(t),credits:t.credits,title:t.title,artist:t.artist,duration:t.duration,image:t.image?.startsWith('https://')?t.image:'',hbAuto:t.hbAuto,visited:seen?.(t),available:typeof canPlay!=='function'||canPlay(t)}));
  let cursor=queue[index]?.url===current.url?index:queue.findIndex(t=>t.url===current.url);
  if(cursor<0){cursor=items.length;items.push({...current,source:offlineSource(current),cachedImage:undefined})}
- N.syncQueue(JSON.stringify({items,index:cursor,selecting,planned,repeat,shuffle,preload:get('hb-preload',true)||get('hb-eq',{}).crossfadeEnabled!==false}))
+ N.syncQueue(JSON.stringify({items,index:cursor,selecting,planned,repeat,shuffle,autoplay:!!window.hbNativeAutoplay?.(),preload:get('hb-preload',true)||get('hb-eq',{}).crossfadeEnabled!==false}))
 }
 function restorePlayback(data){
  const saved=queue;

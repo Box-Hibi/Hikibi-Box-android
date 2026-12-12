@@ -44,7 +44,7 @@ final HiKibiAudioEngine engine=new HiKibiAudioEngine(); FastAudioPlayer player; 
  public void seek(int ms){h.post(()->{finishFade();fadeRequested=false;if(ready&&player!=null)try{player.seekTo(Math.max(0,Math.min(ms,player.getDuration())));}catch(Exception e){fail("No se pudo adelantar");}});}
  public void sleepAfter(int seconds){h.post(()->{sleepAtTrackEnd=false;sleepDeadline=seconds>0&&seconds<=604800?SystemClock.elapsedRealtime()+seconds*1000L:0;});}
  public void sleepAtEnd(){h.post(()->{finishFade();fadeRequested=false;sleepDeadline=0;sleepAtTrackEnd=true;});}
- public void pause(){h.post(()->{waitingNetwork=false;finishFade();wantsPlay=false;if(!ready)emit("playing",false);if(ready&&player!=null){try{player.pause();emit("playing",false);fail("En pausa");}catch(Exception e){playbackError("Error al pausar");}}});}
+ public void pause(){h.post(()->{queueRevision++;recommendationPending=false;waitingForRecommendation=false;waitingNetwork=false;finishFade();wantsPlay=false;if(!ready)emit("playing",false);if(ready&&player!=null){try{player.pause();emit("playing",false);fail("En pausa");}catch(Exception e){playbackError("Error al pausar");}}});}
  public void crossfadeSettings(boolean enabled,int seconds){h.post(()->{crossfadeEnabled=enabled;crossfadeMs=Math.max(1000,Math.min(12000,seconds*1000));settingsReceived=true;PlaybackOptions.save(this,enabled,crossfadeMs);if(!enabled){finishFade();fadeRequested=false;}});}
 void initPipe(){NewPipe.init(new Downloader(){@Override public org.schabi.newpipe.extractor.downloader.Response execute(org.schabi.newpipe.extractor.downloader.Request r)throws IOException {Request.Builder q=new Request.Builder().url(r.url()); for(var e:r.headers().entrySet())for(String v:e.getValue())q.addHeader(e.getKey(),v); byte[] data=r.dataToSend(); if(q.build().header("User-Agent")==null)q.header("User-Agent","Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");q.method(r.httpMethod(),data==null?(r.httpMethod().equals("POST")?RequestBody.create(new byte[0],null):null):RequestBody.create(data,null));try(Response s=pipeHttp.newCall(q.build()).execute()){android.util.Log.i("HiKibiNetwork",s.request().url().host()+" HTTP "+s.code());return new org.schabi.newpipe.extractor.downloader.Response(s.code(),s.message(),s.headers().toMultimap(),s.body()==null?"":s.body().string(),s.request().url().toString());}}});}
 static final OkHttpClient pipeHttp=new OkHttpClient.Builder().callTimeout(25,TimeUnit.SECONDS).build();
@@ -94,7 +94,7 @@ static final OkHttpClient pipeHttp=new OkHttpClient.Builder().callTimeout(25,Tim
    refreshWidget();
  }
  void wake(){h.removeCallbacks(tick);h.post(tick);}
- void attach(MainActivity a){observer=a;publish();if(ready){a.emit("ready",player.getDuration());a.emit("playing",player.isPlaying());}wake();}
+ void attach(MainActivity a){queueRevision++;recommendationPending=false;waitingForRecommendation=false;observer=a;publish();if(ready){a.emit("ready",player.getDuration());a.emit("playing",player.isPlaying());}wake();}
  void detach(MainActivity a){if(observer==a){observer=null;checkpoint(true);if(wantsPlay&&ready)preload();else if(!wantsPlay&&!resumeFocus)stopSelf();}}
  JSONObject item(){JSONObject t=queue.optJSONObject(index);return t==null?new JSONObject():t;}
  int position(){return ready&&player!=null?player.getCurrentPosition():Math.max(resumeMs,fallbackPosition);}
@@ -117,7 +117,7 @@ static final OkHttpClient pipeHttp=new OkHttpClient.Builder().callTimeout(25,Tim
        int cursor=data.getInt("index");
        if(items.optJSONObject(cursor)==null)return;
        if(!data.optBoolean("selecting")&&activeTrack!=null&&!activeTrack.equals(items.getJSONObject(cursor).optString("source")))return;
-       state=data;queue=items;index=cursor;played.clear();for(int i=0;i<items.length();i++)if(items.optJSONObject(i).optBoolean("visited"))played.add(i);
+       queueRevision++;recommendationPending=false;waitingForRecommendation=false;recommendationAttempt=0;state=data;queue=items;index=cursor;played.clear();for(int i=0;i<items.length();i++)if(items.optJSONObject(i).optBoolean("visited"))played.add(i);
        prefs().edit().putString("queue",raw).putInt("index",index).putInt("position",item().optString("source").equals(activeTrack)?position():0).apply();
        facade.refresh();
      }catch(JSONException ignored){}
@@ -161,13 +161,46 @@ static final OkHttpClient pipeHttp=new OkHttpClient.Builder().callTimeout(25,Tim
    JSONObject t=queue.optJSONObject(i);
    return t!=null&&t.optBoolean("available",true);
  }
+ final ExecutorService recommendationIo=Executors.newSingleThreadExecutor();
+ boolean recommendationPending=false,waitingForRecommendation=false;
+ int recommendationAttempt=0,queueRevision=0;
+ boolean nativeAutoEnabled(){return observer==null&&state.optBoolean("autoplay",false)&&state.optInt("repeat")==0&&online();}
+ JSONArray recentHistory(){try{return new JSONArray(getSharedPreferences("hibi-ui-state",MODE_PRIVATE).getString("history","[]"));}catch(Exception e){return new JSONArray();}}
+ void extendNative(boolean waiting){
+   if(!nativeAutoEnabled()||activeTrack==null)return;
+   if(waiting)waitingForRecommendation=true;
+   if(recommendationPending||recommendationAttempt>=15)return;
+   int remaining=0;for(int i=index+1;i<queue.length();i++)if(available(i)&&!played.contains(i))remaining++;
+   if(!waiting&&remaining>5)return;
+   final int revision=queueRevision;
+   final String query=QueueRecommendations.query(item(),recentHistory(),recommendationAttempt++);
+   if(query.isEmpty())return;
+   recommendationPending=true;
+   recommendationIo.execute(()->{
+     JSONArray result;try{result=engine.search(query);}catch(Exception e){result=new JSONArray();}
+     final JSONArray found=result;
+     h.post(()->{
+       if(destroyed||revision!=queueRevision)return;
+       recommendationPending=false;
+       if(!nativeAutoEnabled())return;
+       JSONArray extra=QueueRecommendations.select(queue,recentHistory(),found);
+       for(int i=0;i<extra.length();i++)queue.put(extra.optJSONObject(i));
+       if(extra.length()>0){
+         recommendationAttempt=0;
+         prefs().edit().putString("queue",state.toString()).apply();
+         if(waitingForRecommendation){waitingForRecommendation=false;advance(1);}else preload();
+       }else if(recommendationAttempt<15)h.postDelayed(()->{if(revision==queueRevision)extendNative(waitingForRecommendation);},1800);
+     });
+   });
+ }
  void preload(){
    int next=target(1);
    if(next>=0&&next!=index&&state.optBoolean("preload",true))prepareNext(new JSONArray().put(queue.optJSONObject(next).optString("source")).toString());
+   extendNative(false);
  }
  void advance(int direction){
    int next=target(direction);
-   if(next<0)return;
+   if(next<0){if(direction>0)extendNative(true);return;}
    played.add(index);index=next;state.remove("planned");try{state.put("index",index);for(int i=0;i<queue.length();i++){JSONObject entry=queue.optJSONObject(i);if(entry!=null)entry.put("visited",played.contains(i));}}catch(JSONException ignored){}prefs().edit().putString("queue",state.toString()).putInt("index",index).putInt("position",0).apply();
    resumeMs=0;
    play(item().optString("source"));
@@ -200,7 +233,7 @@ static final OkHttpClient pipeHttp=new OkHttpClient.Builder().callTimeout(25,Tim
    network.unregisterNetworkCallback(callback);
    generation++;clearNext();release();am.abandonAudioFocus(focusListener);
    h.removeCallbacksAndMessages(null);
-   audioIo.shutdownNow();warmIo.shutdownNow();fileIo.shutdownNow();
+   audioIo.shutdownNow();warmIo.shutdownNow();fileIo.shutdownNow();recommendationIo.shutdownNow();
    session.release();facade.release();super.onDestroy();
  }
 }

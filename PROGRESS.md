@@ -35,3 +35,7 @@
 - Room schema v2 with explicit non-destructive migration: ordered collection and track tables, observable DAO queries, synchronized legacy writes. Preserves original JSON including custom art and unknown fields.
 - Favorite toggle and new playlist generation moved to Kotlin, wired to legacy UI with fallback. Room remains a mirror until native writes/read parity is validated. No new provisional screen.
 - Signed build and real migration tests pending.
+
+## 0.65
+- Added UI-independent Kotlin queue recommendation policy, URL/title-artist deduplication and recent-history exclusion. Background service can extend eligible queues when no Activity is attached; bounded query attempts, cancellation guards, existing catalog provider and persisted queue.
+- Legacy foreground autoplay retained for parity; repeat and offline modes are excluded from background extension. No new provisional UI. Device tests and signed build pending.
