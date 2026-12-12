@@ -26,3 +26,7 @@
 
 ## 0.62
 - Added optional native Compose search dialog with direct catalog calls on IO, explicit query, lazy results and bounded thumbnail decoding. Selection passes the real queue through existing playback bridge. Legacy search/explore retained. Full native navigation, mixes and playback UI still pending. CI and device validation pending.
+
+## 0.63
+- 0.61 signed build passed. 0.62 CI failed before compilation resolving KSP 2.3.5 (same plugin worked in 0.61). Retained known configuration and retried via new build.
+- Moved mix scoring and selection to UI-independent Kotlin with existing four assets and original UI binding. Legacy algorithm retained as fallback. New UI can consume MixEngine directly. Runtime parity and signed CI pending.
