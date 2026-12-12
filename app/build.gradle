@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 android { namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 53; versionName '0.53' }
+ defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 54; versionName '0.54' }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
@@ -19,3 +19,22 @@ dependencies {
  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
 }
+
+def greetingParts = rootProject.fileTree('recovery/greeting') { include '*.b64' }
+def greetingAssets = layout.buildDirectory.dir('generated/greetingAssets')
+tasks.register('prepareGreetingGif') {
+ inputs.files(greetingParts)
+ outputs.dir(greetingAssets)
+ doLast {
+   def parts = greetingParts.files.sort { it.name }
+   if(parts.size()!=12) throw new GradleException('Missing greeting GIF chunks')
+   byte[] bytes = java.util.Base64.decoder.decode(parts.collect { it.getText('UTF-8').trim() }.join(''))
+   def hash = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+   if(hash != 'e4fe33b90d1ab881ad65e7dc377501daa3e8d24a7ad00b8c69a6a12e01ff6ed6') throw new GradleException('Greeting GIF checksum mismatch')
+   def output = greetingAssets.get().file('creator51.gif').asFile
+   output.parentFile.mkdirs()
+   output.bytes = bytes
+ }
+}
+android.sourceSets.main.assets.srcDir(greetingAssets)
+tasks.named('preBuild').configure { dependsOn('prepareGreetingGif') }
