@@ -49,7 +49,7 @@ object NativeSearch {
        if(revision==0)return@LaunchedEffect
        loading=true;error="";results=emptyList()
        try{
-         val rows=withContext(Dispatchers.IO){activity.songs(submitted)}
+         val rows:JSONArray=withContext(Dispatchers.IO){activity.searchNativeCatalog(submitted)}
          results=(0 until rows.length()).mapNotNull{rows.optJSONObject(it)}
        }catch(e:CancellationException){throw e}
        catch(e:Exception){error="No se pudo consultar el catálogo. Intenta nuevamente."}

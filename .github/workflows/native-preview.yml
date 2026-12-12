@@ -33,7 +33,17 @@ jobs:
           HIBI_STORE_PASSWORD: ${{ secrets.HIBI_STORE_PASSWORD }}
           HIBI_KEY_ALIAS: ${{ secrets.HIBI_KEY_ALIAS }}
           HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+        run: |
+          for attempt in 1 2 3; do
+            if gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace > "$RUNNER_TEMP/build.log" 2>&1; then
+              cat "$RUNNER_TEMP/build.log"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/build.log"
+            if ! grep -Eq 'Plugin .*was not found|Could not resolve|Could not GET|Read timed out' "$RUNNER_TEMP/build.log"; then exit 1; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 20
+          done
       - name: Verify original certificate
         env:
           GH_TOKEN: ${{ github.token }}

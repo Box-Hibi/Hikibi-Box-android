@@ -39,3 +39,7 @@
 ## 0.65
 - Added UI-independent Kotlin queue recommendation policy, URL/title-artist deduplication and recent-history exclusion. Background service can extend eligible queues when no Activity is attached; bounded query attempts, cancellation guards, existing catalog provider and persisted queue.
 - Legacy foreground autoplay retained for parity; repeat and offline modes are excluded from background extension. No new provisional UI. Device tests and signed build pending.
+
+## 0.65 stabilization
+- Fixed NativeSearch calling a method in MainActivity.Bridge instead of MainActivity. Added explicit Activity catalog API and JSONArray type.
+- CI retries dependency resolution failures only, does not retry compiler errors. KSP availability remains external. No new features; signed compilation must pass before further migration.

@@ -41,6 +41,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
    public void onServiceDisconnected(android.content.ComponentName n){service=null;}
  };
 
+ public JSONArray searchNativeCatalog(String query)throws Exception{PlaybackService s=service;if(s==null)throw new IOException("Servicio musical no conectado");return s.engine.search(query);}
  Bridge bridge;
  class Bridge {
  @JavascriptInterface public void originalCover(String source,String title,String artist,int duration,String key){
