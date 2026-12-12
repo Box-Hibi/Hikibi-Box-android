@@ -49,6 +49,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
  @JavascriptInterface public void alternativeCover(String title,String artist,int duration,String key){
    artwork56Io.execute(()->{String url="";try{url=Artwork.alternative(getApplicationContext(),title,artist,duration);}catch(Exception ignored){}emit("alternativeCover:"+key,url);});
  }
+ @JavascriptInterface public void nativeLibrary(String raw,boolean dark){h.post(()->NativeLibrary.show(MainActivity.this,raw,dark));}
  @JavascriptInterface public void nativeStorage(boolean dark){h.post(()->NativeStorage.show(MainActivity.this,dark));}
  @JavascriptInterface public void nativeLyricsSettings(int size,boolean word,boolean smooth,boolean dark){h.post(()->NativeLyricsSettings.show(MainActivity.this,size,word,smooth,dark));}
  @JavascriptInterface public void selectCredit(String data){h.post(()->Credits.choose(MainActivity.this,data));}

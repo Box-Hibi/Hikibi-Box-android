@@ -20,3 +20,6 @@
 - Service retries same track once with invalidated URL and generation guards before final error; bounded background skipping. Requires playback regression testing.
 - Native artwork resolver checks actual square dimensions; provider originals from YTM, iTunes and Deezer, strict metadata match, no bitmap upscale. Expanded UI receives resolved cover. Live image quality still must be tested.
 - Native Compose storage information dialog. Legacy UI retained. Signed branch build only.
+
+## 0.61
+- 0.60 signed CI passed. Added optional Compose library browser: real favorites/history/downloads/playlists, search, lazy song lists, play/shuffle and management handoff to existing controls. No destructive database changes. Legacy library remains for editing/imports and parity. No full WebView removal yet.
