@@ -49,6 +49,8 @@ public class MainActivity extends androidx.activity.ComponentActivity {
  @JavascriptInterface public void alternativeCover(String title,String artist,int duration,String key){
    artwork56Io.execute(()->{String url="";try{url=Artwork.alternative(getApplicationContext(),title,artist,duration);}catch(Exception ignored){}emit("alternativeCover:"+key,url);});
  }
+ @JavascriptInterface public String nativeToggleFavorite(String raw,String track){try{return LibraryRepository.toggleFavorite(raw,track);}catch(Exception e){return "";}}
+ @JavascriptInterface public String nativeNewPlaylist(String name){try{return LibraryRepository.newPlaylist(name);}catch(Exception e){return "";}}
  @JavascriptInterface public String nativeMixes(String raw){if(raw==null||raw.length()>16000000)return "";try{return MixEngine.build(raw).toString();}catch(Exception e){android.util.Log.w("HiKibiMix","Native mix calculation failed",e);return "";}}
  @JavascriptInterface public void nativeSearch(boolean dark){h.post(()->NativeSearch.show(MainActivity.this,dark));}
  @JavascriptInterface public void nativeLibrary(String raw,boolean dark){h.post(()->NativeLibrary.show(MainActivity.this,raw,dark));}

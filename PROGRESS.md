@@ -30,3 +30,8 @@
 ## 0.63
 - 0.61 signed build passed. 0.62 CI failed before compilation resolving KSP 2.3.5 (same plugin worked in 0.61). Retained known configuration and retried via new build.
 - Moved mix scoring and selection to UI-independent Kotlin with existing four assets and original UI binding. Legacy algorithm retained as fallback. New UI can consume MixEngine directly. Runtime parity and signed CI pending.
+
+## 0.64
+- Room schema v2 with explicit non-destructive migration: ordered collection and track tables, observable DAO queries, synchronized legacy writes. Preserves original JSON including custom art and unknown fields.
+- Favorite toggle and new playlist generation moved to Kotlin, wired to legacy UI with fallback. Room remains a mirror until native writes/read parity is validated. No new provisional screen.
+- Signed build and real migration tests pending.
