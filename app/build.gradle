@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 android { namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 54; versionName '0.54' }
+ defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 55; versionName '0.55' }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
@@ -20,21 +20,30 @@ dependencies {
  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
 }
 
-def greetingParts = rootProject.fileTree('recovery/greeting') { include '*.b64' }
-def greetingAssets = layout.buildDirectory.dir('generated/greetingAssets')
-tasks.register('prepareGreetingGif') {
- inputs.files(greetingParts)
- outputs.dir(greetingAssets)
+def gifAssets = file("$buildDir/generated/hibiGifAssets")
+def gifSpecs = [
+ [dir:'greeting',name:'creator51.gif',count:12,hash:'e4fe33b90d1ab881ad65e7dc377501daa3e8d24a7ad00b8c69a6a12e01ff6ed6'],
+ [dir:'offline',name:'chibi_sin_internet.gif',count:9,hash:'6d52bff88cd71aff32b3b04b0cd88597a8c29c35a5d690244d990dfe6558e9d0'],
+ [dir:'lyrics',name:'chibi_baile.gif',count:6,hash:'0d623b8243b289ccc856f9ada37a6a42f6805d15e4a9251ff69425b542fcf809']
+]
+def prepareGifs = tasks.register('prepareHibiGifs') {
+ inputs.files(gifSpecs.collect { spec -> rootProject.fileTree("recovery/${spec.dir}") { include '*.b64' } })
+ outputs.dir(gifAssets)
  doLast {
-   def parts = greetingParts.files.sort { it.name }
-   if(parts.size()!=12) throw new GradleException('Missing greeting GIF chunks')
-   byte[] bytes = java.util.Base64.decoder.decode(parts.collect { it.getText('UTF-8').trim() }.join(''))
-   def hash = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
-   if(hash != 'e4fe33b90d1ab881ad65e7dc377501daa3e8d24a7ad00b8c69a6a12e01ff6ed6') throw new GradleException('Greeting GIF checksum mismatch')
-   def output = greetingAssets.get().file('creator51.gif').asFile
-   output.parentFile.mkdirs()
-   output.bytes = bytes
+   gifAssets.mkdirs()
+   gifSpecs.each { spec ->
+      def parts = rootProject.fileTree("recovery/${spec.dir}") { include '*.b64' }.files.sort { it.name }
+      if(parts.size()!=spec.count) throw new GradleException("Missing GIF chunks: ${spec.name}")
+      byte[] bytes = java.util.Base64.getDecoder().decode(parts.collect { it.getText('UTF-8').trim() }.join(''))
+      def hash = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+      if(hash != spec.hash) throw new GradleException("GIF checksum mismatch: ${spec.name}")
+      if(new String(bytes,0,6,'US-ASCII')!='GIF89a' && new String(bytes,0,6,'US-ASCII')!='GIF87a') throw new GradleException("Invalid GIF: ${spec.name}")
+      new File(gifAssets,spec.name).bytes=bytes
+      logger.lifecycle("Verified GIF: ${spec.name} (${bytes.length} bytes)")
+   }
  }
 }
-android.sourceSets.main.assets.srcDir(greetingAssets)
-tasks.named('preBuild').configure { dependsOn('prepareGreetingGif') }
+android.sourceSets.main.assets.srcDir(gifAssets)
+tasks.configureEach { t ->
+ if(t.name=='preBuild' || (t.name.startsWith('merge') && t.name.endsWith('Assets'))) t.dependsOn(prepareGifs)
+}

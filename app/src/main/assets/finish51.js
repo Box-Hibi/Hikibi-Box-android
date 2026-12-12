@@ -18,7 +18,7 @@ html.cx #hbCreator51 .creatorSocial{border:var(--bw) solid var(--ink);box-shadow
 html.cx #hbArtistBanner51{border:var(--bw) solid var(--ink)}
 `;document.head.append(style);
 function empty(kind){const e=document.createElement('div');e.className='hbEmpty51';const img=document.createElement('img');img.alt='';img.hidden=true;img.onload=()=>{img.hidden=reduced.matches};img.onerror=()=>{img.remove()};img.src=kind==='lyrics'?'chibi_baile.gif':'chibi_sin_internet.gif';const h=document.createElement('h3');h.textContent=kind==='lyrics'?'No hay letra disponible':'No hay conexión a internet';const p=document.createElement('p');p.textContent=kind==='lyrics'?'Disfruta la música mientras tanto.':'Conéctate a internet para buscar música.';e.append(img,h,p);return e}
-const oldShow=showLyrics;showLyrics=function(s){const raw=String(s||'').trim();if(!raw||/^no hay letras? disponibles/i.test(raw)){oldShow('');lyricsBox.classList.remove('synced');lyricsBox.replaceChildren(empty('lyrics'));$('lyricsHelp').textContent='';return}oldShow(s)};
+const oldShow=showLyrics;showLyrics=function(s){const raw=String(s||'').trim();if(!raw||/^no hay letras? disponibles/i.test(raw)){oldShow('');lyricsBox.classList.remove('synced');lyricsBox.replaceChildren(empty('lyrics'));lyricsBox.hidden=false;$('lyricsHelp').textContent='';return}oldShow(s)};
 const offlineEmpty=empty('network');offlineEmpty.hidden=true;results.before(offlineEmpty);
 function searchState(){const offline=view==='search'&&window.hbConnected===false&&!!$('q').value.trim();offlineEmpty.hidden=!offline;results.hidden=offline;if(offline)$('searchStatus').textContent='';}
 $('form').addEventListener('submit',e=>{if(window.hbConnected===false){e.preventDefault();e.stopImmediatePropagation();searchState()}},true);
@@ -26,7 +26,7 @@ $('q').addEventListener('input',searchState);const ov=openView;openView=function
 const creator=document.createElement('section');creator.id='hbCreator51';creator.hidden=true;
 const wrap=document.createElement('div');wrap.className='creatorWrap';
 const back=document.createElement('button');back.className='secondary';back.textContent='← Volver';back.onclick=()=>creator.hidden=true;wrap.append(back);
-const pic=document.createElement('img');pic.className='creatorArt';pic.src='creator51.gif';pic.alt='Personaje del creador';pic.hidden=true;pic.onload=()=>pic.hidden=reduced.matches;pic.onerror=()=>pic.remove();wrap.append(pic);
+const pic=document.createElement('img');pic.className='creatorArt';pic.alt='Personaje del creador';pic.hidden=true;pic.onload=()=>pic.hidden=reduced.matches;pic.onerror=()=>pic.remove();pic.src='creator51.gif';wrap.append(pic);
 const title=document.createElement('h1');title.textContent='¡Te saluda el creador!';wrap.append(title);
 const p=document.createElement('p');p.textContent='HiKibi Box nació pensando en quienes quieren disfrutar de su música sin anuncios de la aplicación ni cuotas mensuales. Mi objetivo es construir una experiencia musical cómoda, personalizable y centrada en ti.';wrap.append(p);
 const p2=document.createElement('p');p2.textContent='Tu apoyo y tus ideas ayudan a que este proyecto independiente siga creciendo.';wrap.append(p2);
