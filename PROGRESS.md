@@ -23,3 +23,6 @@
 
 ## 0.61
 - 0.60 signed CI passed. Added optional Compose library browser: real favorites/history/downloads/playlists, search, lazy song lists, play/shuffle and management handoff to existing controls. No destructive database changes. Legacy library remains for editing/imports and parity. No full WebView removal yet.
+
+## 0.62
+- Added optional native Compose search dialog with direct catalog calls on IO, explicit query, lazy results and bounded thumbnail decoding. Selection passes the real queue through existing playback bridge. Legacy search/explore retained. Full native navigation, mixes and playback UI still pending. CI and device validation pending.
