@@ -5,3 +5,8 @@
 - PlaybackProbe en emulador temporal API 37. Instrumentación sin argumentos para continuidad y TTML, -e recover yes para restauración, -e fade yes para solapamiento y -e network yes para catálogo y streaming.
 - APK debug verificado con Android Debug. Continuidad local, cambio sin actividad y restauración en pausa a 7820 ms comprobados. Solapamiento Media3 confirmado. Für Elise (YouTube Music) pasó de 80 a 10869 ms sin actividad. No es prueba de canción completa.
 - Pendiente validar en dispositivo físico, reconexión prolongada, consumo y firma original. Avanzar proveedores de karaoke, perfiles y paridad de cola automática sin UI. No publicar.
+
+## Native continuation
+- Added network wake mode, validated reconnect callback, queue cursor/visited persistence, Better Lyrics `lyrics`/`ttml` payload support and test, artwork selection retention and artist language reload retaining ID.
+- Experimental CI produces separate-package debug APK without touching the stable release. Stable publication restricted to main in branch workflow.
+- No completed native UI replacement yet. Physical-device long playback and performance validation pending. No claim of complete artist or lyrics coverage.

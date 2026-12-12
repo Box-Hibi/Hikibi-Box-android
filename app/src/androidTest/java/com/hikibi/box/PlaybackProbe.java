@@ -67,6 +67,7 @@ public class PlaybackProbe extends Instrumentation {
        if(!saved.startsWith("1 ")||Integer.parseInt(saved.split(" ")[1])<=0)throw new Exception("lost position");
        finish(Activity.RESULT_OK,result);return;
      }
+     if(!a.new Bridge().lyricsPayload59(new JSONObject().put("lyrics","<tt><body><p begin='1s'><span begin='1s'>one</span> <span begin='2s'>two</span></p></body></tt>")).contains("<00:02.000>"))throw new Exception("bad Better Lyrics payload");
      if(!a.new Bridge().ttml58("<tt><body><p><span begin='1.2s'>one</span> <span begin='2.4s'>two</span></p></body></tt>").contains("[00:01.200]<00:01.200>"))throw new Exception("bad TTML");
      if(fade){
        for(int i=0;i<2;i++){

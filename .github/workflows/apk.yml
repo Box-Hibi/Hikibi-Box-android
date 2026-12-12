@@ -36,7 +36,7 @@ jobs:
           HIBI_KEY_ALIAS: ${{ secrets.HIBI_KEY_ALIAS }}
           HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
       - name: Verificar certificado y compatibilidad con la publicación anterior
-        if: env.HIBI_KEYSTORE_FILE != ''
+        if: github.ref == 'refs/heads/main' && env.HIBI_KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -69,7 +69,7 @@ jobs:
             exit 1
           fi
       - name: Publicar APK directo
-        if: env.HIBI_KEYSTORE_FILE != ''
+        if: github.ref == 'refs/heads/main' && env.HIBI_KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
