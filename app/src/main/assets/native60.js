@@ -1,0 +1,1 @@
+(()=>{const group=$('futureSettings');if(!group||!N?.nativeStorage)return;const b=document.createElement('button');b.innerHTML='<svg><use href="#glyph-library"/></svg><span><b>Almacenamiento del dispositivo</b><small>Información de espacio</small></span><i class="chev"></i>';b.onclick=()=>N.nativeStorage(document.documentElement.dataset.theme!=="light");group.append(b)})();

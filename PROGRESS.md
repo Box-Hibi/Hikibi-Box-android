@@ -15,3 +15,8 @@
 - Original package and stable signing key restored for branch artifact; certificate must match latest public APK. No release publication.
 - Native Compose lyrics settings, non-destructive Room raw-state snapshot/mirror, background WebView pause/resume, QQ QRC and KuGou LRC fallback with fixtures. Artist thumbnail treated as portrait, not banner.
 - Room mirror is migration foundation, not yet normalized native library or replacement for WebView. Original settings/data retained. Full Compose migration, provider coverage and physical-device prolonged tests remain pending.
+
+## 0.60
+- Service retries same track once with invalidated URL and generation guards before final error; bounded background skipping. Requires playback regression testing.
+- Native artwork resolver checks actual square dimensions; provider originals from YTM, iTunes and Deezer, strict metadata match, no bitmap upscale. Expanded UI receives resolved cover. Live image quality still must be tested.
+- Native Compose storage information dialog. Legacy UI retained. Signed branch build only.

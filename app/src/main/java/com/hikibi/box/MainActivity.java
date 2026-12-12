@@ -43,9 +43,13 @@ public class MainActivity extends androidx.activity.ComponentActivity {
 
  Bridge bridge;
  class Bridge {
+ @JavascriptInterface public void originalCover(String source,String title,String artist,int duration,String key){
+   artwork56Io.execute(()->{String url="";try{url=Artwork.original(getApplicationContext(),source,title,artist,duration,key);}catch(Exception ignored){}emit("originalCover:"+key,url);});
+ }
  @JavascriptInterface public void alternativeCover(String title,String artist,int duration,String key){
    artwork56Io.execute(()->{String url="";try{url=Artwork.alternative(getApplicationContext(),title,artist,duration);}catch(Exception ignored){}emit("alternativeCover:"+key,url);});
  }
+ @JavascriptInterface public void nativeStorage(boolean dark){h.post(()->NativeStorage.show(MainActivity.this,dark));}
  @JavascriptInterface public void nativeLyricsSettings(int size,boolean word,boolean smooth,boolean dark){h.post(()->NativeLyricsSettings.show(MainActivity.this,size,word,smooth,dark));}
  @JavascriptInterface public void selectCredit(String data){h.post(()->Credits.choose(MainActivity.this,data));}
  @JavascriptInterface public void nativeArtist(String id,String name,String token){
