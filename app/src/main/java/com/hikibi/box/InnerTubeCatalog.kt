@@ -51,7 +51,7 @@ object InnerTubeCatalog {
                 p.sections.flatMap{it.items}.filterIsInstance<AlbumItem>().distinctBy{it.id}.forEach{
                     albums.put(JSONObject().put("title",it.title).put("image",it.thumbnail).put("year",it.year))
                 }
-                JSONObject().put("bio",p.description).put("banner",p.artist.thumbnail)
+                JSONObject().put("bio",p.description).put("photo",p.artist.thumbnail)
                     .put("albums",albums).put("source","YouTube Music")
             }}
         }catch(e:Exception){return cached?.let{JSONObject(it.json)}?:throw e}

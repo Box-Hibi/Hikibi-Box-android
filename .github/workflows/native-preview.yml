@@ -1,4 +1,4 @@
-name: Native rebuild - test APK
+name: Native rebuild - signed test APK
 on:
   push:
     branches: [native-rebuild]
@@ -21,12 +21,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.3'
-      - name: Build isolated debug APK
+      - name: Prepare original signing key
+        env:
+          KEYSTORE: ${{ secrets.HIBI_KEYSTORE_BASE64 }}
         run: |
-          sed -i "s/applicationId 'com.hikibi.box'/applicationId 'com.hikibi.box.nativepreview'/" app/build.gradle
-          sed -i 's/android:label="HiKibi Box"/android:label="HiKibi Native Preview"/' app/src/main/AndroidManifest.xml
-          gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+          test -n "$KEYSTORE"
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/hibi.jks"
+          echo "HIBI_KEYSTORE_FILE=$RUNNER_TEMP/hibi.jks" >> "$GITHUB_ENV"
+      - name: Build signed APK
+        env:
+          HIBI_STORE_PASSWORD: ${{ secrets.HIBI_STORE_PASSWORD }}
+          HIBI_KEY_ALIAS: ${{ secrets.HIBI_KEY_ALIAS }}
+          HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Verify original certificate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download --pattern HiKibi-Box.apk --dir "$RUNNER_TEMP/previous"
+          "$APKSIGNER" verify --print-certs "$RUNNER_TEMP/previous/HiKibi-Box.apk" | grep 'certificate SHA-256 digest:' | sort > "$RUNNER_TEMP/old.cert"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep 'certificate SHA-256 digest:' | sort > "$RUNNER_TEMP/new.cert"
+          diff "$RUNNER_TEMP/old.cert" "$RUNNER_TEMP/new.cert"
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-Native-Preview
+          name: HiKibi-Box-0.59-Native-Test
           path: app/build/outputs/apk/debug/app-debug.apk

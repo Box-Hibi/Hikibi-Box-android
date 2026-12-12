@@ -8,7 +8,7 @@ function renderCatalog(d){
  primary=d;catalog.replaceChildren();
  if(d.bio)draw(d);const portrait=$('hbArtistPortrait');if(d.photo?.startsWith("https://")&&portrait){const im=new Image();im.alt=$('artistName').textContent;im.onload=()=>{if(primary===d)portrait.replaceChildren(im)};im.src=d.photo;}
  if(d.banner?.startsWith('https://')){
-   const banner=new Image();banner.src=d.banner;banner.alt='';
+   const banner=new Image();banner.src=d.banner;banner.alt='';banner.onload=()=>{if(banner.naturalWidth<banner.naturalHeight*1.4)banner.remove()};
    banner.style.cssText='display:block;width:100%;max-height:240px;object-fit:contain';
    catalog.append(banner)
  }

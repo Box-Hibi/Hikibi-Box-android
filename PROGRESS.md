@@ -10,3 +10,8 @@
 - Added network wake mode, validated reconnect callback, queue cursor/visited persistence, Better Lyrics `lyrics`/`ttml` payload support and test, artwork selection retention and artist language reload retaining ID.
 - Experimental CI produces separate-package debug APK without touching the stable release. Stable publication restricted to main in branch workflow.
 - No completed native UI replacement yet. Physical-device long playback and performance validation pending. No claim of complete artist or lyrics coverage.
+
+## 0.59 native continuation
+- Original package and stable signing key restored for branch artifact; certificate must match latest public APK. No release publication.
+- Native Compose lyrics settings, non-destructive Room raw-state snapshot/mirror, background WebView pause/resume, QQ QRC and KuGou LRC fallback with fixtures. Artist thumbnail treated as portrait, not banner.
+- Room mirror is migration foundation, not yet normalized native library or replacement for WebView. Original settings/data retained. Full Compose migration, provider coverage and physical-device prolonged tests remain pending.
