@@ -1,0 +1,1436 @@
+{
+  "reference": "v0.58",
+  "commit": "add9eab689328380798fa6c78e84a1e26f3ade1c",
+  "scriptLoadOrder": [
+    "app.js",
+    "improvements.js",
+    "experience.js",
+    "playlist-dialogs.js",
+    "offline.js",
+    "hikivibe.js",
+    "repair15.js",
+    "repair16.js",
+    "release18.js",
+    "diagnostic20.js",
+    "profile21.js",
+    "karaoke23.js",
+    "premium24.js",
+    "gibi25.js",
+    "polish26.js",
+    "audio27.js",
+    "ui30.js",
+    "downloads33.js",
+    "settings35.js",
+    "release38.js",
+    "motion38.js",
+    "intro38.js",
+    "fix39.js",
+    "personal47.js",
+    "optimization49.js",
+    "comic50.js",
+    "finish51.js",
+    "profile52.js",
+    "artwork56.js",
+    "language56.js",
+    "video57.js",
+    "lyrics58.js"
+  ],
+  "bridgeMethods": [
+    "artistDetails",
+    "artistProfile52",
+    "artwork",
+    "associateAudio",
+    "audioEffects",
+    "audioQuality",
+    "checkVersion",
+    "coverPalette",
+    "crossfadeSettings",
+    "downloadAudio",
+    "downloadTrack",
+    "enhanceArtwork56",
+    "importAudio",
+    "importDeezer",
+    "importFolder",
+    "importList",
+    "importPublic",
+    "importText",
+    "initialNetwork",
+    "initialOffline",
+    "localTracks",
+    "lyrics",
+    "networkState",
+    "officialVideo",
+    "offlineIndex",
+    "openCommunity",
+    "openReleaseApk",
+    "pause",
+    "pauseDownload",
+    "play",
+    "prepareNext",
+    "prioritizeDownload",
+    "readLocalState",
+    "recommend",
+    "removeDownloads",
+    "removeOffline",
+    "resumeDownload",
+    "saveOffline",
+    "search",
+    "seek",
+    "shareList",
+    "sleepAfter",
+    "sleepAtEnd",
+    "storageStats",
+    "testUpdateNotification",
+    "themeIcon",
+    "toggle",
+    "uiError",
+    "uiReady",
+    "updates",
+    "warm",
+    "writeLocalState"
+  ],
+  "nativeCalls": [
+    "artistDetails",
+    "artistPhoto",
+    "artistProfile52",
+    "artwork",
+    "audioEffects",
+    "audioQuality",
+    "cacheSize",
+    "checkVersion",
+    "coverPalette",
+    "crossfadeSettings",
+    "downloadTrack",
+    "enhanceArtwork56",
+    "importAudio",
+    "importFolder",
+    "importList",
+    "importPublic",
+    "initialNetwork",
+    "initialOffline",
+    "localTracks",
+    "lyrics",
+    "networkState",
+    "officialVideo",
+    "offlineIndex",
+    "openCommunity",
+    "openReleaseApk",
+    "pause",
+    "pauseDownload",
+    "play",
+    "prepareNext",
+    "prioritizeDownload",
+    "readLocalState",
+    "recommend",
+    "removeDownloads",
+    "removeOffline",
+    "resumeDownload",
+    "saveOffline",
+    "search",
+    "seek",
+    "shareList",
+    "sleepAfter",
+    "sleepAtEnd",
+    "storageStats",
+    "themeIcon",
+    "toggle",
+    "uiError",
+    "uiReady",
+    "updates",
+    "writeLocalState"
+  ],
+  "missingBridgeMethods": [
+    "artistPhoto",
+    "cacheSize"
+  ],
+  "files": [
+    {
+      "file": ".github/workflows/apk.yml",
+      "bytes": 4280,
+      "sha256": "818bb698f313f29d6ad4567d439f0569fa1d3e21088048d3e143a4a4f1303fab",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": ".github/workflows/diagnostic.yml",
+      "bytes": 1581,
+      "sha256": "5bada588ee91f7a026cd66632f1c8b2f8771f4436c491d3c90363f5c22022309",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": ".github/workflows/generate-signing.yml",
+      "bytes": 1347,
+      "sha256": "885d89e8383ea4f66090dcc7d9f8f464a9f1ae33b472055052ecc4fc65fa2752",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "README.md",
+      "bytes": 422,
+      "sha256": "c102fa28ebeb4e29cb2038a077d009764193cbb48e92538c41e9101a1e0d5100",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/build.gradle",
+      "bytes": 2953,
+      "sha256": "cd99b9470e3ae43656f866b61fa2846000a6a16534d38ac21cae44e21addd67c",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/AndroidManifest.xml",
+      "bytes": 1953,
+      "sha256": "00340b7b01335ee7467ab99ab496f49e3ad43859e8ffb5f16e1ffa9f14677ffc",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/app.js",
+      "bytes": 31422,
+      "sha256": "704453ab66402f69a27891b4224ad9cd02ba4157924cadaed8abdf6750724c10",
+      "namedFunctions": [
+        "art",
+        "artistPage",
+        "drawHome",
+        "favorite",
+        "info",
+        "legacyShowLyrics",
+        "legacySyncLyrics",
+        "library",
+        "list",
+        "newList",
+        "nextIndex",
+        "openPlaylist",
+        "openView",
+        "persistLists",
+        "pick",
+        "ranked",
+        "recommend",
+        "renderCollections",
+        "renderHome",
+        "renderMixes",
+        "renderPlaylist",
+        "renderSuggestions",
+        "revealLyrics",
+        "saveSession",
+        "setPlaying",
+        "setSleep",
+        "shelf",
+        "start",
+        "status",
+        "step",
+        "syncModes",
+        "track",
+        "updateSleepLabel"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "favorites",
+        "hb-counts",
+        "hb-notice-read",
+        "hb-playlists",
+        "hb-preload",
+        "hb-profile",
+        "hb-recs",
+        "hb-repeat",
+        "hb-session",
+        "hb-shuffle",
+        "hb-theme",
+        "history"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/artwork56.js",
+      "bytes": 3935,
+      "sha256": "66b9a694aed0315ace2e702f698f7e394ce16e59a93365f3c0c654da86f5eea1",
+      "namedFunctions": [
+        "candidate",
+        "enhance",
+        "load"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/audio27.js",
+      "bytes": 1883,
+      "sha256": "2f5abf7e3dea922cb52ca68f2ad8660879b3aafc29d35fbcc4e8f913b259db28",
+      "namedFunctions": [
+        "drawDownload",
+        "showDownload"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/bridge17.js",
+      "bytes": 423,
+      "sha256": "e3acb117c9ba851ef0ffb6d86bdab3e542bf5e6023d8965baf2fe58c6a1ab672",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/comic50.css",
+      "bytes": 9858,
+      "sha256": "2e928f5404709d613b595183e5ce118c7bf190da336ee5b52afa43dba103867d",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/comic50.js",
+      "bytes": 5749,
+      "sha256": "219bef06cbae0670a5f6a38cccf0c18def755b16631c8e0e7c71dcc681c8ad98",
+      "namedFunctions": [
+        "apply",
+        "label",
+        "open",
+        "save"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-comic"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/diagnostic20.js",
+      "bytes": 930,
+      "sha256": "09ea63942a4a989bf9c2e0e3261ec8dd492bf71533b8eabb7e6b0dab34c21f79",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/downloads33.js",
+      "bytes": 4674,
+      "sha256": "f389420b38bda8f76c91038f34310b8137e25c12d85c62ee02d1fd1d5a024bfd",
+      "namedFunctions": [
+        "button",
+        "draw",
+        "drawBar",
+        "options",
+        "submit"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/experience.js",
+      "bytes": 6311,
+      "sha256": "441a00dfd095f6667fa86ac61c11d6a54ceab0d26fc682049a1ea2ae4983b679",
+      "namedFunctions": [
+        "centerLyric",
+        "dayKey",
+        "drawListening",
+        "listenText",
+        "refreshUpcoming",
+        "saveListening",
+        "showLyrics",
+        "syncLyrics"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-listening-v1",
+        "hb-preload"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/finish51.js",
+      "bytes": 7378,
+      "sha256": "ef920729b74a91dbcbe44070cd493750b0fd5769884b8c6f17fe5064f12f4353",
+      "namedFunctions": [
+        "empty",
+        "searchState"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/fix39.js",
+      "bytes": 19441,
+      "sha256": "d25515aa950cc770f393715d0543af84ee172be03a7e352244951622ac174d9f",
+      "namedFunctions": [
+        "btn",
+        "choose",
+        "done",
+        "draw",
+        "drawBar",
+        "drawQueue",
+        "extend",
+        "key",
+        "makeCard",
+        "options",
+        "prepare",
+        "refreshRow",
+        "remove",
+        "renderLoading",
+        "section",
+        "state",
+        "update"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "favorites",
+        "hb-eq",
+        "hb-playlist-autoplay",
+        "hb-preload",
+        "list"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/gibi25.css",
+      "bytes": 893,
+      "sha256": "9ab820d9af88febe10720da9827d7ea6e34c8f57a669b6e5e2a5bd4b81ee834e",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/gibi25.js",
+      "bytes": 4770,
+      "sha256": "27a8ebb2bc8701c6d98256e1718c5e43ec4227b13e3d3708a9ff52402f7550a3",
+      "namedFunctions": [
+        "bands",
+        "draw",
+        "node",
+        "panel",
+        "range",
+        "save",
+        "section",
+        "toggle"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-eq"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/hikivibe.css",
+      "bytes": 10745,
+      "sha256": "6947abf17396c1c77f9423e847818350d87d67143c383d1e0135cb5defcbd0a1",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/hikivibe.js",
+      "bytes": 7597,
+      "sha256": "69eb3c3f85094c9101b6378accf914eac2da94390ffb543d0233fec4518e6287",
+      "namedFunctions": [
+        "futurePanel",
+        "image",
+        "mascot",
+        "profile"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-avatar",
+        "hb-avatar-frame",
+        "hb-banner",
+        "hb-banner-frame",
+        "hb-bio",
+        "hb-listening-v1",
+        "hb-mascot",
+        "hb-profile"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/improvements.js",
+      "bytes": 9503,
+      "sha256": "4cca155df36169945290855fa30ae51e56454d1727100a5a1039c52909fb7b59",
+      "namedFunctions": [
+        "avatar",
+        "draw",
+        "edit",
+        "imageFile",
+        "importMode",
+        "releases"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-avatar",
+        "hb-playlists",
+        "hb-release-items"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/index.html",
+      "bytes": 36600,
+      "sha256": "2a16bfde44aaa1f7153213519f84a78778eb6304f3ba30d7bd9d3df7784cf3b8",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-theme"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/intro38.js",
+      "bytes": 3029,
+      "sha256": "53c3014e5e9123b9542190adf232a8ca42ea79b68725e4fb52293881ebc31301",
+      "namedFunctions": [
+        "draw",
+        "finish",
+        "place",
+        "step"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/karaoke23.css",
+      "bytes": 2887,
+      "sha256": "c0636f684287d507fcaac4f9414c7ec1b12a3b7435bd4502db34b851d09df491",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/karaoke23.js",
+      "bytes": 6132,
+      "sha256": "1035d8a74a71b209a34bfe47f73beb724c0279e5692779c93bfca4d7435de3b0",
+      "namedFunctions": [
+        "parseEnhanced",
+        "render",
+        "setMode",
+        "showControls",
+        "update"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-word-lrc:"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/landscape36.css",
+      "bytes": 2939,
+      "sha256": "f46649f92b5a7825ccdc196c39382c76bfc45b22c0ff411fffba27723e751c5b",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/language56.js",
+      "bytes": 18154,
+      "sha256": "025e9e44da516b51ab0af47467499e03d68a181c00d232e6b99d9b15eb4dfe81",
+      "namedFunctions": [
+        "apply",
+        "attrs",
+        "scan",
+        "source",
+        "textNode",
+        "translate"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-language52"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/licenses/THIRD_PARTY.md",
+      "bytes": 497,
+      "sha256": "ee16ad7a73d0777f5a23feb9528950bf7ffeb315f3fc15d04a325ffd89b705e3",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/lyrics58.js",
+      "bytes": 4357,
+      "sha256": "19d11873490bf067dfa0c4dd57540cd6395a5e49a3e5fb2396dddd8b60056ea9",
+      "namedFunctions": [
+        "apply",
+        "tick",
+        "wake"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-lyrics-size58",
+        "hb-lyrics-smooth58",
+        "hb-lyrics-word58"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/motion38.js",
+      "bytes": 6248,
+      "sha256": "63d255c4c9fa7d5bbfe62dc1534417dcdfa92ffc4815f130222356c0dfd67766",
+      "namedFunctions": [
+        "align",
+        "clear",
+        "clock",
+        "display",
+        "seekAudio",
+        "showControls",
+        "sync",
+        "unavailable"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/offline.js",
+      "bytes": 7846,
+      "sha256": "411f6beeca9a0e82e05124c724bd03d52ef659c4166875c07bf3114acf4a30fc",
+      "namedFunctions": [
+        "action",
+        "availableOffline",
+        "beginDownload",
+        "canPlay",
+        "networkState",
+        "offerDownload",
+        "offlineSource",
+        "offlineToast",
+        "refreshOffline",
+        "updatePlaylistOffline"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/optimization49.js",
+      "bytes": 5458,
+      "sha256": "4a8eeff902af54310a9f5905bebed6736ecf8c167f66989d7a8b03fd01cfd1d6",
+      "namedFunctions": [
+        "closePlayer",
+        "openPlayer",
+        "paint",
+        "reset",
+        "settle"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/personal47.js",
+      "bytes": 5185,
+      "sha256": "c303ac1ba49e60041de1224ce2d481ea817437e8a747392aa75ea6225a0413ef",
+      "namedFunctions": [
+        "applyColors",
+        "palette",
+        "photo"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-animated-cover",
+        "hb-artist-portraits"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/playlist-dialogs.js",
+      "bytes": 3369,
+      "sha256": "fe9881c6329ec3ac88afb525cd81a793fdd07e4709f6832b29de53002e35ac2a",
+      "namedFunctions": [
+        "button",
+        "close",
+        "create",
+        "picker",
+        "save",
+        "show",
+        "toast"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-playlists"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/polish26.css",
+      "bytes": 1180,
+      "sha256": "4a4a7bdc2b36ebb9b5ad2850b6786627103dee660865dd910647905b9cda4c65",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/polish26.js",
+      "bytes": 3780,
+      "sha256": "939dfb8960b4769aebefb2b407c754ab076624e2d6030ec925faf2b8ea7348e0",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/premium24.css",
+      "bytes": 27066,
+      "sha256": "de25c160612e3fb05f2e7f6d9e8d0c7566e1facee8a6d45ee4e8d5c0a02dd22c",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/premium24.js",
+      "bytes": 13206,
+      "sha256": "a1f5a4ff6b9320ac8781a93801930aac2a05c15224a73cfce9ae01c2ab05fcb0",
+      "namedFunctions": [
+        "avatarHTML",
+        "bannerHTML",
+        "editProfile",
+        "pickFile",
+        "readImage",
+        "renderProfile",
+        "welcome"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-avatar",
+        "hb-avatar-frame",
+        "hb-badge-night",
+        "hb-banner",
+        "hb-banner-frame",
+        "hb-banner-preset",
+        "hb-bio",
+        "hb-listening-v1",
+        "hb-name-color",
+        "hb-name-fx",
+        "hb-name-style",
+        "hb-profile"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/profile21.js",
+      "bytes": 3922,
+      "sha256": "74d0727feaf687bd114c4fade6aac444dcf93ea913a1021f9898c0712ad77e2c",
+      "namedFunctions": [
+        "choose",
+        "translate"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-language",
+        "hb-profile"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/profile52.js",
+      "bytes": 2692,
+      "sha256": "feb2e95124c2929c3366da01528c3320825e11c65c3cd4a7e77ffcdcdfabf9d9",
+      "namedFunctions": [
+        "draw",
+        "load"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-language52"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/release18.js",
+      "bytes": 3431,
+      "sha256": "6bd1914e0fe365614c7fa1689b5c64dff5440258806abbb3bb6a136075423889",
+      "namedFunctions": [
+        "check",
+        "draw"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/release38.js",
+      "bytes": 8738,
+      "sha256": "52fbfa9e5c83c2f74ffb4a329059dd18b8bc4a933f1adda52aac815381254568",
+      "namedFunctions": [
+        "card",
+        "draw",
+        "elem",
+        "range",
+        "save",
+        "update"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-crossfade-restored-v48",
+        "hb-eq",
+        "history"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/repair15.js",
+      "bytes": 3896,
+      "sha256": "d57c293420c2028198b8d38a74dcf5b62065fb238b79a2d6908ef2d671598a0f",
+      "namedFunctions": [
+        "action15",
+        "importOptions",
+        "privacyPanel",
+        "qualityPanel",
+        "settingPanel",
+        "storagePanel",
+        "trackOptions"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-cache-mb",
+        "hb-counts",
+        "hb-quality",
+        "history"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/repair16.js",
+      "bytes": 3242,
+      "sha256": "58f51914082448d54b88896c9a6e1d23fa643670bf44cd0b7a9846c847f0acf9",
+      "namedFunctions": [
+        "eqPanel",
+        "languagePanel",
+        "save"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-eq",
+        "hb-language"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/search17.js",
+      "bytes": 1787,
+      "sha256": "bbbd3c48178c716138b1e48f7e586b48a2a26b5b24254b32650f8e1536a19584",
+      "namedFunctions": [
+        "display",
+        "err"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/settings35.js",
+      "bytes": 830,
+      "sha256": "f3bfb31399bc73b7c5997e7896697daf9c9c49f12de7b474a89a65a0eabe4640",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/style.css",
+      "bytes": 25146,
+      "sha256": "2e0b00b11bb824378779c2c6248c10fc2df973e230719453b6617ebd431d60b1",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/ui30.js",
+      "bytes": 10304,
+      "sha256": "158df2bf1c3c7715c523e01b120ecee8f672cfaae8ad6b01829d4b41a9807c7f",
+      "namedFunctions": [
+        "collectTitles",
+        "draw",
+        "renderJobs",
+        "scan",
+        "schedule",
+        "sync"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-followed-artists"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/assets/video57.js",
+      "bytes": 5384,
+      "sha256": "5fab045fb52a9cbc678195813cdb332d1686cf47824fc69e3b498655d031e617",
+      "namedFunctions": [
+        "accept",
+        "parse",
+        "render",
+        "request",
+        "reset"
+      ],
+      "nativeMethods": [],
+      "storageKeys": [
+        "hb-word-lrc:"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/AudioCache.java",
+      "bytes": 921,
+      "sha256": "cb360225c7e9e469b793480c089c423c3b78704397a766a4551cdc120e708256",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "factory"
+      ],
+      "storageKeys": [],
+      "preferences": [
+        "audio"
+      ],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/AudioTags.java",
+      "bytes": 3469,
+      "sha256": "98857d74879e987ed3804aaed53ab78fc1fafd473de7f0c3f8df3e59ad482831",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "atom",
+        "childrenWithout",
+        "data",
+        "embed",
+        "join",
+        "playbackCopy",
+        "tag"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/DlpAudio.java",
+      "bytes": 3345,
+      "sha256": "54cd8b77b94cb3fe0ef2310c0c1efef28ac15ed28ba0de146acc58e1ac565157",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "cancel",
+        "init",
+        "save"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/FastAudioPlayer.java",
+      "bytes": 10286,
+      "sha256": "e6ad93196dc4f1a7594c6f5178db84703ae9926a05ebdabc2e85367d0ddd4ecc",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "ended",
+        "error",
+        "fallbackDisk",
+        "onPlaybackStateChanged",
+        "onPlayerError",
+        "openLocalFallback",
+        "ready",
+        "releaseEffects",
+        "run",
+        "scheduleRecovery"
+      ],
+      "storageKeys": [],
+      "preferences": [
+        "audio"
+      ],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/HiKibiAudioEngine.java",
+      "bytes": 5916,
+      "sha256": "ed4fbef8b33977c355e6506f70e3cefc8ed6c7ed39bc183ba4c8bfccaa9ef697",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "await",
+        "id",
+        "message",
+        "normalized",
+        "same",
+        "score",
+        "youtube"
+      ],
+      "storageKeys": [
+        "artist",
+        "duration",
+        "image",
+        "provider",
+        "title",
+        "url"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/InnerTubeCatalog.kt",
+      "bytes": 1502,
+      "sha256": "d73cc9c6d5a1ebf6e7d92595048b067ab5af477dbc8e26865931e86635d81bd1",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "search"
+      ],
+      "storageKeys": [
+        "artist",
+        "duration",
+        "image",
+        "title",
+        "url"
+      ],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/LocalPcmPlayer.java",
+      "bytes": 7798,
+      "sha256": "57760c93023c45949394a7d0da9c9600b0220ec94f5bc11e002e4996c0e7928e",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "channelMask",
+        "decode",
+        "post"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/MainActivity.java",
+      "bytes": 70262,
+      "sha256": "bf95c223eacf058cda501356d06bbe5136adc0ef754837c64b2b9f48874cf19b",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "artistDetails",
+        "artistProfile52",
+        "artwork",
+        "associateAudio",
+        "audioEffects",
+        "audioQuality",
+        "checkVersion",
+        "coverPalette",
+        "crossfadeSettings",
+        "downloadAudio",
+        "downloadTrack",
+        "enhanceArtwork56",
+        "execute",
+        "importAudio",
+        "importDeezer",
+        "importFolder",
+        "importList",
+        "importPublic",
+        "importText",
+        "initialNetwork",
+        "initialOffline",
+        "localTracks",
+        "lyrics",
+        "networkState",
+        "officialVideo",
+        "offlineIndex",
+        "onActivityResult",
+        "onAvailable",
+        "onBackPressed",
+        "onCapabilitiesChanged",
+        "onConsoleMessage",
+        "onCreate",
+        "onDestroy",
+        "onLost",
+        "onNewIntent",
+        "onPageFinished",
+        "onPause",
+        "onResume",
+        "onShowFileChooser",
+        "openCommunity",
+        "openReleaseApk",
+        "pause",
+        "pauseDownload",
+        "play",
+        "prepareNext",
+        "prioritizeDownload",
+        "read",
+        "readLocalState",
+        "recommend",
+        "removeDownloads",
+        "removeEldestEntry",
+        "removeOffline",
+        "resumeDownload",
+        "run",
+        "saveOffline",
+        "search",
+        "seek",
+        "shareList",
+        "shouldInterceptRequest",
+        "shouldOverrideUrlLoading",
+        "sleepAfter",
+        "sleepAtEnd",
+        "storageStats",
+        "testUpdateNotification",
+        "themeIcon",
+        "toggle",
+        "uiError",
+        "uiReady",
+        "updates",
+        "warm",
+        "writeLocalState"
+      ],
+      "storageKeys": [
+        "Accept-Ranges",
+        "Access-Control-Allow-Origin",
+        "Content-Length",
+        "Content-Range",
+        "Range",
+        "apk",
+        "artist",
+        "audio",
+        "bio",
+        "bytes",
+        "cachedImage",
+        "cover",
+        "download",
+        "duration",
+        "failed",
+        "free",
+        "https://",
+        "https://api.betterlyrics.org/getLyrics",
+        "https://lrclib.net/api/get",
+        "https://lrclib.net/api/search",
+        "image",
+        "installedCode",
+        "installedVersion",
+        "key",
+        "localUrl",
+        "message",
+        "missing",
+        "name",
+        "photo",
+        "playing",
+        "position",
+        "processed",
+        "range",
+        "removed",
+        "source",
+        "sourceId",
+        "state",
+        "title",
+        "total",
+        "track",
+        "tracks",
+        "url"
+      ],
+      "preferences": [
+        "audio",
+        "hibi-ui-state",
+        "offline_index"
+      ],
+      "emittedEvents": [
+        "apkUpdate",
+        "artistDetails:",
+        "artistProfile52:",
+        "artwork",
+        "audioError",
+        "coverPalette:",
+        "crossfadeReady",
+        "diagnostic",
+        "downloadProgress",
+        "downloadsRemoved",
+        "ended",
+        "enhanceArtwork56:",
+        "importError",
+        "importList",
+        "importProgress",
+        "localMessage",
+        "localTracks",
+        "motionError",
+        "motionReady",
+        "network",
+        "notificationTest",
+        "officialVideo:",
+        "offlineIndex",
+        "offlineResult",
+        "playing",
+        "progress",
+        "ready",
+        "recommend",
+        "results",
+        "searchError",
+        "sleepCanceled",
+        "sleepEnded",
+        "started",
+        "status",
+        "storageStats",
+        "versionInfo",
+        "versionStatus"
+      ]
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/MusicControls.java",
+      "bytes": 4701,
+      "sha256": "2f50c88e5bef997196c874f7e46ab3d836e33b1baf5282a371b19916a7f42ca0",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "onPause",
+        "onPlay",
+        "onSeekTo",
+        "onSkipToNext",
+        "onSkipToPrevious"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/MusicWidget.java",
+      "bytes": 2270,
+      "sha256": "603ed6c1b614f51cff2b92d831fc7580614c6aed6ccf02441e5e9856e079412a",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "action",
+        "onReceive",
+        "onUpdate",
+        "refresh"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/OfficialVideo.java",
+      "bytes": 2469,
+      "sha256": "f9f8fc4eaec4dbe3012c6431bd2910ed79400df1620d6498567975b9c84910f7",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "find",
+        "norm",
+        "resolution"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/OfflineCover.java",
+      "bytes": 2638,
+      "sha256": "84f03901e199081a8682029227b287c3af3fc982d0f0ebe808d18eb50ff155a1",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "file",
+        "read",
+        "save"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/PublicPlaylist.java",
+      "bytes": 1980,
+      "sha256": "0828232aa8d75180b5b86436d6247c725ae71d6460d07d0448f3898d433ddca3",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "spotify"
+      ],
+      "storageKeys": [
+        "cover",
+        "missing",
+        "name",
+        "processed",
+        "sourceId",
+        "total",
+        "tracks"
+      ],
+      "preferences": [],
+      "emittedEvents": [
+        "importProgress"
+      ]
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/UpdateCheck.java",
+      "bytes": 4351,
+      "sha256": "87afe62f9f256391be78b7a4b908ed605b7336538161481bcd895fc51bbc735f",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "checkNow",
+        "notifyRelease",
+        "onStartJob",
+        "onStopJob",
+        "schedule",
+        "test"
+      ],
+      "storageKeys": [],
+      "preferences": [
+        "updates"
+      ],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/java/com/hikibi/box/UpdateInstallReceiver.java",
+      "bytes": 802,
+      "sha256": "8242f2103f970294659199de199848db63a3bff55d6052c397b84b000ba75291",
+      "namedFunctions": [],
+      "nativeMethods": [
+        "onReceive"
+      ],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/res/drawable/ic_dark.xml",
+      "bytes": 587,
+      "sha256": "6265b9d30cbb788d1259ef2ae24bbe700cfd59f0aff2acc9d415269f10ba21dd",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/res/drawable/ic_light.xml",
+      "bytes": 587,
+      "sha256": "02e39e8f511245b042df8191cbd63f2399d48bb7b369627d3322fefde4329460",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/res/drawable/ic_notification.xml",
+      "bytes": 441,
+      "sha256": "794e7ea24f43f30504f6d3d95fcb941eac78ab4093f93fb30e9dc004ec84224c",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/res/drawable/widget_bg.xml",
+      "bytes": 138,
+      "sha256": "a174fa950660be5b2c80109c55c36e1f62e67a4093b443085e7dd00c690e0717",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/res/layout/music_widget.xml",
+      "bytes": 1798,
+      "sha256": "de4bb872def34c2728affefa43f59e094fb1ced785169c6c5dc014188d9b2635",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "app/src/main/res/xml/music_widget_info.xml",
+      "bytes": 284,
+      "sha256": "c2a918a2a84d1ce4095ee3a4d9fd123807b488e6790e29d86a243b070c9ee4ce",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "build.gradle",
+      "bytes": 354,
+      "sha256": "e9011cc3ef43242c1b55ee5525904c953073961fde881490f6b475db71b4142e",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    },
+    {
+      "file": "settings.gradle",
+      "bytes": 306,
+      "sha256": "de26573aea6901b24c5c554c589e426a3522110f49df3cb6fb92ba3f95404825",
+      "namedFunctions": [],
+      "nativeMethods": [],
+      "storageKeys": [],
+      "preferences": [],
+      "emittedEvents": []
+    }
+  ]
+}

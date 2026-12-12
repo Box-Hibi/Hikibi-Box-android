@@ -25,8 +25,8 @@ final class HiKibiAudioEngine {
  JSONArray search(String query)throws Exception{
  String key=query.trim().toLowerCase(Locale.ROOT);Entry hit=catalog.get(key);if(hit!=null&&hit.valid(300000))return new JSONArray(hit.value);
  long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(9);
- var music=providers.submit(()->InnerTubeCatalog.search(query));var video=providers.submit(()->youtube(query));
- JSONArray primary=await(music,deadline),secondary=await(video,deadline),out=new JSONArray();Set<String> seen=new HashSet<>();
+ var music=providers.submit(()->InnerTubeCatalog.search(query));
+ JSONArray primary=await(music,deadline),secondary=primary.length()==0?await(providers.submit(()->youtube(query)),System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(9)):new JSONArray(),out=new JSONArray();Set<String> seen=new HashSet<>();
  if(metadata.size()>2000)metadata.clear();
  for(JSONArray a:new JSONArray[]{primary,secondary})for(int n=0;n<a.length();n++){JSONObject t=a.optJSONObject(n);if(t==null)continue;String url=t.optString("url");if(url.isEmpty()||!seen.add(id(url)))continue;if(a==primary)t.put("provider","music");metadata.put(id(url),t);out.put(t);}
  if(out.length()>0){if(catalog.size()>60)catalog.clear();catalog.put(key,new Entry(out.toString()));}return out;}

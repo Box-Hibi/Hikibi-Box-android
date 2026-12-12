@@ -1,0 +1,7 @@
+# Android · native-rebuild · base 0.58 (add9eab)
+- Referencia existente en docs/native-rebuild/AUDIT-0.58.md. Clásica y Cómic siguen activas.
+- PlaybackService conserva reproductores, precarga, efectos, foco y cola. SessionPlayer.kt expone Media3. Estado nativo separado, sin migración destructiva. Reapertura tras muerte de proceso en pausa.
+- YouTube Music prioritario, créditos en Compose, perfiles con Room, crossfade en DataStore, caché HD y reloj audiovisual compartido. Migración parcial.
+- PlaybackProbe en emulador temporal API 37. Instrumentación sin argumentos para continuidad y TTML, -e recover yes para restauración, -e fade yes para solapamiento y -e network yes para catálogo y streaming.
+- APK debug verificado con Android Debug. Continuidad local, cambio sin actividad y restauración en pausa a 7820 ms comprobados. Solapamiento Media3 confirmado. Für Elise (YouTube Music) pasó de 80 a 10869 ms sin actividad. No es prueba de canción completa.
+- Pendiente validar en dispositivo físico, reconexión prolongada, consumo y firma original. Avanzar proveedores de karaoke, perfiles y paridad de cola automática sin UI. No publicar.

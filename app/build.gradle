@@ -1,7 +1,7 @@
-plugins { id 'com.android.application' }
-android { namespace 'com.hikibi.box'; compileSdk 37
+plugins { id 'com.android.application'; id 'com.google.devtools.ksp' version '2.3.5'; id 'org.jetbrains.kotlin.plugin.compose' version '2.5.0' }
+android { buildFeatures { compose true }; namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 58; versionName '0.58' }
+ defaultConfig { testInstrumentationRunner "com.hikibi.box.PlaybackProbe"; applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 58; versionName '0.58' }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
@@ -10,11 +10,17 @@ android { namespace 'com.hikibi.box'; compileSdk 37
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
 }
 dependencies {
+ implementation 'androidx.datastore:datastore-preferences:1.2.0'
+ implementation 'androidx.room:room-runtime:2.8.4'
+ ksp 'androidx.room:room-compiler:2.8.4'
+ implementation 'androidx.activity:activity-compose:1.12.4'
+ implementation 'androidx.compose.foundation:foundation:1.10.4'
+ implementation 'androidx.media3:media3-session:1.7.1'
  implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
  implementation 'com.github.MetrolistGroup.innertubex:innertubex:v0.14.0'
  implementation 'io.ktor:ktor-client-okhttp:3.6.2'
- implementation 'androidx.media3:media3-exoplayer:1.5.1'
- implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
+ implementation 'androidx.media3:media3-exoplayer:1.7.1'
+ implementation 'androidx.media3:media3-datasource-okhttp:1.7.1'
  implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
