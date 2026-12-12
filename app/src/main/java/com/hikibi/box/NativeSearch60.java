@@ -46,7 +46,7 @@ final class NativeSearch60 extends LinearLayout {
  private void search(){
   String q=query.getText().toString().trim();if(q.isEmpty())return;hideKeyboard();int id=++request;results.removeAllViews();status.setText("Buscando canciones…");
   host.h.postDelayed(()->{if(!disposed&&id==request){request++;status.setText("El catálogo no respondió. Intenta nuevamente.");}},45000);
-  host.searchIo.execute(()->{try{JSONArray items=host.songs(q);host.h.post(()->{if(!disposed&&id==request){request++;showResults(items);}});}catch(Exception e){host.h.post(()->{if(!disposed&&id==request){request++;status.setText("No se pudo buscar. Intenta nuevamente.");}});}});
+  host.searchIo.execute(()->{try{JSONArray items=host.engine.search(q);host.h.post(()->{if(!disposed&&id==request){request++;showResults(items);}});}catch(Exception e){host.h.post(()->{if(!disposed&&id==request){request++;status.setText("No se pudo buscar. Intenta nuevamente.");}});}});
  }
  private void showResults(JSONArray items){
   results.removeAllViews();status.setText(items.length()==0?"No se encontraron canciones":items.length()+" canciones");

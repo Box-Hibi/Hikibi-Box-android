@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const group=$('futureSettings');if(!group||!N||typeof N.openNativeShell61!=='function')return;
-const row=document.createElement('button');row.innerHTML='<svg><use href="#glyph-home"/></svg><span><b>Interfaz nativa</b><small>Vista previa Android · 0.61</small></span><i class="chev"></i>';group.append(row);row.onclick=()=>N.openNativeShell61(document.documentElement.dataset.theme==='light');
+const row=document.createElement('button');row.innerHTML='<svg><use href="#glyph-home"/></svg><span><b>Interfaz nativa</b><small>Vista previa Android · 0.62</small></span><i class="chev"></i>';group.append(row);row.onclick=()=>N.openNativeShell61(document.documentElement.dataset.theme==='light');
 let open=false,scheduled=0,artistResults=[],artistName='';
 const cleanTrack=t=>({url:String(t?.url||''),title:String(t?.title||''),artist:String(t?.artist||''),duration:Number(t?.duration)||0,image:String(t?.image||'').startsWith('https://')?String(t.image):''});
 const compact=(a,n=80)=>(Array.isArray(a)?a:[]).filter(clean).slice(0,n).map(cleanTrack);
