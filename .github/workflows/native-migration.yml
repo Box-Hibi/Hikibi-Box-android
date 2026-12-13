@@ -13,6 +13,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37'
+      - name: Preparar SDK
+        run: sdkmanager --list_installed
       - uses: gradle/actions/setup-gradle@v4
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
