@@ -1,10 +1,10 @@
 (()=>{
 const style=document.createElement('style');style.textContent=`
 #now.hbAnimatedCover{background:var(--bg)!important;isolation:isolate}
-#hbCoverGlow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#hbCoverGlow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;contain:paint}
 #hbCoverGlow[hidden]{display:none!important}
 #now[hidden] #hbCoverGlow:before,#now[hidden] #hbCoverGlow:after,html.hbBackground #hbCoverGlow:before,html.hbBackground #hbCoverGlow:after{animation-play-state:paused!important}
-#hbCoverGlow:before,#hbCoverGlow:after{content:'';position:absolute;inset:-30%;background:radial-gradient(ellipse at 25% 30%,var(--hbC1,#34435d),transparent 55%),radial-gradient(ellipse at 75% 65%,var(--hbC2,#725170),transparent 55%);filter:blur(32px);opacity:.62;animation:hbGlow47 8s ease-in-out infinite alternate}
+#hbCoverGlow:before,#hbCoverGlow:after{content:'';position:absolute;inset:-30%;background:radial-gradient(ellipse at 25% 30%,var(--hbC1,#34435d),transparent 55%),radial-gradient(ellipse at 75% 65%,var(--hbC2,#725170),transparent 55%);opacity:.62;will-change:transform;animation:hbGlow47 8s ease-in-out infinite alternate}
 #hbCoverGlow:after{animation-direction:alternate-reverse;animation-duration:11s;opacity:.42;background:radial-gradient(ellipse at 55% 40%,var(--hbC3,#345267),transparent 60%)}
 @keyframes hbGlow47{0%{transform:translate(-17%,-12%) rotate(-25deg) scale(1.08)}50%{transform:translate(12%,-8%) rotate(5deg) scale(1.24)}100%{transform:translate(17%,15%) rotate(32deg) scale(1.1)}}
 @media(prefers-reduced-motion:reduce){#hbCoverGlow:before,#hbCoverGlow:after{animation:none}}
