@@ -56,3 +56,9 @@ html.cx .cxPow{position:fixed;z-index:99999;pointer-events:none;font-family:var(
 #hbInterfacePanel label{display:flex;align-items:center;justify-content:space-between;gap:10px}#hbInterfacePanel input[type=range]{max-width:65%}
 html.cx.hbBackground .shuffleHero:after,html.cx body:not(.hbPlaying) #miniCover{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){html.cx .shuffleHero:after,html.cx .cxPow{animation:none!important}}
+
+/* Personalized names own their paint layer, even in comic mode. */
+html.cx #profilePanel #profileDisplay,html.cx #profilePanel .nameFx{position:relative;isolation:isolate;z-index:1;-webkit-text-stroke:0 transparent!important;text-shadow:none!important;paint-order:normal;transform:none;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}
+html.cx #profilePanel #profileDisplay{font-family:inherit;font-weight:750;font-size:26px;line-height:1.15}
+html.cx #profilePanel .nameFx[data-ns]:not([data-ns=default]){background:var(--g)!important;background-size:260% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}
+html.cx #profilePanel #profileDisplay[data-ns=default]{color:var(--fg)!important;-webkit-text-fill-color:currentColor!important;background:none!important}
