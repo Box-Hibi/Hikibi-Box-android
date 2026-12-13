@@ -12,10 +12,7 @@ const style=document.createElement('style');style.textContent=`
 #hbCreator51 .creatorSocial{display:flex;align-items:center;gap:12px;text-align:left;width:100%;margin:14px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 #hbCreator51 .creatorSocial span{flex:1}#hbCreator51 .creatorSocial small{display:block}
 html.cx #hbCreator51 .creatorSocial{border:var(--bw) solid var(--ink);box-shadow:var(--sh) var(--sh) 0 var(--ink)}
-#hbArtistBanner51{height:115px;border-radius:20px;overflow:hidden;background:var(--soft);margin:0 0 -42px;position:relative}
-#hbArtistBanner51 img{width:100%;height:100%;object-fit:cover;filter:blur(14px);opacity:.55}
 #hbArtistPortrait{position:relative;z-index:1}
-html.cx #hbArtistBanner51{border:var(--bw) solid var(--ink)}
 `;document.head.append(style);
 function empty(kind){const e=document.createElement('div');e.className='hbEmpty51';const img=document.createElement('img');img.alt='';img.hidden=true;img.onload=()=>{img.hidden=reduced.matches};img.onerror=()=>{img.remove()};img.src=kind==='lyrics'?'chibi_baile.gif':'chibi_sin_internet.gif';const h=document.createElement('h3');h.textContent=kind==='lyrics'?'No hay letra disponible':'No hay conexión a internet';const p=document.createElement('p');p.textContent=kind==='lyrics'?'Disfruta la música mientras tanto.':'Conéctate a internet para buscar música.';e.append(img,h,p);return e}
 const oldShow=showLyrics;showLyrics=function(s){const raw=String(s||'').trim();if(!raw||/^no hay letras? disponibles/i.test(raw)){oldShow('');lyricsBox.classList.remove('synced');lyricsBox.replaceChildren(empty('lyrics'));lyricsBox.hidden=false;$('lyricsHelp').textContent='';return}oldShow(s)};
@@ -34,7 +31,6 @@ for(const [key,label,desc,path] of [['tiktok','TikTok','Sigue al creador y apoya
  const b=document.createElement('button');b.className='creatorSocial';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');const shape=document.createElementNS(svg.namespaceURI,'path');shape.setAttribute('d',path);shape.setAttribute('fill','currentColor');shape.setAttribute('stroke','none');svg.append(shape);svg.style.color=key==='discord'?'#5865F2':'var(--fg)';const span=document.createElement('span'),strong=document.createElement('b'),small=document.createElement('small');strong.textContent=label;small.textContent=desc;span.append(strong,small);b.append(svg,span);b.onclick=()=>N?.openCommunity(key);wrap.append(b)
 }creator.append(wrap);document.body.append(creator);
 let found=false;for(const b of $('futureSettings').querySelectorAll('button')){const label=b.querySelector('b');if(!label)continue;if(['Información de la app','Sobre el creador','Sobre el desarrollador','Ayuda'].includes(label.textContent)){if(found){b.remove();continue}found=true;label.textContent='Sobre el desarrollador';b.onclick=()=>{creator.hidden=false}}}const oldBack=window.hbBack;window.hbBack=()=>{if(!creator.hidden){creator.hidden=true;return true}return oldBack?.()};
-const portrait=$('hbArtistPortrait');if(portrait){const banner=document.createElement('div');banner.id='hbArtistBanner51';portrait.before(banner);const mirror=()=>{const photo=portrait.querySelector('img');if(photo&&banner.firstElementChild?.src!==photo.src){const im=document.createElement('img');im.src=photo.src;im.alt='';banner.replaceChildren(im)}else if(!photo)banner.replaceChildren()};new MutationObserver(mirror).observe(portrait,{childList:true});mirror()}
 let failed=new Set(),timer=0,attempts=0,retried=new Set();
 const oldStart=start;start=function(t){clearTimeout(timer);return oldStart(t)};
 const oldPick=pick;pick=function(t,a){failed.clear();retried.clear();attempts=0;return oldPick(t,a)};
