@@ -1,0 +1,77 @@
+/* Shared actions stay attached to the original playback and sheet handlers. */
+#hbInterfacePanel>.cxPal:first-child button:last-child{grid-column:1/-1}
+#now #hbPlayerTools79{display:flex;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;gap:8px;padding:6px 0;margin:6px 0;touch-action:pan-x pan-y;flex:none}
+#hbPlayerTools79::-webkit-scrollbar{display:none}
+#now #hbPlayerTools79 button{display:flex;flex:none;align-items:center;gap:7px;min-height:44px;white-space:nowrap;font-size:13px;font-weight:650;padding:8px 13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:24px}
+#now #hbPlayerTools79 svg{width:19px;height:19px}
+#now .album #cover{object-fit:contain!important;object-position:center!important}
+html.deck79:root{--bg:#12100e!important;--bg2:#191613!important;--fg:#f4ecdd!important;--mut:#b9ad9d!important;--line:#403931!important;--card:#1d1916!important;--acc:var(--deck-night)!important;--accfg:#130e09!important;--soft:#322a21!important;--tile:#2b2520!important;--case:#2b2520}
+html.deck79:root[data-theme=light]{--bg:#efe7d6!important;--bg2:#f6eedf!important;--fg:#201a12!important;--mut:#706354!important;--line:#cbbc9f!important;--card:#fff9ed!important;--acc:var(--deck-day)!important;--accfg:white!important;--soft:#eadfc8!important;--tile:#eadfc8!important;--case:#e7dac0}
+html.deck79 body,html.deck79 header,html.deck79 #now,html.deck79 #noticePanel,html.deck79 #lyricsPanel{background:var(--bg)!important;color:var(--fg)!important}
+.deck79 header .brand{display:flex;align-items:center;gap:9px;color:var(--acc)}
+.deck79 header .brand:after{content:"HIKIBI";font:bold 21px system-ui;color:var(--fg);letter-spacing:-.8px}
+.deck79 .brandMark{color:var(--acc)!important;width:31px}
+.deck79 :is(.round,.secondary,.backBtn,.nowhead button,#more,#homeSearch,.settingsGroup,.settingsProfile,.sheet,.futurePanel,input:not([type=range]):not([type=checkbox])){background:var(--card)!important;color:var(--fg)!important;border:1px solid var(--line)!important;border-radius:15px!important}
+.deck79 .sheet{border-radius:24px 24px 0 0!important}
+.deck79 :is(.primary,#play,#random,.libraryFilters button.active){border-radius:15px!important;color:var(--accfg)!important;background:var(--acc)!important;font-weight:750}
+.deck79 :is(.settingsGroup button,.track,.tile,.collectionCard,.mixCard){color:var(--fg);border-color:var(--line)}
+.deck79 :is(.settingsGroup small,.muted,.mixCard small,.track small){color:var(--mut)!important}
+.deck79 :is(.listenStats,.shuffleHero){background:#0b0c09!important;color:var(--deck-night)!important;border:1px solid var(--line);border-radius:23px!important}
+.deck79 #deckGreeting{margin:0 0 16px}
+.deck79 #deckGreeting small,.deck79 .shuffleHero h2:before,.deck79 #sections h2,.deck79 .nextCaption,.deck79 .nowhead span,.deck79 #settingsView h3{font:700 11px monospace;text-transform:uppercase;letter-spacing:1px;color:var(--acc)}
+.deck79 #deckGreeting strong{display:block;font:bold clamp(23px,7vw,30px)/1.17 system-ui;letter-spacing:-1px;overflow-wrap:anywhere}
+.deck79 #homeSearch{height:52px;color:var(--mut)!important}
+.deck79 #homeView .shuffleHero{min-height:190px;margin-top:50px;padding:18px;overflow:visible}
+.deck79 #homeView .shuffleHero h2{font:bold clamp(24px,8vw,34px)/1.06 monospace;color:var(--deck-night);max-width:8.5em;width:5.2em;letter-spacing:-1px;white-space:normal;margin:0 0 14px}
+.deck79 .shuffleHero h2:before{content:"▌ MODO AZAR";display:block;margin-bottom:13px;color:inherit}
+.deck79 .shuffleHero p{display:none}
+.deck79 #random{color:#131008!important;background:var(--deck-night)!important;min-height:46px}
+.deck79 #homeView #mascotPick{position:absolute;inset:-48px -5px auto auto;width:min(49vw,198px);height:min(49vw,198px);padding:0}
+.deck79 #mascotPick img{width:100%;height:100%;object-fit:contain}
+.deck79 #sections h2,.deck79 #settingsView h3{border-left:5px solid var(--acc);padding-left:10px;color:var(--fg);line-height:18px}
+.deck79 #sections .mixCard{flex:0 0 min(43vw,180px);width:min(43vw,180px);position:relative;text-align:left}
+.deck79 #sections .mixCard img{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1.15;object-fit:contain;background:var(--case);padding:6px 6px 33px;border:1px solid var(--line);border-radius:16px}
+.deck79 #sections .mixCard strong{position:relative;display:block;margin-top:8px}
+.deck79 #sections .mixCard strong:before{content:"◯  ◯";position:absolute;top:-38px;left:25%;width:50%;text-align:center;background:#090a07;color:var(--deck-night);font:700 14px/23px monospace;border-radius:18px}
+.deck79 .dock nav,.deck79 #mini{background:var(--card)!important;color:var(--fg)!important;border-radius:22px!important;border:1px solid var(--line)!important}
+.deck79 #mini{background:var(--case)!important;border-radius:15px!important}
+.deck79 #miniPlay,.deck79 nav button.active{color:var(--acc)!important;background:var(--soft)!important;border-radius:14px}
+.deck79 .dock nav button{color:var(--mut);min-width:0;display:flex;flex-direction:column;gap:3px;padding:4px 0;font:bold clamp(7px,2vw,10px) monospace!important;text-transform:uppercase;letter-spacing:-.25px}
+.deck79 .dock nav button svg{width:21px;height:21px}
+.deck79 #navBubble{visibility:hidden}
+.deck79 #now .album{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:min(100%,42vh,390px)!important;height:auto!important;aspect-ratio:auto!important;padding:12px 0 10px!important;border-radius:23px!important;background:var(--case)!important;border:1px solid var(--line);box-shadow:inset 0 1px #ffffff12;margin:12px auto!important}
+.deck79 #now .album #cover{display:block;position:static!important;width:78%!important;height:auto!important;aspect-ratio:1!important;max-height:none!important;max-width:none!important;border-radius:11px!important;background:#0d0c09;box-shadow:0 0 0 4px #100f0d;transform:none!important}
+.deckReels{display:flex;align-items:center;justify-content:space-between;background:#0b0c09;width:72%;height:42px;border-radius:22px;color:var(--deck-night);padding:0 10px;font:bold 10px monospace;letter-spacing:1px}
+.deckReels i{border:2px solid;border-radius:50%;width:24px;height:24px;background:repeating-conic-gradient(currentColor 0deg 12deg,transparent 12deg 60deg)}
+@media(prefers-reduced-motion:no-preference){.deck79 #now:not([hidden]):has(#play[data-hb-playback-glyph=pause]) .deckReels i{animation:deckTurn 4s linear infinite}}
+@keyframes deckTurn{to{transform:rotate(360deg)}}
+.deck79 #now .titleRow{padding:6px 9px;background:#0b0c09;border:1px solid var(--line);border-radius:16px;color:var(--deck-night)}
+.deck79 #now #title{font:bold 20px/1.3 monospace!important;color:var(--deck-night)!important;min-width:0}
+.deck79 #now #artist{color:var(--acc)!important;font:bold 12px monospace;text-transform:uppercase;letter-spacing:.6px;max-width:100%}
+.deck79 #now .times{font:bold 12px monospace;color:var(--acc)}
+.deck79 #now #seek{accent-color:var(--acc)}
+.deck79 #now .controls button{border-radius:15px!important}
+.deck79 #now :is(#prev,#next){background:var(--case)!important;color:var(--fg)!important;border:1px solid var(--line)}
+.deck79 #now :is(.on,#like.on),.deck79 #lyrics .active,.deck79 #immersive .hbVideoWord.sung{color:var(--acc)!important}
+.deck79 #immersive .hbVideoWord.sung{color:var(--deck-night)!important}
+.deck79 button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media(orientation:landscape) and (min-width:500px){
+ #now:not([hidden])>#hbPlayerTools79{grid-column:2;grid-row:8;margin:0;padding:2px 0}
+ #now:not([hidden])>#lyricsHint{grid-row:10}
+ .deck79 #now .album{width:min(100%,calc(115vh - 196px),360px)!important;margin:0 auto!important}
+ .deck79 #homeView .shuffleHero{min-height:146px;margin-top:26px}
+ .deck79 #homeView #mascotPick{height:155px;top:-14px}
+}
+
+.deck79 #now #hbCoverGlow{opacity:.13!important}
+.deck79 #homeView .shuffleHero h2{font-size:clamp(24px,7.7vw,34px)!important;line-height:1.07!important;letter-spacing:-1px!important}
+.deck79 #sections .mixRail,.deck79 #sections .rail{margin:0!important;padding:0 0 10px!important;scroll-padding:0!important}
+.deck79 #sections .mixRail .mixCard{--mw:min(42vw,176px);min-width:var(--mw)!important;max-width:var(--mw)!important;flex:0 0 var(--mw)!important}
+.deck79 #sections .mixRail .mixCard img{width:100%!important;height:var(--mw)!important;object-fit:contain!important;object-position:center!important;background:var(--case)!important;image-rendering:auto!important}
+.deck79 #sections .mixCard strong:before{display:none}
+.deck79 #sections .mixRail .mixCard:before{content:"◯  ◯"!important;position:absolute;left:25%;top:calc(var(--mw) - 29px);width:50%;height:23px;text-align:center;background:#090a07;color:var(--deck-night);font:700 14px/23px monospace;border-radius:18px;z-index:1}
+.deck79 #sections .mixRail .mixCard:after{display:none!important}
+.deck79 #now .album{width:min(100%,42vh,390px)!important}
+.deck79 #now .album #cover{object-fit:contain!important}
+@media(max-height:720px) and (orientation:portrait){.deck79 #now .album{width:32vh!important;margin:6px auto!important}.deck79 #now .deckReels{height:30px}.deck79 #now .controls{margin:5px 0!important}.deck79 #now .titleRow{margin-top:2px!important}}
+@media(orientation:landscape) and (min-width:500px){.deck79 #now .album{width:min(100%,calc(115vh - 196px),360px)!important}}
