@@ -357,7 +357,7 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
             item{Setting("Idioma",languageName(model.optString("language","es"))){auxiliary("Idioma")}}
             item{Setting("Actualizaciones","Consultar nuevas versiones","bell"){send("updates")}}
-            item{Label("HiKibi Ahorro · B2",12,dim);Spacer(Modifier.height(12.dp))}
+            item{Label("HiKibi · 0.85",12,dim);Spacer(Modifier.height(12.dp))}
         }
     }
     @Composable private fun Hero(){
@@ -680,6 +680,15 @@ open class PerfHost: ComponentActivity() {
             AudioSlider("Tamaño",model.optInt("lyricsSize",125).toFloat(),75f..180f,{"${it.toInt()}%"}){change("size",(it/5).roundToInt()*5)}
             Toggle("Karaoke por palabra","Usar letras sincronizadas cuando existan",model.optBoolean("lyricsWord",true)){change("word",it)}
             Toggle("Transiciones fluidas","Animación de las líneas",model.optBoolean("lyricsSmooth",true)){change("smooth",it)}
+            Heading("Traducción de letras")
+            Toggle("Traducir automáticamente","Solo en la pantalla de letras",model.optBoolean("lyricsAuto",false)){change("auto",it)}
+            var targetMenu by remember{mutableStateOf(false)}
+            val targets=mapOf("es" to "Español","en" to "English","pt" to "Português","ja" to "日本語","fr" to "Français","de" to "Deutsch","it" to "Italiano","ko" to "한국어","zh" to "中文")
+            Box{
+                Setting("Idioma de traducción",targets[model.optString("lyricsTarget","es")]?:"Español","lyrics"){targetMenu=true}
+                DropdownMenu(expanded=targetMenu,onDismissRequest={targetMenu=false}){targets.forEach{(code,name)->DropdownMenuItem(text={Label(name,15)},onClick={change("target",code);targetMenu=false})}}
+            }
+            Label("También puedes pulsar Traducir mientras lees una canción.",12,dim,3)
             Heading("Sincronización")
             AudioSlider("Ajuste",model.optInt("lyricsAdjust",0).toFloat(),-5000f..5000f,{"${it.toInt()} ms"}){change("adjustment",(it/100).roundToInt()*100)}
             Label("Positivo: adelanta las letras. Negativo: retrasa.",12,dim,2)
