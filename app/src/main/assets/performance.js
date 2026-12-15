@@ -10,7 +10,7 @@ function trackImage(t){return imageRef(savedOffline[t?.url]?.track?.cachedImage|
 function mixInfo(){const sig=JSON.stringify([history.map(t=>[t.url,counts[t.url]||0]),favorites.map(t=>t.url),Object.entries(rec).map(([k,v])=>[k,v?.at])]);if(sig!==mixSignature){mixSignature=sig;mixLabels=planMixes86().map(x=>({name:x.name,count:x.items.length}))}return mixLabels}
 window.hbImportChanged86=()=>later();
 window.hbUiDormant=()=>mounted;
-document.querySelector('.versionLabel').textContent='HiKibi · 0.86';
+document.querySelector('.versionLabel').textContent='HiKibi · 0.87';
 const observe=()=>N.perfScreen(!$('lyricsPanel').hidden||!$('immersive').hidden||(!mounted&&!$('now').hidden));
 const screen=new MutationObserver(observe);
 for(const id of ['now','lyricsPanel','immersive'])screen.observe($(id),{attributes:true,attributeFilter:['hidden']});
@@ -87,6 +87,7 @@ window.hbBack=()=>{
  }
  return scopedBack()
 };
+window.hbOpenUpdates87=()=>{const open=()=>mounted?window.hbp('bell'):$('bell').click();if($('hbIntro'))document.addEventListener('hbIntroDone85',open,{once:true});else open()};
 window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='route'){route=arg;if(arg==='Inicio'||arg==='Coleccion:suggested'){openView('home');if(window.hbConnected!==false)recommend()}return}
  if(cmd==='skin'){if(!['classic','comic','deck','ahorro'].includes(arg))return;window.selectC2(arg);if(arg==='ahorro'){showNative('Ajustes')}else{scope=null;scopeWatcher.disconnect();root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');legacy();openView('settings')}return}
@@ -125,6 +126,7 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='mix'||cmd==='random'){openView('home');if(cmd==='mix'){if(!document.querySelector('.mixCard'))renderMixes();document.querySelectorAll('.mixCard')[Number(arg)]?.click();$('sections').replaceChildren();}else $('random').click();if(view==='search'){showNative('Buscar');return}if(current){showNative('Reproductor');return}}
  if(cmd==='seek')N.seek(Math.max(0,Number(arg)||0));
  if(['play','like','shuffle','prev','next','repeat'].includes(cmd))$(cmd).click();
+ if(cmd==='like'){sync();return}
  if(['lyricsHint','fullAction'].includes(cmd)){
    if(!current)return;
    scoped(from,()=>{$('now').hidden=false;$(cmd).click()});return

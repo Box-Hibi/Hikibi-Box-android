@@ -217,7 +217,7 @@ open class PerfHost: ComponentActivity() {
             if(mini){
                 KeyButton(if(running)"pause" else "play","Reproducir o pausar",true,38){send("play")}
                 KeyButton("next","Siguiente",false,36){send("next")}
-            }else if(kind=="downloads"){KeyButton("trash","Eliminar descarga",false,38){removeId=item.optString("id")}}else Box(Modifier.size(34.dp).clickable{send("favoriteTrack",JSONArray().put(kind).put(item.optString("id")).toString())},contentAlignment=Alignment.Center){Glyph("heart",if(item.optBoolean("liked"))accent else dim,20,"Favorito")}
+            }else if(kind=="downloads"){KeyButton("trash","Eliminar descarga",false,38){removeId=item.optString("id")}}else Box(Modifier.size(34.dp).clickable{send("favoriteTrack",JSONArray().put(kind).put(item.optString("id")).toString())},contentAlignment=Alignment.Center){Glyph(if(item.optBoolean("liked"))"heartFilled" else "heart",if(item.optBoolean("liked"))accent else dim,20,if(item.optBoolean("liked"))"Quitar de favoritos" else "Favorito")}
         }
         if(!mini)HorizontalDivider(color=line)
     }
@@ -242,6 +242,7 @@ open class PerfHost: ComponentActivity() {
 "lyrics" -> if(deck) R.drawable.c2_deck_lyrics else R.drawable.c2_classic_lyrics
 "settings" -> if(deck) R.drawable.c2_deck_settings else R.drawable.c2_classic_settings
 "heart" -> if(deck) R.drawable.c2_deck_heart else R.drawable.c2_classic_heart
+"heartFilled" -> R.drawable.ah_heart_filled87
 "prev" -> if(deck) R.drawable.c2_deck_prev else R.drawable.c2_classic_prev
 "play" -> if(deck) R.drawable.c2_deck_play else R.drawable.c2_classic_play
 "pause" -> if(deck) R.drawable.c2_deck_pause else R.drawable.c2_classic_pause
@@ -384,7 +385,7 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
             item{Setting("Idioma",languageName(model.optString("language","es"))){auxiliary("Idioma")}}
             item{Setting("Actualizaciones","Consultar nuevas versiones","bell"){send("updates")}}
-            item{Label("HiKibi · 0.86",12,dim);Spacer(Modifier.height(12.dp))}
+            item{Label("HiKibi · 0.87",12,dim);Spacer(Modifier.height(12.dp))}
         }
     }
     @Composable private fun Hero(){
@@ -543,7 +544,7 @@ open class PerfHost: ComponentActivity() {
                 Column(Modifier.weight(1f).clickable{send("artist")}){
                     Label(t.optString("title"),29,ink,2,translate=false);Label(t.optString("artist")+" ›",15,dim,2,translate=false)
                 }
-                Box(Modifier.size(40.dp).clickable{send("like")},contentAlignment=Alignment.Center){Glyph("heart",if(t.optBoolean("liked"))accent else ink,23,"Favorito")}
+                Box(Modifier.size(40.dp).clickable{send("like")},contentAlignment=Alignment.Center){Glyph(if(t.optBoolean("liked"))"heartFilled" else "heart",if(t.optBoolean("liked"))accent else ink,23,if(t.optBoolean("liked"))"Quitar de favoritos" else "Favorito")}
             }
             Seek()
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){

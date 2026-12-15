@@ -155,3 +155,6 @@ html.cx #hbLab38 .labCard{border:var(--bw) solid #111!important;border-radius:7p
 
 html.hbAhorroIntro85 body{background:#101512!important}html.hbAhorroIntro85[data-theme=light] body{background:#f1f3e9!important}html.hbAhorroIntro85 body>main,html.hbAhorroIntro85 .dock,html.hbAhorroIntro85 .headerActions{visibility:hidden!important}
 #hbTranslationBar85{display:flex;flex:none;align-items:center;gap:8px;padding:5px 0;min-height:38px}#hbTranslationBar85 #hbTranslate84{white-space:nowrap}#hbTranslationBar85 #hbTranslate84Status{text-align:left}#lyricsPanel.quietLyrics #hbTranslationBar85{display:none} .hbLyricsSettings58 select{display:block;width:100%;padding:10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;margin-top:8px}
+
+/* Deck favorites: the filled symbol has its own solid geometry. */
+.deck79 #like.on{color:var(--acc)!important}.deck79 #like.on svg{fill:currentColor!important;stroke:currentColor!important}

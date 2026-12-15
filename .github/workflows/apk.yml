@@ -31,6 +31,8 @@ jobs:
           else
             echo "::warning::Falta la firma permanente. Se generará solo un APK de prueba, sin publicación oficial."
           fi
+      - name: Validate JavaScript
+        run: for script in app/src/main/assets/*.js; do node --check "$script"; done
       - run: gradle :app:assembleDebug --stacktrace
         env:
           HIBI_STORE_PASSWORD: ${{ secrets.HIBI_STORE_PASSWORD }}
@@ -45,6 +47,9 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$APKSIGNER"
           APK=app/build/outputs/apk/debug/app-debug.apk
+          AAPT="$(dirname "$APKSIGNER")/aapt"
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/official-badging.txt"
+          grep -F "package: name='com.hikibi.box' versionCode='87' versionName='0.87'" "$RUNNER_TEMP/official-badging.txt"
           "$APKSIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/current-cert.txt"
           cat "$RUNNER_TEMP/current-cert.txt"
           CURRENT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/current-cert.txt" | sort)
@@ -82,7 +87,7 @@ jobs:
             gh release upload "$TAG" HiKibi-Box.apk --clobber
             gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --latest --title "HiKibi Box $VERSION" --notes "APK Android. Descarga HiKibi-Box.apk. La versión 0.38 inicia la firma permanente: si Android rechaza actualizar desde una versión anterior, guarda tus datos antes de desinstalarla. Las futuras versiones conservarán esta firma."
+            gh release create "$TAG" HiKibi-Box.apk --target "$GITHUB_SHA" --latest --title "HiKibi Box $VERSION" --notes "APK Android. Descarga HiKibi-Box.apk. Cuatro interfaces: Clásica, Cómic, Deck y Ahorro. Conserva la firma permanente y el identificador oficial. Instala sobre tu versión anterior sin desinstalarla. Incluye traducción de letras, progreso de importación, carátulas, favoritos y notificaciones mejoradas."
           fi
       - uses: actions/upload-artifact@v4
         with:

@@ -14,6 +14,13 @@ for(const symbol of document.querySelectorAll('symbol[id^="glyph-"]')){
  const key=symbol.id.slice(6), name=aliases[key]||key[0].toUpperCase()+key.slice(1);
  if(icons[name])glyphs.push([symbol,symbol.innerHTML,paths(name)]);
 }
+const heartSymbol=document.createElementNS('http://www.w3.org/2000/svg','symbol');
+heartSymbol.id='glyph-deck-heart-filled87';heartSymbol.setAttribute('viewBox','0 0 24 24');heartSymbol.innerHTML=paths('HeartFilled');document.getElementById('glyph-heart').after(heartSymbol);
+const favoriteButton=$('like');
+function syncHeart87(){const liked=favoriteButton.classList.contains('on'),deck=root.classList.contains('deck79');const use=favoriteButton.querySelector('use');const href=deck&&liked?'#glyph-deck-heart-filled87':'#glyph-heart';if(use&&use.getAttribute('href')!==href)use.setAttribute('href',href);favoriteButton.setAttribute('aria-pressed',String(liked))}
+new MutationObserver(syncHeart87).observe(favoriteButton,{attributes:true,attributeFilter:['class']});
+new MutationObserver(syncHeart87).observe(root,{attributes:true,attributeFilter:['class']});
+syncHeart87();
 const greeting=document.createElement('div');
 greeting.id='deckGreeting';greeting.hidden=true;greeting.innerHTML='<small></small><strong></strong>';
 $('homeSearch').before(greeting);
