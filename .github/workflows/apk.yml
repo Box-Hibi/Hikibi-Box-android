@@ -49,7 +49,10 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           AAPT="$(dirname "$APKSIGNER")/aapt"
           "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/official-badging.txt"
-          grep -F "package: name='com.hikibi.box' versionCode='87' versionName='0.87'" "$RUNNER_TEMP/official-badging.txt"
+          EXPECTED_VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
+          EXPECTED_CODE=$(sed -n 's/.*versionCode \([0-9][0-9]*\);.*/\1/p' app/build.gradle | head -1)
+          test -n "$EXPECTED_VERSION" && test -n "$EXPECTED_CODE"
+          grep -F "package: name='com.hikibi.box' versionCode='$EXPECTED_CODE' versionName='$EXPECTED_VERSION'" "$RUNNER_TEMP/official-badging.txt"
           "$APKSIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/current-cert.txt"
           cat "$RUNNER_TEMP/current-cert.txt"
           CURRENT=$(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/current-cert.txt" | sort)
