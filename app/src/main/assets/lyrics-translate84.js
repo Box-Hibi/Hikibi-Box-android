@@ -18,7 +18,7 @@ function translateNow(){
  if(!nodes.length||nodes.some(e=>e.textContent==='No hay letras disponibles.')){msg.textContent='Se necesitan letras disponibles.';return}
  const originals=nodes.map(e=>e.textContent.trim());
  if(!originals.some(t=>t&&t!=='♪'))return;
- const id=String(++token);request={id,url:current.url,nodes};
+ const id=String(++token);request={id,url:current.url,nodes,originals};
  btn.textContent='Cancelar';msg.textContent='Traduciendo. Puede requerir descargar un modelo de idioma…';
  N?.translateLyrics84(JSON.stringify(originals),get('hb-lyrics-target85','es'),id)
 }
@@ -28,8 +28,8 @@ const previous=window.receive;window.receive=(ev,d)=>{
  if(!request||d.token!==request.id||request.url!==current?.url||panel.hidden)return;
  const q=request;request=null;btn.textContent='Traducir';
  if(d.error){msg.textContent=d.error;return}
- q.nodes.forEach((e,i)=>{if(!e.isConnected||!d.lines?.[i])return;const sub=document.createElement('small');sub.className='hbTranslation84';sub.textContent=d.lines[i];e.append(sub)});
- btn.textContent='Quitar traducción';msg.textContent='';
+ let added=0;q.nodes.forEach((e,i)=>{const translated=String(d.lines?.[i]||'').trim();if(!e.isConnected||!translated||translated===q.originals[i]?.trim())return;const sub=document.createElement('small');sub.className='hbTranslation84';sub.textContent=translated;e.append(sub);added++});
+ btn.textContent=added?'Quitar traducción':'Traducir';msg.textContent=added?'':'Las letras ya están en el idioma seleccionado o no requieren traducción.';
 };
 const oldShow=showLyrics;showLyrics=function(s){reset();const result=oldShow(s);if(get('hb-lyrics-auto85',false)&&!panel.hidden&&s){const expected=token;setTimeout(()=>{if(expected===token&&!panel.hidden&&!request)translateNow()},0)}return result};
 const oldReveal=revealLyrics;revealLyrics=function(){reset();return oldReveal()};$('lyricsHint').onclick=revealLyrics;
