@@ -1,5 +1,5 @@
 /* Shared actions stay attached to the original playback and sheet handlers. */
-#hbInterfacePanel>.cxPal:first-child button:last-child{grid-column:1/-1}
+#hbInterfacePanel>
 #now #hbPlayerTools79{display:flex;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;gap:8px;padding:6px 0;margin:6px 0;touch-action:pan-x pan-y;flex:none}
 #hbPlayerTools79::-webkit-scrollbar{display:none}
 #now #hbPlayerTools79 button{display:flex;flex:none;align-items:center;gap:7px;min-height:44px;white-space:nowrap;font-size:13px;font-weight:650;padding:8px 13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:24px}
@@ -140,3 +140,13 @@ html.deck79 #editDialog .gibiHead{font-family:monospace!important}
 html.cx #editDialog .gibiHead{font-weight:900}
 html.hbAhorroScope:not(.hbAccountScope) #hbPlaylistImport83 .platformCards button{min-height:65px}
 html.hbAhorroScope:not(.hbAccountScope) #hbPlaylistImport83 .platformCards button.selected{border-color:var(--acc)!important}
+
+#hbInterfacePanel>.cxPal:first-child{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+#hbInterfacePanel>.cxPal:first-child button{grid-column:auto!important;min-height:104px!important}
+html.hbAhorroScope.hbAccountScope #profilePanel:not([hidden]){animation:ahAccount84 .16s ease-out}
+@keyframes ahAccount84{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+html.perfHidden:not(.hbAhorroScope) body>header,html.perfHidden:not(.hbAhorroScope) body>main,html.perfHidden:not(.hbAhorroScope) .dock,html.perfHidden:not(.hbAhorroScope) #now{content-visibility:hidden!important}
+#lyricsPanel .hbTranslation84{display:block;font-size:.48em;line-height:1.35;color:var(--mut,#c7c7c7);font-weight:500;margin-top:7px;opacity:1;white-space:pre-wrap}
+#lyricsPanel .current .hbTranslation84{color:var(--acc,#fff)}
+#hbTranslate84{min-height:36px;padding:8px 10px;border-radius:8px;background:var(--soft,#333);color:var(--fg,#fff)}
+#hbTranslate84Status{font-size:11px;color:var(--mut,#aaa);text-align:center}

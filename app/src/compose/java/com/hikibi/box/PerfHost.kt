@@ -93,6 +93,7 @@ open class PerfHost: ComponentActivity() {
     private var addOpen by mutableStateOf(false)
     private var newOpen by mutableStateOf(false)
     private var newForSong by mutableStateOf(false)
+    private var removeId by mutableStateOf<String?>(null)
     private val clock = mutableIntStateOf(0)
     private val length = mutableIntStateOf(0)
     private var running by mutableStateOf(false)
@@ -128,6 +129,7 @@ open class PerfHost: ComponentActivity() {
     fun statePerf(raw:String,show:Boolean) {
         if (raw.isEmpty()) {
             composeShown=false
+            artCache.evictAll()
             layer.visibility=View.GONE
             webLayer.visibility=View.VISIBLE
             return
@@ -147,12 +149,12 @@ open class PerfHost: ComponentActivity() {
     }
     fun backPerf():Boolean {
         if(!composeShown)return false
-        if(menuOpen){menuOpen=false;return true};if(addOpen){addOpen=false;return true};if(newOpen){newOpen=false;return true}
+        if(menuOpen){menuOpen=false;return true};if(addOpen){addOpen=false;return true};if(newOpen){newOpen=false;return true};if(removeId!=null){removeId=null;return true}
         when(page){
             "Reproductor" -> page=origin
             "Inicio" -> moveTaskToBack(true)
             "Interfaz" -> page="Ajustes"
-            "Audio","Temporizador","Importar","Cola","AjustesLetras" -> page=auxOrigin
+            "Audio","Temporizador","Importar","Cola","AjustesLetras","Idioma" -> page=auxOrigin
             else -> page="Inicio"
         }
         return true
@@ -202,7 +204,7 @@ open class PerfHost: ComponentActivity() {
             if(mini){
                 KeyButton(if(running)"pause" else "play","Reproducir o pausar",true,38){send("play")}
                 KeyButton("next","Siguiente",false,36){send("next")}
-            }else Box(Modifier.size(34.dp).clickable{send("favoriteTrack",JSONArray().put(kind).put(item.optString("id")).toString())},contentAlignment=Alignment.Center){Glyph("heart",if(item.optBoolean("liked"))accent else dim,20,"Favorito")}
+            }else if(kind=="downloads"){KeyButton("trash","Eliminar descarga",false,38){removeId=item.optString("id")}}else Box(Modifier.size(34.dp).clickable{send("favoriteTrack",JSONArray().put(kind).put(item.optString("id")).toString())},contentAlignment=Alignment.Center){Glyph("heart",if(item.optBoolean("liked"))accent else dim,20,"Favorito")}
         }
         if(!mini)HorizontalDivider(color=line)
     }
@@ -219,6 +221,7 @@ open class PerfHost: ComponentActivity() {
             "folder"->R.drawable.ah_folder
             "back"->R.drawable.ah_back
             "link"->R.drawable.ah_link
+            "trash"->R.drawable.ah_trash
             "home" -> if(deck) R.drawable.c2_deck_home else R.drawable.c2_classic_home
 "search" -> if(deck) R.drawable.c2_deck_search else R.drawable.c2_classic_search
 "library" -> if(deck) R.drawable.c2_deck_library else R.drawable.c2_classic_library
@@ -264,13 +267,14 @@ open class PerfHost: ComponentActivity() {
         LaunchedEffect(page){send("route",page)}
         MaterialTheme(colorScheme=if(light)lightColorScheme(primary=accent,background=dark,surface=panel,onSurface=ink) else darkColorScheme(primary=accent,background=dark,surface=panel,onSurface=ink)){
             Column(Modifier.fillMaxSize().background(dark).windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal=16.dp)){
-                if(page in listOf("Interfaz","Audio","Temporizador","Importar","Cola","AjustesLetras")||page.startsWith("Coleccion:")){
+                if(page in listOf("Interfaz","Audio","Temporizador","Importar","Cola","AjustesLetras","Idioma")||page.startsWith("Coleccion:")){
                     when(page){
                         "Interfaz"->StyleScreen()
                         "Audio"->AudioScreen()
                         "Temporizador"->TimerScreen()
                         "Importar"->ImportScreen()
                         "AjustesLetras"->LyricsSettings()
+                        "Idioma"->LanguageScreen()
                         "Cola"->CollectionScreen("upNext","A continuación")
                         else->CollectionScreen(page.substringAfter(":"),collectionTitle(page.substringAfter(":")))
                     }
@@ -302,6 +306,7 @@ open class PerfHost: ComponentActivity() {
                 if(menuOpen)PlayerMenu()
                 if(addOpen)AddDialog()
                 if(newOpen)NewDialog()
+                removeId?.let{id->AlertDialog(onDismissRequest={removeId=null},title={Label("Eliminar descarga",22)},text={Label("Se eliminará la copia sin conexión, no la canción de tus playlists.",14,dim,3)},confirmButton={TextButton(onClick={send("removeDownload",id);removeId=null}){Label("Eliminar",14,accent)}},dismissButton={TextButton(onClick={removeId=null}){Label("Cancelar",14,dim)}})}
             }
         }
     }
@@ -350,9 +355,8 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Gibi Audio","Ecualización y efectos","audio"){auxiliary("Audio")}}
             item{Setting("Temporizador","Programar la pausa","timer"){auxiliary("Temporizador")}}
             item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
-            item{Setting("Idioma","Cambiar idioma"){send("settingsItem","Idioma")}}
+            item{Setting("Idioma",languageName(model.optString("language","es"))){auxiliary("Idioma")}}
             item{Setting("Actualizaciones","Consultar nuevas versiones","bell"){send("updates")}}
-            item{Setting("Todos los ajustes","Abrir configuración completa"){send("settings")}}
             item{Label("HiKibi Ahorro · B2",12,dim);Spacer(Modifier.height(12.dp))}
         }
     }
@@ -416,22 +420,13 @@ open class PerfHost: ComponentActivity() {
             }else if(search){
                 item{Title("Buscar.","Descubre algo que te acompañe.")}
                 item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedTextField(query,{query=it},Modifier.weight(1f),placeholder={Label("Canción, artista o playlist",13,dim)},singleLine=true,
+                    OutlinedTextField(query,{query=it},Modifier.weight(1f),placeholder={Label("Canción o artista",13,dim)},singleLine=true,trailingIcon={if(query.isNotEmpty()||rows.isNotEmpty())IconButton(onClick={query="";send("clearSearch")}){Label("×",26,dim)}},
                       keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
                       keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={if(query.isNotBlank())send("find",query.trim())}))
                     Button(onClick={if(query.isNotBlank())send("find",query.trim())},shape=shape){Label("Buscar",13,contrast)}
                 }}
                 item{Label(model.optString("search"),12,dim,2)}
                 items(rows){Song(it,kind)}
-                item{Heading("Estados de ánimo")}
-                item{RowBar{listOf("Concentración","Relajación","Energía","Noche").forEach{g->Chip(g){query=g;send("find",g)}}}}
-                item{Heading("Géneros")}
-                item{Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
-                    listOf("Pop","Rock","Electrónica","Anime","Indie","Instrumental").chunked(2).forEach{pair->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        pair.forEach{g->Box(Modifier.weight(1f).card(panel).clickable{query=g;send("find",g)}.padding(16.dp)){Label(g,14)}}
-                    }}
-                }}
-                item{Chip("Explorar catálogo completo"){send("search")}}
             }else{
                 item{Title("Tu biblioteca.","Todo lo tuyo, en un solo lugar.")}
                 item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
@@ -439,10 +434,10 @@ open class PerfHost: ComponentActivity() {
                     Chip("+"){newForSong=false;newOpen=true};Chip("Importar"){auxiliary("Importar")}
                 }}
                 item{Heading("Playlists","Ver todas"){send("library")}}
-                val playlists=list("lists")
+                val playlists=list("lists").filter{libQuery.isBlank()||it.optString("name").contains(libQuery,true)}
                 items(playlists.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     pair.forEach{p->Column(Modifier.weight(1f).clickable{send("playlist",p.optString("id"))}){
-                        Box(Modifier.fillMaxWidth().aspectRatio(1.35f).card(surface2),contentAlignment=Alignment.Center){Glyph("library",accent,34)}
+                        Box(Modifier.fillMaxWidth().aspectRatio(1.35f).card(surface2),contentAlignment=Alignment.Center){Glyph(if(p.optString("id")=="fav")"heart" else "library",accent,34)}
                         Label(p.optString("name"),14);Label(p.optString("count")+" canciones",12,dim)
                     }}
                     if(pair.size==1)Spacer(Modifier.weight(1f))
@@ -453,7 +448,8 @@ open class PerfHost: ComponentActivity() {
                 }}
                 if(kind=="local")item{Chip("Importar audio"){auxiliary("Importar")}}
                 val filtered=rows.filter{libQuery.isBlank()|| (it.optString("title")+" "+it.optString("artist")).contains(libQuery,true)}
-                if(filtered.isEmpty())item{Label("Todavía no hay canciones aquí",14,dim)}
+                if(kind=="downloads")items(list("jobs")){DownloadJob(it)}
+                if(filtered.isEmpty()&&(kind!="downloads"||list("jobs").isEmpty()))item{Label("Todavía no hay canciones aquí",14,dim)}
                 items(filtered){Song(it,kind)}
                 if(rows.size>=90)item{Chip("Ver todo"){send("library")}}
             }
@@ -463,32 +459,19 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun Artists(){
         val rows=list("artists")
         LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            item{Title("Artistas.","Sigue las voces que te acompañan.")}
             item{Heading("Tus artistas")}
-            if(rows.isEmpty())item{Label("Todavía no sigues artistas.",14,dim)}
             items(rows.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 pair.forEach{artist->Column(Modifier.weight(1f).card(panel,9).clickable{send("artistName",artist.optString("name"))}.padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Box(Modifier.size(100.dp).clip(CircleShape).background(surface2),contentAlignment=Alignment.Center){
                         Glyph("user",accent,30);AsyncImage(artist.optString("image"),artist.optString("name"),Modifier.fillMaxSize(),ContentScale.Crop)
                     }
                     Label(artist.optString("name"),15)
-                    Chip("Siguiendo",true){send("artistName",artist.optString("name"))}
                 }}
                 if(pair.size==1)Spacer(Modifier.weight(1f))
             }}
-            item{Heading("Explorar");Setting("Buscar artistas","Encuentra más música","search"){page="Buscar"}}
-            item{Chip("Gestionar artistas"){send("artists")}}
         }
     }
-    @Composable private fun Social(){
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Title("Social.","Conecta a través de la música.")
-            Heading("Amigos");Label("El servicio social aún no está conectado.",14,dim,2)
-            Chip("Añadir amigos"){send("social")}
-            Heading("Actividad reciente");Label("Aquí aparecerá la actividad de tus amigos.",14,dim,2)
-            Heading("Mensajes");Setting("Conversaciones","Servicio pendiente de conexión","user"){send("social")}
-        }
-    }
+    @Composable private fun Social(){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){Label("Social",30);Label("No disponible por el momento.",14,dim,2)}}
     @Composable private fun Player(t:JSONObject){
         BoxWithConstraints(Modifier.fillMaxSize()){
             val wide=maxWidth>maxHeight
@@ -549,8 +532,8 @@ open class PerfHost: ComponentActivity() {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                 listOf(Triple("Letras","lyrics","lyricsHint"),Triple("Video","video","fullAction"),Triple("Descarga","download","downloadAction")).forEach{(label,icon,action)->
-                    Column(Modifier.weight(1f).card(panel,7).clickable{send(action)}.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-                        Glyph(icon,ink,21);Label(label,12,dim)
+                    Column(Modifier.weight(1f).card(panel,7).clickable{if(action=="downloadAction"&&t.optBoolean("saved"))removeId=t.optString("id") else send(action)}.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+                        if(action=="downloadAction"){val job=list("jobs").firstOrNull{it.optString("id")==t.optString("id")};if(job!=null&&job.optString("state") in listOf("running","queued","paused")){ProgressRing(job);Label("Descargando",11,accent)}else{Glyph(if(t.optBoolean("saved"))"download" else icon,if(t.optBoolean("saved"))accent else ink,21);Label(if(t.optBoolean("saved"))"Guardada" else label,12,dim)}}else{Glyph(icon,ink,21);Label(label,12,dim)}
                     }
                 }
             }
@@ -577,7 +560,8 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun CollectionScreen(kind:String,title:String){
         AuxHead(title,list(kind).size.toString()+" canciones")
         LazyColumn(Modifier.fillMaxWidth().weightInColumnSafe(),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            if(list(kind).isEmpty())item{Label(if(kind=="suggested")"Buscando música para ti…" else "Todavía no hay canciones aquí.",14,dim,2)}
+            if(kind=="downloads")items(list("jobs")){DownloadJob(it)}
+            if(list(kind).isEmpty()&&(kind!="downloads"||list("jobs").isEmpty()))item{Label(if(kind=="suggested")"Buscando música para ti…" else "Todavía no hay canciones aquí.",14,dim,2)}
             items(list(kind)){Song(it,kind)}
             item{Spacer(Modifier.height(12.dp))}
         }
@@ -585,15 +569,18 @@ open class PerfHost: ComponentActivity() {
     private fun Modifier.weightInColumnSafe()=fillMaxHeight()
     @Composable private fun StyleScreen(){
         AuxHead("Interfaz","Elige cómo quieres ver HiKibi.")
+        val styles=listOf(Triple("classic","Clásica","Blanco y negro"),Triple("comic","Cómic","Colores y viñetas"),Triple("deck","HiKibi Deck","Estética de casete"),Triple("ahorro","Ahorro","Diseño ligero y nativo"))
         LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            items(listOf(Triple("classic","Clásica","Blanco y negro"),Triple("comic","Cómic","Colores y viñetas"),Triple("deck","HiKibi Deck","Estética de casete"),Triple("ahorro","Ahorro","Diseño ligero y nativo"))){(key,title,desc)->
-                val swatch=when(key){"comic"->Color(0xFFFFD400);"deck"->Color(0xFFFFB32B);"ahorro"->accent;else->Color.Gray}
-                Row(Modifier.fillMaxWidth().card(panel,10).clickable{if(key!="ahorro")send("skin",key) else page="Ajustes"}.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                    Box(Modifier.size(42.dp).clip(shape).background(swatch),contentAlignment=Alignment.Center){Glyph("brand",Color.Black,27)}
-                    Column(Modifier.weight(1f)){Label(title,17);Label(desc,12,dim)}
-                    if(key=="ahorro")Label("Actual",12,accent) else Label("›",22,dim)
+            items(styles.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                pair.forEach{(key,title,desc)->
+                    val swatch=when(key){"comic"->Color(0xFFFFD400);"deck"->Color(0xFFFFB32B);"ahorro"->accent;else->Color.Gray}
+                    Column(Modifier.weight(1f).height(142.dp).card(panel,10).clickable{if(key!="ahorro")send("skin",key) else page="Ajustes"}.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                        Box(Modifier.size(42.dp).clip(shape).background(swatch),contentAlignment=Alignment.Center){Glyph("brand",Color.Black,27)}
+                        Label(title,16);Label(desc,11,dim,2)
+                        if(key=="ahorro")Label("Actual",11,accent)
+                    }
                 }
-            }
+            }}
         }
     }
     @Composable private fun PlayerMenu(){
@@ -680,6 +667,7 @@ open class PerfHost: ComponentActivity() {
             item{Heading("Refuerzo de graves");Toggle("Activar graves","Frecuencias bajas",cfg.optBoolean("bassEnabled")){audioChange("bassEnabled",it)};AudioSlider("Intensidad",cfg.optDouble("bass",400.0).toFloat(),0f..1000f,{(it/10).toInt().toString()+"%"}){audioChange("bass",it.toInt())}}
             item{Heading("Sonoridad");Toggle("Realce de volumen","Ganancia de audio",cfg.optBoolean("loudEnabled")){audioChange("loudEnabled",it)};AudioSlider("Ganancia",cfg.optDouble("loudGain",200.0).toFloat(),0f..600f,{"%.1f dB".format(it/100)}){audioChange("loudGain",it.toInt())}}
             item{Heading("Velocidad");AudioSlider("Reproducción",cfg.optDouble("speed",1.0).toFloat(),.1f..8f,{"%.2f×".format(it)}){audioChange("speed",it)};Toggle("Preservar tono","Mantener la tonalidad",cfg.optBoolean("preservePitch",true)){audioChange("preservePitch",it)}}
+            item{Heading("Crossfade");Toggle("Activar crossfade","Transición suave entre canciones",cfg.optBoolean("crossfadeEnabled",true)){audioChange("crossfadeEnabled",it)};AudioSlider("Duración",cfg.optDouble("crossfadeSeconds",5.0).toFloat(),1f..12f,{it.roundToInt().toString()+" s"}){audioChange("crossfadeSeconds",it.roundToInt())}}
             item{Setting("Restablecer audio","Valores originales","audio"){audioChange("reset",true)}}
             item{Label("Los efectos dependen del dispositivo Android.",12,dim,2);Spacer(Modifier.height(16.dp))}
         }
@@ -697,6 +685,31 @@ open class PerfHost: ComponentActivity() {
             Label("Positivo: adelanta las letras. Negativo: retrasa.",12,dim,2)
             Setting("Restablecer","Valores originales","lyrics"){change("reset",true)}
         }
+    }
+    private fun languageName(code:String)=when(code){"en"->"English";"pt"->"Português";"ja"->"日本語";else->"Español"}
+    @Composable private fun LanguageScreen(){
+        AuxHead("Idioma","Elige el idioma de la aplicación.")
+        Column(Modifier.fillMaxWidth().padding(top=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            listOf("es","en","pt","ja").forEach{code->
+                Row(Modifier.fillMaxWidth().card(panel).clickable{send("language",code)}.padding(18.dp),verticalAlignment=Alignment.CenterVertically){
+                    Label(languageName(code),17);Spacer(Modifier.weight(1f));if(code==model.optString("language","es"))Label("✓",20,accent)
+                }
+            }
+        }
+    }
+    @Composable private fun ProgressRing(job:JSONObject){
+        val total=job.optLong("total",-1);val bytes=job.optLong("bytes",0)
+        if(total>0)CircularProgressIndicator(progress={(bytes.toFloat()/total).coerceIn(0f,1f)},modifier=Modifier.size(24.dp),color=accent,trackColor=surface2,strokeWidth=3.dp)
+        else if(job.optString("state")=="paused")Glyph("pause",accent,24)
+        else CircularProgressIndicator(modifier=Modifier.size(24.dp),color=accent,strokeWidth=3.dp)
+    }
+    @Composable private fun DownloadJob(job:JSONObject){
+        val state=job.optString("state");val total=job.optLong("total",-1)
+        Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+            if(state=="failed")Glyph("download",dim,24) else ProgressRing(job)
+            Column(Modifier.weight(1f)){Label(job.optString("title"),14);Label(when(state){"paused"->"En pausa";"failed"->"Error";"queued"->"En cola";else->if(total>0)"Descargando · "+(job.optLong("bytes")*100/total).coerceIn(0,100).toString()+"%" else "Descargando"},12,dim)}
+            if(state in listOf("queued","running","paused"))KeyButton(if(state=="paused")"play" else "pause",if(state=="paused")"Reanudar" else "Pausar"){send(if(state=="paused")"resumeDownload" else "pauseDownload",job.optString("id"))}
+        };HorizontalDivider(color=line)
     }
     @Composable private fun Seek(){
         val end=length.intValue.coerceAtLeast(1)

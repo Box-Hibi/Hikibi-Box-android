@@ -170,6 +170,21 @@ public class MainActivity extends PerfHost {
  @JavascriptInterface public void openCommunity(String service){h.post(()->{String url="discord".equals(service)?"https://discord.gg/4P532p78KM":"tiktok".equals(service)?"https://www.tiktok.com/@hikibi.box?_r=1&_t=ZS-9C9Qly20xuu":null;if(url==null)return;try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){emit("status","No se pudo abrir el enlace");}});}
  @JavascriptInterface public void updates(){emit("versionStatus","HiKibi Performance "+perfEdition+" · Prueba independiente, sin actualizaciones oficiales.");}
  @JavascriptInterface public void themeIcon(String theme){ }
+ @JavascriptInterface public void cancelSearch84(){searchGen++;}
+ @JavascriptInterface public void launcherStyle84(String style,String theme){
+  String t="light".equals(theme)?"Light":"Dark";
+  String next="comic".equals(style)?"Comic"+t+"Launcher":"ahorro".equals(style)?"Ahorro"+t+"Launcher":"deck".equals(style)?"Deck"+t+"Launcher":t+"Launcher";
+  h.post(()->{if(destroyed)return;try{
+   android.content.pm.PackageManager pm=getPackageManager();
+   String[] aliases={"DarkLauncher","LightLauncher","ComicDarkLauncher","ComicLightLauncher","AhorroDarkLauncher","AhorroLightLauncher","DeckDarkLauncher","DeckLightLauncher"};
+   for(String a:aliases){if(!a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
+   for(String a:aliases){if(a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
+  }catch(Exception e){android.util.Log.w("HiKibiLauncher","Icon update",e);}});
+ }
+ @JavascriptInterface public void translateLyrics84(String raw,String target,String token){
+  if(raw==null||raw.length()>80000||token==null||token.length()>60)return;
+  LyricsTranslate84.translate(raw,target,(out,error)->{try{JSONObject result=new JSONObject();result.put("token",token);result.put("lines",out);result.put("error",error);emit("lyricsTranslation84",result);}catch(Exception ignored){}});
+ }
  String lyricText(JSONObject o){String s=o.optString("syncedLyrics","");if(s.isEmpty()||"null".equals(s))s=o.optString("plainLyrics","");return "null".equals(s)?"":s;}
  String tidy(String s){return s.replaceAll("(?i) - Topic$","").replaceAll("(?i)\\s*\\((official video|official audio|audio oficial|video oficial|lyrics|letra)\\)","").trim();}
 

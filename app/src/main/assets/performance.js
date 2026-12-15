@@ -3,7 +3,9 @@
 const variant=N.edition(), native=variant==='B', root=document.documentElement;
 const preferred=()=>get('hb-comic',{}).ahorro===true;
 let route='Inicio',mounted=false,refresh=0,lastMeta='',lastPlaying=false,scope=null;
-document.querySelector('.versionLabel').textContent='HiKibi B2 · 0.83';
+const dlJobs=new Map();let searchCleared=false;
+window.hbUiDormant=()=>mounted;
+document.querySelector('.versionLabel').textContent='HiKibi B2 · 0.84';
 const observe=()=>N.perfScreen(!$('lyricsPanel').hidden||!$('immersive').hidden||(!mounted&&!$('now').hidden));
 const screen=new MutationObserver(observe);
 for(const id of ['now','lyricsPanel','immersive'])screen.observe($(id),{attributes:true,attributeFilter:['hidden']});
@@ -11,30 +13,31 @@ observe();
 const pauseCss=document.createElement('style');
 pauseCss.textContent='.perfHidden *, .perfHidden *:before,.perfHidden *:after{animation-play-state:paused!important} .perfHidden .shuffleHero img,.perfHidden #hbCoverGlow{visibility:hidden!important}.perfHidden #now,.perfHidden #lyricsPanel{scroll-behavior:auto!important}';
 document.head.append(pauseCss);
-function visibility(){root.classList.toggle('perfHidden',mounted||document.hidden);if(!mounted&&!document.hidden)document.dispatchEvent(new Event('perfResume'));if(document.hidden&&current&&started)saveSession()}
+function visibility(){root.classList.toggle('perfHidden',mounted||document.hidden);if(mounted){window.hbSuspendArt84?.();window.hbSuspendMotion84?.();for(const a of document.getAnimations())a.cancel();}if(!mounted&&!document.hidden)document.dispatchEvent(new Event('perfResume'));if(document.hidden&&current&&started)saveSession()}
 document.addEventListener('visibilitychange',visibility);
 window.perfTrim=()=>window.perfTrimArt?.();
-const row=t=>t&&({id:t.url,title:String(t.title||'').slice(0,240),artist:String(t.artist||'').slice(0,140),image:/^https:\/\//.test(t.image)?t.image.slice(0,700):'',liked:favorites.some(x=>x.url===t.url)});
+const row=t=>t&&({id:t.url,title:String(t.title||'').slice(0,240),artist:String(t.artist||'').slice(0,140),image:/^https:\/\//.test(t.image)?t.image.slice(0,700):'',liked:favorites.some(x=>x.url===t.url),saved:!!savedOffline[t.url]?.localUrl||!!t.download});
 function groups(){return {results:tracks,history,favorites,queue,upNext:queue.slice(index+1),local,top:ranked(),downloads:unique([...local.filter(t=>t.download),...Object.values(savedOffline).map(x=>x.track).filter(Boolean)]),suggested:unique(Object.values(rec).filter(r=>r&&Date.now()-r.at<86400000).flatMap(r=>r.tracks||[]))}}
 function sync(force=false){
- clearTimeout(refresh);
+ clearTimeout(refresh);refresh=0;
  if(variant!=='A'&&current){
   const meta=JSON.stringify({title:current.title,artist:current.artist,image:current.image?.startsWith('https://')?current.image:''});
   if(meta!==lastMeta){lastMeta=meta;N.perfMeta(meta)}
  }
  if(!mounted)return;
  const look=get('hb-comic',{})||{};
- const model={upcoming:row(queue[plannedNext>=0?plannedNext:index+1]),route,style:look.ahorro?'ahorro':look.deck?'deck':look.on?'comic':'classic',look,online:window.hbConnected!==false,deckColor:root.style.getPropertyValue(root.dataset.theme==='light'?'--deck-day':'--deck-night'),artists:get('hb-followed-artists',[]).map(a=>typeof a==='string'?{name:a,image:''}:a).filter(a=>a?.name).slice(0,100),audio:get('hb-eq',{}),lyricsSize:get('hb-lyrics-size58',125),lyricsWord:get('hb-lyrics-word58',true),lyricsSmooth:get('hb-lyrics-smooth58',true),lyricsAdjust:get('hb-lyrics-adjust77',0),sleepMode,sleepUntil,cacheMB:get('hb-cache-mb',512),name:get('hb-profile',''),preload:$('preloadOption').checked,listenTotal:$('listenTotal').textContent,listenToday:$('listenToday').textContent,listenWeek:$('listenWeek').textContent,playing:lastPlaying,theme:root.dataset.theme,shuffle,repeat,current:row(current),status:$('status').textContent,search:$('searchStatus').textContent,lists:collections.slice(0,100).map(p=>({name:p.name,id:p.id,count:p.tracks?.length||0})),mixes:[...document.querySelectorAll('.mixCard small')].map(x=>x.textContent)};
+ const model={upcoming:row(queue[plannedNext>=0?plannedNext:index+1]),route,style:look.ahorro?'ahorro':look.deck?'deck':look.on?'comic':'classic',look,online:window.hbConnected!==false,deckColor:root.style.getPropertyValue(root.dataset.theme==='light'?'--deck-day':'--deck-night'),artists:get('hb-followed-artists',[]).map(a=>typeof a==='string'?{name:a,image:''}:a).filter(a=>a?.name).slice(0,100),audio:get('hb-eq',{}),language:get('hb-language52','es'),jobs:[...dlJobs.values()].filter(d=>d.state!=='done'&&!savedOffline[d.id]).slice(0,100),lyricsSize:get('hb-lyrics-size58',125),lyricsWord:get('hb-lyrics-word58',true),lyricsSmooth:get('hb-lyrics-smooth58',true),lyricsAdjust:get('hb-lyrics-adjust77',0),sleepMode,sleepUntil,cacheMB:get('hb-cache-mb',512),name:get('hb-profile',''),preload:$('preloadOption').checked,listenTotal:$('listenTotal').textContent,listenToday:$('listenToday').textContent,listenWeek:$('listenWeek').textContent,playing:lastPlaying,theme:root.dataset.theme,shuffle,repeat,current:row(current),status:$('status').textContent,search:$('searchStatus').textContent,lists:[{name:'Mis favoritas',id:'fav',count:favorites.length},...collections.filter(p=>p.id!=='fav').slice(0,99).map(p=>({name:p.name,id:p.id,count:p.tracks?.length||0}))],mixes:[...document.querySelectorAll('.mixCard small')].map(x=>x.textContent)};
  for(const [k,v] of Object.entries(groups()))model[k]=v.slice(0,90).map(row);
  N.perfState(JSON.stringify(model),force);
 }
-function later(){clearTimeout(refresh);refresh=setTimeout(()=>sync(),100)}
+function later(){if(refresh)return;refresh=setTimeout(()=>{refresh=0;sync()},180)}
 const panels=()=>[...document.querySelectorAll('section.overlay,#lyricsPanel,#immersive,#noticePanel,#profilePanel')].filter(el=>!el.hidden);
 function showNative(target='Inicio'){
  if(!preferred())return;
  scope=null;scopeWatcher.disconnect();root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');
  for(const p of panels())p.hidden=true;
  route=target;mounted=true;$('now').hidden=true;
+ $('sections').replaceChildren();$('results').replaceChildren();$('collectionGrid').replaceChildren();$('libraryList').replaceChildren();window.perfTrimArt?.();
  if(target==='Inicio'||target==='Coleccion:suggested'){openView('home');if(window.hbConnected!==false)recommend()}
  visibility();observe();sync(true)
 }
@@ -52,7 +55,7 @@ function scoped(from,fn,detail=false,account=false){
  scope={from,detail,view:null,account,ready:false};
  root.classList.add('hbAhorroScope');root.classList.toggle('hbAhorroPage',detail);root.classList.toggle('hbAccountScope',account);
  // Open the requested surface before exposing the web layer. Never reveal the old player.
- try{fn()}catch(err){scope=null;root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');status(String(err));return}
+ try{mounted=false;root.classList.remove('perfHidden');fn()}catch(err){scope=null;root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');status(String(err));return}
  if(!scope)return;
  scope.view=view;scope.ready=true;
  if(!scope.detail&&!panels().length){finishScope(from);return}
@@ -86,6 +89,12 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='skin'){if(!['classic','comic','deck','ahorro'].includes(arg))return;window.selectC2(arg);if(arg==='ahorro'){showNative('Ajustes')}else{scope=null;scopeWatcher.disconnect();root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');legacy();openView('settings')}return}
  if(cmd==='preload'){$('preloadOption').checked=arg==='true';$('preloadOption').dispatchEvent(new Event('change'));sync();return}
  if(cmd==='theme'){$('theme').click();sync();return}
+ if(cmd==='language'){window.hbSetLanguage84?.(arg);sync();return}
+ if(cmd==='clearSearch'){searchCleared=true;N?.cancelSearch84();tracks=[];$('q').value='';$('results').replaceChildren();$('searchStatus').textContent='';sync();return}
+ if(cmd==='downloadAction'){if(!current)return;if(savedOffline[current.url]){return}if(!dlJobs.has(current.url)||dlJobs.get(current.url).state==='failed'){if(beginDownload(current))dlJobs.set(current.url,{...row(current),state:'queued',bytes:0,total:-1});sync()}return}
+ if(cmd==='removeDownload'){N?.removeOffline(arg);return}
+ if(cmd==='pauseDownload'){N?.pauseDownload(arg);return}
+ if(cmd==='resumeDownload'){N?.resumeDownload(arg);return}
  if(cmd==='audioChange'){const [key,value]=JSON.parse(arg);window.hbAudioApply?.(key,value);sync();return}
  if(cmd==='lyricsChange'){const [key,value]=JSON.parse(arg);window.hbLyricsApply?.(key,value);sync();return}
  if(cmd==='sleepSet'){setSleep(Math.min(608399,Math.max(0,Number(arg)||0)));sync();return}
@@ -106,26 +115,31 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='artist'){scoped(from,()=>$('artist').click(),true);return}
  if(cmd==='account'||cmd==='bell'){scoped(from,()=>$(cmd).click(),false,cmd==='account');return}
  if(['settings','artists','social','library','search','home'].includes(cmd)){scoped(from,()=>openView(cmd),true);return}
- if(cmd==='playlist'){const p=collections.find(x=>x.id===arg);if(p)scoped(from,()=>openPlaylist(p),true);return}
- if(cmd==='find'){tracks=[];$('q').value=arg;$('form').requestSubmit()}
+ if(cmd==='playlist'){const p=arg==='fav'?{id:'fav',name:'Mis favoritas',tracks:favorites}:collections.find(x=>x.id===arg);if(p)scoped(from,()=>openPlaylist(p),true);return}
+ if(cmd==='find'){searchCleared=false;tracks=[];$('q').value=arg;$('form').requestSubmit()}
  if(cmd==='select'){const [key,id]=JSON.parse(arg);const items=groups()[key]||[];const t=items.find(x=>x.url===id);if(t&&canPlay(t))pick(t,items);else status('No disponible sin conexión')}
- if(cmd==='mix'||cmd==='random'){openView('home');if(cmd==='mix')document.querySelectorAll('.mixCard')[Number(arg)]?.click();else $('random').click();if(view==='search'){showNative('Buscar');return}if(current){showNative('Reproductor');return}}
+ if(cmd==='mix'||cmd==='random'){openView('home');if(cmd==='mix'){if(!document.querySelector('.mixCard'))renderMixes();document.querySelectorAll('.mixCard')[Number(arg)]?.click();$('sections').replaceChildren();}else $('random').click();if(view==='search'){showNative('Buscar');return}if(current){showNative('Reproductor');return}}
  if(cmd==='seek')N.seek(Math.max(0,Number(arg)||0));
  if(['play','like','shuffle','prev','next','repeat'].includes(cmd))$(cmd).click();
- if(['lyricsHint','fullAction','downloadAction'].includes(cmd)){
+ if(['lyricsHint','fullAction'].includes(cmd)){
    if(!current)return;
    scoped(from,()=>{$('now').hidden=false;$(cmd).click()});return
  }
  if(mounted)$('now').hidden=true;
  later()
 };
+const renderHome84=renderHome;renderHome=function(){if(!mounted)renderHome84()};
+const library84=library;library=function(){if(!mounted)library84()};
+const list84=list;list=function(el,items){if(!mounted||!['results','libraryList','queueTracks','artistTracks','playlistTracks'].includes(el.id))return list84(el,items)};
 const original=start;start=function(t){const r=original(t);if(mounted)$('now').hidden=true;if(scope?.ready&&scope.detail)finishScope('Reproductor');later();return r};
 const receive=window.receive;window.receive=(ev,data)=>{
  if(ev==='perfBackup'){return}
+ if(searchCleared&&['results','searchError'].includes(ev))return;
+ if(ev==='downloadProgress'){const old=dlJobs.get(data.url)||{};const t=[current,...local,...history,...favorites,...tracks,...queue,...collections.flatMap(p=>p.tracks||[])].find(t=>t?.url===data.url);dlJobs.set(data.url,{...old,...(t?row(t):{}),id:data.url,title:t?.title||old.title||'Canción',state:data.state,bytes:data.bytes,total:data.total});if(data.state==='done')dlJobs.delete(data.url);later()}
  receive(ev,data);
  if(ev==='progress'){if(lastPlaying!==!!data.playing){lastPlaying=!!data.playing;later()}return}
  if(ev==='playing')lastPlaying=!!data;
- if(['playing','started','recommend','results','searchError','status','artwork','localTracks','offlineIndex','ended','audioError','ready','artistPhoto','importList','importError','sleepEnded'].includes(ev))later()
+ if(['playing','started','recommend','results','searchError','status','artwork','localTracks','offlineIndex','ended','audioError','ready','artistPhoto','importList','importError','sleepEnded','downloadsRemoved','offlineResult'].includes(ev))later()
 };
 new MutationObserver(later).observe($('miniCover'),{attributes:true,attributeFilter:['src']});
 if(native){
