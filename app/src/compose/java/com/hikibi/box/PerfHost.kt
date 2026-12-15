@@ -459,9 +459,10 @@ open class PerfHost: ComponentActivity() {
         BoxWithConstraints(Modifier.fillMaxSize()){
             val wide=maxWidth>maxHeight
             val w=minOf(maxWidth,maxHeight*.40f,400.dp)
+            val landscapeCoverSize=minOf(maxWidth*.37f,maxHeight*.78f)
             if(wide)Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(18.dp)){
                 Column(Modifier.weight(.42f),horizontalAlignment=Alignment.CenterHorizontally){
-                    PlayerHead();Cover(t,Modifier.size(minOf(maxWidth*.37f,maxHeight*.78f)).then(coverGestures()))
+                    PlayerHead();Cover(t,Modifier.size(landscapeCoverSize).then(coverGestures()))
                 }
                 Column(Modifier.weight(.58f).verticalScroll(rememberScrollState())){Controls(t)}
             }else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
