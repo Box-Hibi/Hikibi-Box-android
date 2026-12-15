@@ -6,7 +6,8 @@ const opts=$('settingsView'), group=document.createElement('div');
 group.className='settingsGroup';
 const make=(label,fn)=>{const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=fn;group.append(el)};
 const header=document.createElement('h3');header.textContent='Performance '+variant+' · Prueba independiente';
-opts.querySelector('.settingsHead').after(header,group);
+// The B-based adaptive experiment must not expose test-only backup controls.
+if (variant !== 'B') opts.querySelector('.settingsHead').after(header,group);
 document.querySelector('.versionLabel').textContent='HiKibi Performance '+variant+' · 0.80';
 const input=document.createElement('input');input.type='file';input.accept='application/json';input.hidden=true;group.append(input);
 const portable=t=>t&&typeof t.url==='string'&&/^https:\/\/(?:www\.|music\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(t.url)&&t.url.length<=400&&typeof t.title==='string';
