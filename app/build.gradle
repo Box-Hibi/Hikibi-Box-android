@@ -9,7 +9,7 @@ android {
  sourceSets.main.res.srcDir("src/perf$edition/res")
  namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId = "com.hikibi.box.performance" + (edition == 'A' ? '' : "." + edition.toLowerCase(Locale.ROOT)); manifestPlaceholders = [perfName:"HiKibi Performance $edition"]; minSdk 26; targetSdk 34; versionCode 80; versionName "0.80-P$edition" }
+ defaultConfig { applicationId = "com.hikibi.box.performance" + (edition == 'A' ? '' : "." + (nativeUi ? 'c2' : 'b')); manifestPlaceholders = [perfName:(nativeUi ? "HiKibi Performance C2" : "HiKibi Performance $edition")]; minSdk 26; targetSdk 34; versionCode 80; versionName (nativeUi ? "0.80-PC2" : "0.80-P$edition") }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }

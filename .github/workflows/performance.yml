@@ -1,4 +1,4 @@
-name: HiKibi Performance · A B C
+name: HiKibi Performance C2
 on:
   push:
     branches: [experimental/performance]
@@ -25,34 +25,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.3'
-      - name: Build three isolated packages
+      - name: Compile and check C2
         run: |
           set -eu
           mkdir dist
-          TOOLS="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          for variant in C A B; do
-            if [ "$variant" = C ]; then
-              gradle :app:compileDebugJavaWithJavac -Pedition=C
-            fi
-            gradle :app:assembleDebug -Pedition="$variant" --stacktrace
-            APK="dist/HiKibi-Performance-$variant.apk"
-            cp app/build/outputs/apk/debug/app-debug.apk "$APK"
-            id=com.hikibi.box.performance
-            if [ "$variant" != A ]; then id="$id.${variant,,}"; fi
-            "$TOOLS" dump badging "$APK" > "$RUNNER_TEMP/$variant.txt"
-            grep -F "package: name='$id'" "$RUNNER_TEMP/$variant.txt"
-            grep -F "HiKibi Performance $variant" "$RUNNER_TEMP/$variant.txt"
-            "$(dirname "$TOOLS")/apksigner" verify "$APK"
-            unzip -tq "$APK"
-            gradle :app:clean -Pedition="$variant"
-          done
+          node --check app/src/main/assets/performance.js
+          node --check app/src/main/assets/comic50.js
+          gradle :app:compileDebugJavaWithJavac -Pedition=C
+          gradle :app:assembleDebug -Pedition=C
+          APK=dist/HiKibi-Performance-C2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/info.txt"
+          grep -F "package: name='com.hikibi.box.performance.c2'" "$RUNNER_TEMP/info.txt"
+          grep -F "application-label:'HiKibi Performance C2'" "$RUNNER_TEMP/info.txt"
+          "$TOOLS/apksigner" verify "$APK"
+          unzip -tq "$APK"
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-Performance
+          name: HiKibi-Performance-C2
           path: dist/*
-      - name: Publish together as a prerelease only
+      - name: Publish C2 as prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "perf-080-${GITHUB_RUN_NUMBER}" dist/* --target "$GITHUB_SHA" --prerelease --latest=false --title "HiKibi Performance · A / B / C" --notes "Pruebas independientes de Android basadas en la 0.80. A optimiza la interfaz actual. B incorpora controles multimedia nativos con metadatos por evento. C incorpora las pantallas principales en Kotlin y Compose, con acceso a la interfaz completa. Los tres APK tienen paquetes y datos separados. No desinstales la aplicación oficial. Firma de pruebas de esta compilación."
+          gh release create "perf-c2-${GITHUB_RUN_NUMBER}" dist/* --target "$GITHUB_SHA" --prerelease --latest=false --title "HiKibi Performance C2" --notes "Prueba de Clásica, Edición Cómic y HiKibi Deck en Compose. Cambia la apariencia en Ajustes → Interfaz. Mantiene las pantallas originales para video, letras y opciones avanzadas. Se instala junto a la versión oficial y a las pruebas A, B y C con datos independientes."
