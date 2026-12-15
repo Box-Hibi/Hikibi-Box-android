@@ -3,18 +3,18 @@
 const variant=N.edition(), native=variant==='B', root=document.documentElement;
 const preferred=()=>get('hb-adaptive-mode','normal')==='native';
 let route='Inicio',mounted=false, refresh=0, lastMeta='', lastPlaying=false;
-const modeButton=document.createElement('button');
-modeButton.id='hbAdaptiveMode';
-modeButton.innerHTML='<svg><use href="#glyph-sparkle"/></svg><span><b>Modo de interfaz</b><small id="hbAdaptiveLabel"></small></span><i class="chev"></i>';
-function updateMode(){ $('hbAdaptiveLabel').textContent=preferred()?'Ahorro · Kotlin nativo':'Normal · Interfaz original'; if(typeof returnButton!=='undefined'&&returnButton)returnButton.hidden=!preferred(); }
+const modeButton=document.createElement('label');
+modeButton.className='settingsSwitch';modeButton.id='hbAdaptiveMode';
+modeButton.innerHTML='<svg><use href="#glyph-sparkle"/></svg><span><b>Interfaz Ahorro</b><small id="hbAdaptiveLabel"></small></span><input id="hbAdaptiveToggle" type="checkbox" role="switch">';
+function updateMode(){ $('hbAdaptiveLabel').textContent=preferred()?'Kotlin nativo':'Interfaz original';$('hbAdaptiveToggle').checked=preferred();if(returnButton)returnButton.hidden=!preferred(); }
 let returnButton=null;
 $('hbInterfaceSetting').after(modeButton);
-modeButton.onclick=()=>{
- const next=!preferred();
+$('hbAdaptiveToggle').onchange=()=>{
+ const next=$('hbAdaptiveToggle').checked;
  put('hb-adaptive-mode',next?'native':'normal');updateMode();
- if(next)showNative('Ajustes');else legacy();
+ if(next)showNative('Inicio');else legacy();
 };
-document.querySelector('.versionLabel').textContent='HiKibi Adaptativa · 0.81';
+document.querySelector('.versionLabel').textContent='HiKibi B2 · Ahorro 0.82';
 updateMode();
 const observe=()=>N.perfScreen(!$('lyricsPanel').hidden||!$('immersive').hidden||(!mounted&&!$('now').hidden));
 const screen=new MutationObserver(observe);
@@ -27,7 +27,7 @@ function visibility(){root.classList.toggle('perfHidden',mounted||document.hidde
 document.addEventListener('visibilitychange',visibility);
 window.perfTrim=()=>window.perfTrimArt?.();
 const row=t=>t&&({id:t.url,title:String(t.title||'').slice(0,240),artist:String(t.artist||'').slice(0,140),image:/^https:\/\//.test(t.image)?t.image.slice(0,700):'',liked:favorites.some(x=>x.url===t.url)});
-function groups(){return {results:tracks,history,favorites,queue,local,downloads:Object.values(savedOffline).map(x=>x.track).filter(Boolean),suggested:unique(Object.values(rec).flatMap(r=>r.tracks||[]))}}
+function groups(){return {results:tracks,history,favorites,queue,local,top:ranked(),downloads:unique([...local.filter(t=>t.download),...Object.values(savedOffline).map(x=>x.track).filter(Boolean)]),suggested:unique(Object.values(rec).flatMap(r=>r.tracks||[]))}}
 function sync(force=false){
  clearTimeout(refresh);
  if(variant!=='A'&&current){
@@ -36,7 +36,7 @@ function sync(force=false){
  }
  if(!mounted)return;
  const look=get('hb-comic',{})||{};
- const model={upcoming:row(queue[plannedNext>=0?plannedNext:index+1]),route,style:look.deck?'deck':look.on?'comic':'classic',look,online:window.hbConnected!==false,deckColor:root.style.getPropertyValue(root.dataset.theme==='light'?'--deck-day':'--deck-night'),name:get('hb-profile',''),playing:lastPlaying,theme:root.dataset.theme,shuffle,repeat,current:row(current),status:$('status').textContent,search:$('searchStatus').textContent,lists:collections.slice(0,100).map(p=>({name:p.name,id:p.id})),mixes:[...document.querySelectorAll('.mixCard small')].map(x=>x.textContent)};
+ const model={upcoming:row(queue[plannedNext>=0?plannedNext:index+1]),route,style:look.deck?'deck':look.on?'comic':'classic',look,online:window.hbConnected!==false,deckColor:root.style.getPropertyValue(root.dataset.theme==='light'?'--deck-day':'--deck-night'),name:get('hb-profile',''),preload:$('preloadOption').checked,listenTotal:$('listenTotal').textContent,listenToday:$('listenToday').textContent,listenWeek:$('listenWeek').textContent,playing:lastPlaying,theme:root.dataset.theme,shuffle,repeat,current:row(current),status:$('status').textContent,search:$('searchStatus').textContent,lists:collections.slice(0,100).map(p=>({name:p.name,id:p.id,count:p.tracks?.length||0})),mixes:[...document.querySelectorAll('.mixCard small')].map(x=>x.textContent)};
  for(const [k,v] of Object.entries(groups()))model[k]=v.slice(0,90).map(row);
  N.perfState(JSON.stringify(model),force);
 }
@@ -46,21 +46,26 @@ function legacy(){mounted=false;visibility();observe();N.perfState('',false)}
 window.hbp=(cmd,arg='')=>{
  const full=()=>{legacy();$('now').hidden=false};
  if(cmd==='web'){put('hb-adaptive-mode','normal');legacy();updateMode();openView('settings');return}
+ if(cmd==='preload'){$('preloadOption').checked=arg==='true';$('preloadOption').dispatchEvent(new Event('change'));sync();return}
+ if(cmd==='settingsItem'){legacy();openView('settings');[...$('futureSettings').querySelectorAll('button')].find(el=>el.querySelector('b')?.textContent===arg)?.click();return}
+ if(cmd==='updates'){legacy();openView('settings');$('updatesSettings').click();return}
+ if(['newPlaylist','playlistImport','importAudio'].includes(cmd)){legacy();openView('library');if(cmd==='importAudio')$('settingsImport').click();else $(cmd).click();return}
+ if(cmd==='trackMenu'){legacy();const [key,id]=JSON.parse(arg);const items=groups()[key]||[];if(key==='results'){openView('search');return}openView('library');const ids={favorites:'fav',history:'hist',top:'top',downloads:'downloads',local:'local'};if(ids[key])$(ids[key]).click();return}
  if(cmd==='skin'){window.selectC2(arg);sync();return}
  if(cmd==='theme'){$('theme').click();sync();return}
  if(cmd==='customize'){legacy();openView('settings');$('hbInterfaceSetting').click();return}
  if(['bell','account'].includes(cmd)){legacy();openView('home');$(cmd).click();return}
  if(cmd==='artist'){legacy();$('artist').click();return}
- if(cmd==='audio'){full();[...$('hbPlayerTools79').children].find(el=>el.textContent.includes('Hibi Audio'))?.click();return}
+ if(cmd==='audio'){full();[...$('hbPlayerTools79').children].find(el=>/Hibi Audio|Gibi Audio/i.test(el.textContent))?.click();return}
  if(['settings','artists','social','library','search','home'].includes(cmd)){legacy();openView(cmd);return}
  if(cmd==='playlist'){const p=collections.find(x=>x.id===arg);if(p){legacy();openView('library');openPlaylist(p)}return}
  if(cmd==='find'){tracks=[];$('q').value=arg;$('form').requestSubmit()}
  if(cmd==='select'){const [key,id]=JSON.parse(arg);const items=groups()[key]||[];const t=items.find(x=>x.url===id);if(t&&canPlay(t))pick(t,items);else status('No disponible sin conexión')}
- if(cmd==='mix'||cmd==='random'){openView('home');if(cmd==='mix')document.querySelectorAll('.mixCard')[Number(arg)]?.click();else $('random').click();if(view==='search'){showNative('Buscar');return}}
+ if(cmd==='mix'||cmd==='random'){openView('home');if(cmd==='mix')document.querySelectorAll('.mixCard')[Number(arg)]?.click();else $('random').click();if(view==='search'){showNative('Buscar');return}if(current&&started){showNative('Reproductor');return}}
  
  if(cmd==='seek')N.seek(Math.max(0,Number(arg)||0));
  if(['play','like','shuffle','prev','next','repeat'].includes(cmd))$(cmd).click();
- if(['lyricsHint','fullAction','more','downloadAction','queueAction','sleepAction'].includes(cmd)){full();$(cmd).click();return}
+ if(['lyricsHint','fullAction','more','downloadAction','queueAction','sleepAction'].includes(cmd)){if(!current&&cmd!=='sleepAction')return;full();$(cmd).click();return}
  if(mounted)$('now').hidden=true;
  later()
 };

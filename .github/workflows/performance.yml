@@ -1,16 +1,16 @@
-name: HiKibi Adaptativa
+name: HiKibi B2 Ahorro
 on:
   push:
-    branches: [experimental/adaptive-b]
+    branches: [experimental/b2-ahorro]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: hikibi-adaptive
+  group: hikibi-b2-ahorro
   cancel-in-progress: true
 jobs:
   build:
-    if: github.ref == 'refs/heads/experimental/adaptive-b'
+    if: github.ref == 'refs/heads/experimental/b2-ahorro'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -32,16 +32,16 @@ jobs:
           node --check app/src/main/assets/comic50.js
           gradle :app:assembleDebug -Pedition=B --stacktrace
           mkdir dist
-          APK=dist/HiKibi-Adaptativa-0.81.apk
+          APK=dist/HiKibi-B2-Ahorro-0.82.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/adaptive.txt"
-          grep -F "package: name='com.hikibi.box.adaptive.b'" "$RUNNER_TEMP/adaptive.txt"
-          grep -F "HiKibi Adaptativa" "$RUNNER_TEMP/adaptive.txt"
+          grep -F "package: name='com.hikibi.box.ahorro.b'" "$RUNNER_TEMP/adaptive.txt"
+          grep -F "HiKibi B2 Ahorro" "$RUNNER_TEMP/adaptive.txt"
           "$TOOLS/apksigner" verify "$APK"
           unzip -tq "$APK"
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-Adaptativa-0.81
+          name: HiKibi-B2-Ahorro-0.82
           path: dist/*
