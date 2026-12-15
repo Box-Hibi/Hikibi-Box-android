@@ -278,9 +278,10 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun Player(t:JSONObject){
         BoxWithConstraints(Modifier.fillMaxSize()){
             val wide=maxWidth>maxHeight
+            val landscapeSize=minOf(maxWidth*.34f,maxHeight*.74f)
             val coverSize=minOf(maxWidth*.78f,maxHeight*.36f,350.dp)
             if(wide)Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
-                Column(Modifier.weight(.43f),horizontalAlignment=Alignment.CenterHorizontally){Tape(t,minOf(maxWidth*.34f,maxHeight*.74f))}
+                Column(Modifier.weight(.43f),horizontalAlignment=Alignment.CenterHorizontally){Tape(t,landscapeSize)}
                 Column(Modifier.weight(.57f).verticalScroll(rememberScrollState())){Controls(t)}
             } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
                 Spacer(Modifier.height(12.dp));Tape(t,coverSize);Controls(t)
