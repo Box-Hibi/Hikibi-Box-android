@@ -193,7 +193,7 @@ open class PerfHost: ComponentActivity() {
             if(mini){
                 KeyButton(if(running)"pause" else "play","Reproducir o pausar",true,38){send("play")}
                 KeyButton("next","Siguiente",false,36){send("next")}
-            }else KeyButton("more","Opciones de canción",false,34){send("trackMenu",JSONArray().put(kind).put(item.optString("id")).toString())}
+            }else Box(Modifier.size(34.dp).clickable{send("favoriteTrack",JSONArray().put(kind).put(item.optString("id")).toString())},contentAlignment=Alignment.Center){Glyph("heart",if(item.optBoolean("liked"))accent else dim,20,"Favorito")}
         }
         if(!mini)HorizontalDivider(color=line)
     }
@@ -310,7 +310,8 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Importar audio","Archivos de tu dispositivo","library"){send("importAudio")}}
             item{Setting("Música local","Archivos importados","library"){section="local";page="Biblioteca"}}
             item{Setting("Descargas","Música disponible sin conexión","library"){section="downloads";page="Biblioteca"}}
-            item{Setting("Almacenamiento","Gestionar caché y almacenamiento"){send("settingsItem","Almacenamiento")}}
+            item{Setting("Tamaño de caché",model.optInt("cacheMB",512).toString()+" MB · Calidad de audio"){send("settingsItem","Calidad de audio")}}
+            item{Setting("Almacenamiento","Gestionar archivos y espacio libre"){send("settingsItem","Almacenamiento")}}
             item{Heading("Más ajustes")}
             item{Setting("Gibi Audio","Ecualización y efectos"){send("settingsItem","Hibi Audio")}}
             item{Setting("Temporizador","Programar la pausa"){send("sleepAction")}}
@@ -426,12 +427,23 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @Composable private fun Artists(){
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Title("Artistas.","Sigue las voces que te acompañan.")
-            Heading("Tus artistas")
-            Setting("Artistas que sigues","Ver perfiles, canciones y seguidores","user"){send("artists")}
-            Heading("Explorar")
-            Setting("Buscar artistas","Encuentra más música","search"){page="Buscar"}
+        val rows=list("artists")
+        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            item{Title("Artistas.","Sigue las voces que te acompañan.")}
+            item{Heading("Tus artistas")}
+            if(rows.isEmpty())item{Label("Todavía no sigues artistas.",14,dim)}
+            items(rows.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                pair.forEach{artist->Column(Modifier.weight(1f).card(panel,9).clickable{send("artistName",artist.optString("name"))}.padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Box(Modifier.size(100.dp).clip(CircleShape).background(surface2),contentAlignment=Alignment.Center){
+                        Glyph("user",accent,30);AsyncImage(artist.optString("image"),artist.optString("name"),Modifier.fillMaxSize(),ContentScale.Crop)
+                    }
+                    Label(artist.optString("name"),15)
+                    Chip("Siguiendo",true){send("artistName",artist.optString("name"))}
+                }}
+                if(pair.size==1)Spacer(Modifier.weight(1f))
+            }}
+            item{Heading("Explorar");Setting("Buscar artistas","Encuentra más música","search"){page="Buscar"}}
+            item{Chip("Gestionar artistas"){send("artists")}}
         }
     }
     @Composable private fun Social(){
