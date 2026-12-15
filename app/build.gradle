@@ -1,7 +1,15 @@
 plugins { id 'com.android.application' }
-android { namespace 'com.hikibi.box'; compileSdk 37
+def edition = providers.gradleProperty('edition').getOrElse('A')
+if (!(edition in ['A','B','C'])) throw new GradleException('Expected -Pedition=A, B or C')
+def nativeUi = edition == 'C'
+if (nativeUi) apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+android {
+ buildFeatures { compose = nativeUi }
+ sourceSets.main.java.srcDir(nativeUi ? 'src/compose/java' : 'src/standard/java')
+ sourceSets.main.res.srcDir("src/perf$edition/res")
+ namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId 'com.hikibi.box'; minSdk 26; targetSdk 34; versionCode 80; versionName '0.80' }
+ defaultConfig { applicationId = "com.hikibi.box.performance" + (edition == 'A' ? '' : "." + edition.toLowerCase(Locale.ROOT)); manifestPlaceholders = [perfName:"HiKibi Performance $edition"]; minSdk 26; targetSdk 34; versionCode 80; versionName "0.80-P$edition" }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
@@ -10,6 +18,12 @@ android { namespace 'com.hikibi.box'; compileSdk 37
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
 }
 dependencies {
+ if (nativeUi) {
+  implementation platform('androidx.compose:compose-bom:2026.02.01')
+  implementation 'androidx.activity:activity-compose:1.13.0'
+  implementation 'androidx.compose.material3:material3'
+  implementation 'androidx.core:core-ktx:1.19.1'
+ }
  implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
  implementation 'com.github.MetrolistGroup.innertubex:innertubex:v0.14.0'
  implementation 'io.ktor:ktor-client-okhttp:3.6.2'
