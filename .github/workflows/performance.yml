@@ -32,7 +32,7 @@ jobs:
           node --check app/src/main/assets/comic50.js
           gradle :app:assembleDebug -Pedition=B --stacktrace
           mkdir dist
-          APK=dist/HiKibi-B2-Ahorro-0.82.apk
+          APK=dist/HiKibi-B2-Ahorro-0.83.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/adaptive.txt"
@@ -43,5 +43,5 @@ jobs:
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-B2-Ahorro-0.82
+          name: HiKibi-B2-Ahorro-0.83
           path: dist/*

@@ -29,13 +29,24 @@ $('cover').after(reels);
 const actions=document.createElement('div');
 actions.id='hbPlayerTools79';actions.setAttribute('role','group');actions.setAttribute('aria-label','Reproductor');
 const audio=[...$('futureSettings').querySelectorAll('button')].find(b=>b.querySelector('b')?.textContent==='Hibi Audio');
-for(const [label,icon,target] of [['Letras','Lyrics',$('lyricsHint')],['Video','Video',$('fullAction')],['Cola','Queue',$('queueAction')],['Temporizador','Timer',$('sleepAction')],['Hibi Audio','Equalizer',audio],['Descargar','Download',$('downloadAction')]]){
+for(const [label,icon,target] of [['Letras','Lyrics',$('lyricsHint')],['Video','Video',$('fullAction')],['Descargar','Download',$('downloadAction')]]){
  if(!target)continue;
  const b=document.createElement('button');
  b.type='button';b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+paths(icon)+'</svg>';
  b.append(label);b.onclick=()=>target.click();actions.append(b);
 }
 $('nextPreview').before(actions);
+// Only the three direct controls remain below transport in every style.
+$('downloadAction').hidden=true;$('fullAction').hidden=true;
+if(audio){
+ const b=document.createElement('button');b.id='hbAudioMenu83';b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+paths('Equalizer')+'</svg><span>Gibi Audio</span>';
+ b.onclick=()=>{$('playerMenu').hidden=true;audio.click()};
+ $('sleepAction').after(b);
+}
+// Single menu entry at top right: move existing button without changing handlers.
+const head=$('now').querySelector('.nowhead'), title=$('now').querySelector('.titleRow');
+if(head&&title){const like=$('like'),more=$('more');head.append(more);title.append(like)}
+
 for(const type of ['touchstart','touchmove','touchend'])actions.addEventListener(type,e=>e.stopPropagation(),{passive:true});
 window.hbDeckOptions=(panel,cfg,commit)=>{
  const heading=document.createElement('h3');heading.textContent='Color de Deck';
