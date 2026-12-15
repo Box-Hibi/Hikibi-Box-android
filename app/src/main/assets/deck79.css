@@ -150,3 +150,5 @@ html.perfHidden:not(.hbAhorroScope) body>header,html.perfHidden:not(.hbAhorroSco
 #lyricsPanel .current .hbTranslation84{color:var(--acc,#fff)}
 #hbTranslate84{min-height:36px;padding:8px 10px;border-radius:8px;background:var(--soft,#333);color:var(--fg,#fff)}
 #hbTranslate84Status{font-size:11px;color:var(--mut,#aaa);text-align:center}
+
+html.cx #hbLab38 .labCard{border:var(--bw) solid #111!important;border-radius:7px!important;box-shadow:var(--sh) var(--sh) #111}html.deck79 #hbLab38 .labCard{border-radius:12px!important;border:1px solid var(--line)!important}html.deck79 #hbLab38 .labHead{font-family:monospace}html.hbAhorroScope #profilePanel:not([hidden]){will-change:opacity,transform}

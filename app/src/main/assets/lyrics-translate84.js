@@ -2,12 +2,12 @@
 const panel=$('lyricsPanel'),box=$('lyrics'),btn=document.createElement('button'),msg=document.createElement('small');
 btn.id='hbTranslate84';btn.textContent='Traducir';msg.id='hbTranslate84Status';msg.setAttribute('role','status');panel.querySelector('.karaokeTools').append(btn);panel.querySelector('.karaokeTools').after(msg);
 let token=0,request=null;
-function reset(){token++;request=null;for(const x of box.querySelectorAll('.hbTranslation84'))x.remove();btn.disabled=false;btn.textContent='Traducir';msg.textContent=''}
+function reset(){if(request)N?.cancelLyricsTranslation84();token++;request=null;for(const x of box.querySelectorAll('.hbTranslation84'))x.remove();btn.disabled=false;btn.textContent='Traducir';msg.textContent=''}
 btn.onclick=()=>{
  if(request||box.querySelector('.hbTranslation84')){reset();return}
  if(!current||box.hidden)return;
- const nodes=[...box.children].filter(e=>e.tagName==='P');
- if(!nodes.length){msg.textContent='Se necesitan letras disponibles.';return}
+ const nodes=[...box.children].filter(e=>e.tagName==='P'||e.classList.contains('plainLyrics'));
+ if(!nodes.length||nodes.some(e=>e.textContent==='No hay letras disponibles.')){msg.textContent='Se necesitan letras disponibles.';return}
  const originals=nodes.map(e=>e.textContent.trim());
  if(!originals.some(t=>t&&t!=='♪'))return;
  const id=String(++token);request={id,url:current.url,nodes};

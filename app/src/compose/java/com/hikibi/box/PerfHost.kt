@@ -168,8 +168,8 @@ open class PerfHost: ComponentActivity() {
         val rows=model.optJSONArray(key)?:return emptyList()
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
     }
-    @Composable private fun Label(s:String,size:Int=14,color:Color=ink,lines:Int=1,mono:Boolean=false){
-        Text(s,color=color,fontSize=size.sp,fontWeight=if(size>=16)FontWeight.Bold else FontWeight.Medium,
+    @Composable private fun Label(s:String,size:Int=14,color:Color=ink,lines:Int=1,mono:Boolean=false,translate:Boolean=true){
+        Text(if(translate)model.optJSONObject("words")?.optString(s,s)?:s else s,color=color,fontSize=size.sp,fontWeight=if(size>=16)FontWeight.Bold else FontWeight.Medium,
             fontFamily=FontFamily.SansSerif,letterSpacing=if(size>=28)(-1).sp else 0.sp,maxLines=lines,overflow=TextOverflow.Ellipsis)
     }
     @Composable private fun Tag(s:String,color:Color=accent){Text(s,fontSize=10.sp,fontWeight=FontWeight.Bold,color=color,letterSpacing=1.4.sp)}
@@ -197,8 +197,8 @@ open class PerfHost: ComponentActivity() {
             },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 Cover(item,Modifier.size(44.dp))
                 Column(Modifier.weight(1f)){
-                    Label(item.optString("title"),14,if(item.optString("id")==song?.optString("id"))accent else ink)
-                    Label(item.optString("artist"),12,dim)
+                    Label(item.optString("title"),14,if(item.optString("id")==song?.optString("id"))accent else ink,translate=false)
+                    Label(item.optString("artist"),12,dim,translate=false)
                 }
             }
             if(mini){
@@ -438,7 +438,7 @@ open class PerfHost: ComponentActivity() {
                 items(playlists.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     pair.forEach{p->Column(Modifier.weight(1f).clickable{send("playlist",p.optString("id"))}){
                         Box(Modifier.fillMaxWidth().aspectRatio(1.35f).card(surface2),contentAlignment=Alignment.Center){Glyph(if(p.optString("id")=="fav")"heart" else "library",accent,34)}
-                        Label(p.optString("name"),14);Label(p.optString("count")+" canciones",12,dim)
+                        Label(p.optString("name"),14,translate=p.optString("id")=="fav");Label(p.optString("count")+" canciones",12,dim)
                     }}
                     if(pair.size==1)Spacer(Modifier.weight(1f))
                 }}
@@ -465,7 +465,7 @@ open class PerfHost: ComponentActivity() {
                     Box(Modifier.size(100.dp).clip(CircleShape).background(surface2),contentAlignment=Alignment.Center){
                         Glyph("user",accent,30);AsyncImage(artist.optString("image"),artist.optString("name"),Modifier.fillMaxSize(),ContentScale.Crop)
                     }
-                    Label(artist.optString("name"),15)
+                    Label(artist.optString("name"),15,translate=false)
                 }}
                 if(pair.size==1)Spacer(Modifier.weight(1f))
             }}
@@ -514,7 +514,7 @@ open class PerfHost: ComponentActivity() {
             Tag("EN REPRODUCCIÓN")
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 Column(Modifier.weight(1f).clickable{send("artist")}){
-                    Label(t.optString("title"),29,ink,2);Label(t.optString("artist")+" ›",15,dim,2)
+                    Label(t.optString("title"),29,ink,2,translate=false);Label(t.optString("artist")+" ›",15,dim,2,translate=false)
                 }
                 Box(Modifier.size(40.dp).clickable{send("like")},contentAlignment=Alignment.Center){Glyph("heart",if(t.optBoolean("liked"))accent else ink,23,"Favorito")}
             }
@@ -542,7 +542,7 @@ open class PerfHost: ComponentActivity() {
             val next=model.optJSONObject("upcoming")
             if(next!=null){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Tag("A CONTINUACIÓN");Spacer(Modifier.weight(1f));}
                 Row(Modifier.fillMaxWidth().clickable{send("next")}.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                    Cover(next,Modifier.size(44.dp));Column(Modifier.weight(1f)){Label(next.optString("title"),14);Label(next.optString("artist"),12,dim)};Glyph("next",ink,22)
+                    Cover(next,Modifier.size(44.dp));Column(Modifier.weight(1f)){Label(next.optString("title"),14,translate=false);Label(next.optString("artist"),12,dim,translate=false)};Glyph("next",ink,22)
                 }
             }
             Label(model.optString("status"),12,dim,2);Spacer(Modifier.height(14.dp))
@@ -707,7 +707,7 @@ open class PerfHost: ComponentActivity() {
         val state=job.optString("state");val total=job.optLong("total",-1)
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
             if(state=="failed")Glyph("download",dim,24) else ProgressRing(job)
-            Column(Modifier.weight(1f)){Label(job.optString("title"),14);Label(when(state){"paused"->"En pausa";"failed"->"Error";"queued"->"En cola";else->if(total>0)"Descargando · "+(job.optLong("bytes")*100/total).coerceIn(0,100).toString()+"%" else "Descargando"},12,dim)}
+            Column(Modifier.weight(1f)){Label(job.optString("title"),14,translate=false);Label(when(state){"paused"->"En pausa";"failed"->"Error";"queued"->"En cola";else->if(total>0)"Descargando · "+(job.optLong("bytes")*100/total).coerceIn(0,100).toString()+"%" else "Descargando"},12,dim)}
             if(state in listOf("queued","running","paused"))KeyButton(if(state=="paused")"play" else "pause",if(state=="paused")"Reanudar" else "Pausar"){send(if(state=="paused")"resumeDownload" else "pauseDownload",job.optString("id"))}
         };HorizontalDivider(color=line)
     }

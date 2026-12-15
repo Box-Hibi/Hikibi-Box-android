@@ -181,6 +181,7 @@ public class MainActivity extends PerfHost {
    for(String a:aliases){if(a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
   }catch(Exception e){android.util.Log.w("HiKibiLauncher","Icon update",e);}});
  }
+ @JavascriptInterface public void cancelLyricsTranslation84(){LyricsTranslate84.cancel();}
  @JavascriptInterface public void translateLyrics84(String raw,String target,String token){
   if(raw==null||raw.length()>80000||token==null||token.length()>60)return;
   LyricsTranslate84.translate(raw,target,(out,error)->{try{JSONObject result=new JSONObject();result.put("token",token);result.put("lines",out);result.put("error",error);emit("lyricsTranslation84",result);}catch(Exception ignored){}});

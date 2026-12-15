@@ -11,9 +11,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 final class LyricsTranslate84 {
  interface Result { void done(JSONArray out,String error); }
- private static final java.util.concurrent.ExecutorService WORK=Executors.newSingleThreadExecutor();
+ private static final java.util.concurrent.ThreadPoolExecutor WORK=new java.util.concurrent.ThreadPoolExecutor(1,1,15,TimeUnit.SECONDS,new java.util.concurrent.LinkedBlockingQueue<>());
+ private static final java.util.concurrent.atomic.AtomicInteger GENERATION=new java.util.concurrent.atomic.AtomicInteger();
+ static {WORK.allowCoreThreadTimeOut(true);}
+ static void cancel(){GENERATION.incrementAndGet();WORK.getQueue().clear();}
  static void translate(String raw,String target,Result callback){
-  WORK.execute(()->{Translator translator=null;com.google.mlkit.nl.languageid.LanguageIdentifier identifier=null;
+  final int generation=GENERATION.incrementAndGet();WORK.getQueue().clear();WORK.execute(()->{if(generation!=GENERATION.get())return;Translator translator=null;com.google.mlkit.nl.languageid.LanguageIdentifier identifier=null;
    try{
     JSONArray lines=new JSONArray(raw);if(lines.length()>300)throw new IllegalArgumentException("Demasiadas líneas");
     String dest=TranslateLanguage.fromLanguageTag(target);if(dest==null)throw new IllegalArgumentException("Idioma no compatible");
@@ -23,9 +26,9 @@ final class LyricsTranslate84 {
     if(source.equals(dest)){callback.done(lines,"");return;}
     translator=Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(dest).build());
     Tasks.await(translator.downloadModelIfNeeded(new DownloadConditions.Builder().build()),180,TimeUnit.SECONDS);
-    JSONArray result=new JSONArray();java.util.HashMap<String,String> cache=new java.util.HashMap<>();
-    for(int i=0;i<lines.length();i++){String text=lines.optString(i);String out=cache.get(text);if(out==null){out=text.trim().isEmpty()?text:Tasks.await(translator.translate(text),25,TimeUnit.SECONDS);cache.put(text,out);}result.put(out);}
-    callback.done(result,"");
+    if(generation!=GENERATION.get())return;JSONArray result=new JSONArray();java.util.HashMap<String,String> cache=new java.util.HashMap<>();
+    for(int i=0;i<lines.length();i++){if(generation!=GENERATION.get())return;String text=lines.optString(i);String out=cache.get(text);if(out==null){out=text.trim().isEmpty()?text:Tasks.await(translator.translate(text),25,TimeUnit.SECONDS);cache.put(text,out);}result.put(out);}
+    if(generation==GENERATION.get())callback.done(result,"");
    }catch(Exception e){callback.done(new JSONArray(),"No se pudo traducir. Comprueba la conexión y el idioma.");}
    finally{if(translator!=null)translator.close();if(identifier!=null)identifier.close();}
   });
