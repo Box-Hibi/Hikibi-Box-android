@@ -92,7 +92,7 @@ html.cx :is(#sleepPanel,#hbPlaylistImport83) .sheet,html.cx #editDialog .gibiCar
 html.deck79 :is(#sleepPanel,#hbPlaylistImport83) .sheet,html.deck79 #editDialog .gibiCard{border-radius:12px!important;border:1px solid var(--line)!important;font-family:system-ui}
 html.deck79 #hbPlaylistImport83 .platformCards button{border-radius:8px!important}
 html.cx #hbPlaylistImport83 .platformCards button{border-radius:5px!important;border:2px solid #111}
-html.hbAhorroScope body{background:#101512!important}
+html.hbAhorroScope:not(.hbAccountScope) body{background:#101512!important}
 html.hbAhorroScope body>header,html.hbAhorroScope .dock,html.hbAhorroScope #now{visibility:hidden!important;pointer-events:none!important}
 html.hbAhorroScope:not(.hbAhorroPage) body>main{visibility:hidden!important;pointer-events:none!important}
 html.hbAhorroScope.hbAhorroPage body>main{padding-top:12px!important;padding-bottom:24px!important}
@@ -100,7 +100,7 @@ html.hbAhorroScope:not(.hbAccountScope) :is(.overlay,#lyricsPanel,#noticePanel,#
  --bg:#101512;--bg2:#19211c;--card:#19211c;--soft:#222d25;--tile:#222d25;--fg:#f1f4eb;--mut:#a1b2a4;--line:#344238;--acc:#c6f56e;--accfg:#17220c;
  color:var(--fg)!important
 }
-html.hbAhorroScope[data-theme=light] body{background:#f1f3e9!important}
+html.hbAhorroScope[data-theme=light]:not(.hbAccountScope) body{background:#f1f3e9!important}
 html.hbAhorroScope[data-theme=light]:not(.hbAccountScope) :is(.overlay,#lyricsPanel,#noticePanel,main){
  --bg:#f1f3e9;--bg2:#e3e9dc;--card:#e3e9dc;--soft:#d7e1ce;--tile:#d7e1ce;--fg:#17251b;--mut:#536655;--line:#bdcbb9;--acc:#315b24;--accfg:#fff
 }
@@ -120,3 +120,23 @@ html.hbAhorroScope #immersive :is(.immersiveInfo,#immersiveClose){color:#f1f4eb!
 html.hbAhorroScope #immersive #immersivePlay{background:#c6f56e!important;color:#17220c!important}
 html.hbAhorroScope #hbPlaylistImport83 .platformCards{grid-template-columns:1fr 1fr;gap:8px}
 html.hbAhorroScope #hbPlaylistImport83 .platformCards button.selected{outline:2px solid var(--acc)}
+
+/* Keep the shared account surface visually unchanged; no legacy chrome behind an auxiliary page. */
+html.hbAhorroScope body>header,html.hbAhorroScope .dock,html.hbAhorroScope #now{display:none!important}
+html.hbAhorroScope:not(.hbAhorroPage) body>main{display:none!important}
+html.hbAhorroScope.hbAhorroPage main :is(h1,h2,h3){font-family:system-ui,sans-serif!important;text-transform:none!important;letter-spacing:-.04em!important}
+html.hbAhorroScope.hbAhorroPage main :is(.track,.hero,#playlistHero,.futurePanel,.settingsGroup){background:var(--card)!important;box-shadow:none!important;border-radius:8px!important;border-color:var(--line)!important}
+html.hbAhorroScope.hbAhorroPage main .track{background:transparent!important;border-bottom:1px solid var(--line)!important}
+html.hbAhorroScope.hbAhorroPage main :is(.track img,#playlistCover){object-fit:cover!important;border-radius:7px!important}
+#hbPlaylistImport83 .sheet h2{font-size:25px}
+#hbPlaylistImport83 .platformCards button{padding:14px 10px}
+html.deck79 #hbPlaylistImport83 .sheet{background:var(--bg)!important}
+html.deck79 #hbPlaylistImport83 .platformCards button{background:var(--card)!important;border:1px solid var(--line);font-weight:700}
+html.cx #hbPlaylistImport83 .platformCards button{box-shadow:3px 3px #111}
+html.cx #hbPlaylistImport83 .platformCards button.selected{background:var(--cx-acc);color:var(--cx-on)}
+#hbPlaylistImport83 .platformCards strong{background:transparent!important}
+html.deck79 #editDialog:has(.gibiLab) .sheet{background:var(--bg)!important}
+html.deck79 #editDialog .gibiHead{font-family:monospace!important}
+html.cx #editDialog .gibiHead{font-weight:900}
+html.hbAhorroScope:not(.hbAccountScope) #hbPlaylistImport83 .platformCards button{min-height:65px}
+html.hbAhorroScope:not(.hbAccountScope) #hbPlaylistImport83 .platformCards button.selected{border-color:var(--acc)!important}

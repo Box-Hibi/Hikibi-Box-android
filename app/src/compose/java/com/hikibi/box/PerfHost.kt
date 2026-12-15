@@ -92,6 +92,7 @@ open class PerfHost: ComponentActivity() {
     private var menuOpen by mutableStateOf(false)
     private var addOpen by mutableStateOf(false)
     private var newOpen by mutableStateOf(false)
+    private var newForSong by mutableStateOf(false)
     private val clock = mutableIntStateOf(0)
     private val length = mutableIntStateOf(0)
     private var running by mutableStateOf(false)
@@ -151,7 +152,7 @@ open class PerfHost: ComponentActivity() {
             "Reproductor" -> page=origin
             "Inicio" -> moveTaskToBack(true)
             "Interfaz" -> page="Ajustes"
-            "Audio","Temporizador","Importar","Cola" -> page=auxOrigin
+            "Audio","Temporizador","Importar","Cola","AjustesLetras" -> page=auxOrigin
             else -> page="Inicio"
         }
         return true
@@ -263,12 +264,13 @@ open class PerfHost: ComponentActivity() {
         LaunchedEffect(page){send("route",page)}
         MaterialTheme(colorScheme=if(light)lightColorScheme(primary=accent,background=dark,surface=panel,onSurface=ink) else darkColorScheme(primary=accent,background=dark,surface=panel,onSurface=ink)){
             Column(Modifier.fillMaxSize().background(dark).windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal=16.dp)){
-                if(page in listOf("Interfaz","Audio","Temporizador","Importar","Cola")||page.startsWith("Coleccion:")){
+                if(page in listOf("Interfaz","Audio","Temporizador","Importar","Cola","AjustesLetras")||page.startsWith("Coleccion:")){
                     when(page){
                         "Interfaz"->StyleScreen()
                         "Audio"->AudioScreen()
                         "Temporizador"->TimerScreen()
                         "Importar"->ImportScreen()
+                        "AjustesLetras"->LyricsSettings()
                         "Cola"->CollectionScreen("upNext","A continuación")
                         else->CollectionScreen(page.substringAfter(":"),collectionTitle(page.substringAfter(":")))
                     }
@@ -347,7 +349,7 @@ open class PerfHost: ComponentActivity() {
             item{Heading("Más ajustes")}
             item{Setting("Gibi Audio","Ecualización y efectos","audio"){auxiliary("Audio")}}
             item{Setting("Temporizador","Programar la pausa","timer"){auxiliary("Temporizador")}}
-            item{Setting("Letras","Preferencias de visualización","lyrics"){send("settingsItem","Letras")}}
+            item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
             item{Setting("Idioma","Cambiar idioma"){send("settingsItem","Idioma")}}
             item{Setting("Actualizaciones","Consultar nuevas versiones","bell"){send("updates")}}
             item{Setting("Todos los ajustes","Abrir configuración completa"){send("settings")}}
@@ -434,7 +436,7 @@ open class PerfHost: ComponentActivity() {
                 item{Title("Tu biblioteca.","Todo lo tuyo, en un solo lugar.")}
                 item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
                     OutlinedTextField(libQuery,{libQuery=it},Modifier.weight(1f),placeholder={Label("Buscar en tu biblioteca",13,dim)},singleLine=true)
-                    Chip("+"){newOpen=true};Chip("Importar"){auxiliary("Importar")}
+                    Chip("+"){newForSong=false;newOpen=true};Chip("Importar"){auxiliary("Importar")}
                 }}
                 item{Heading("Playlists","Ver todas"){send("library")}}
                 val playlists=list("lists")
@@ -445,7 +447,7 @@ open class PerfHost: ComponentActivity() {
                     }}
                     if(pair.size==1)Spacer(Modifier.weight(1f))
                 }}
-                item{Chip("+ Nueva playlist"){newOpen=true}}
+                item{Chip("+ Nueva playlist"){newForSong=false;newOpen=true}}
                 item{Heading("Colección");RowBar{
                     listOf("favorites" to "Favoritas","history" to "Historial","top" to "Más escuchadas","local" to "Locales","downloads" to "Descargas","queue" to "Cola","suggested" to "Recomendadas").forEach{(key,title)->Chip(title,key==kind){section=key}}
                 }}
@@ -608,13 +610,13 @@ open class PerfHost: ComponentActivity() {
         AlertDialog(onDismissRequest={addOpen=false},containerColor=panel,title={Label("Añadir a playlist",22)},text={
             Column(Modifier.heightIn(max=350.dp).verticalScroll(rememberScrollState())){
                 list("lists").forEach{p->Setting(p.optString("name"),p.optInt("count").toString()+" canciones","library"){send("addToPlaylist",p.optString("id"));addOpen=false}}
-                Setting("Nueva playlist","Crear una lista","add"){addOpen=false;newOpen=true}
+                Setting("Nueva playlist","Crear una lista","add"){addOpen=false;newForSong=true;newOpen=true}
             }
         },confirmButton={TextButton(onClick={addOpen=false}){Label("Cerrar",14,accent)}})
     }
     @Composable private fun NewDialog(){
         var name by remember{mutableStateOf("")}
-        AlertDialog(onDismissRequest={newOpen=false},containerColor=panel,title={Label("Nueva playlist",22)},text={OutlinedTextField(name,{name=it},singleLine=true,placeholder={Label("Nombre",14,dim)})},confirmButton={TextButton(onClick={if(name.isNotBlank()){send("newPlaylist",name);newOpen=false}}){Label("Crear",14,accent)}},dismissButton={TextButton(onClick={newOpen=false}){Label("Cancelar",14,dim)}})
+        AlertDialog(onDismissRequest={newOpen=false},containerColor=panel,title={Label("Nueva playlist",22)},text={OutlinedTextField(name,{name=it},singleLine=true,placeholder={Label("Nombre",14,dim)})},confirmButton={TextButton(onClick={if(name.isNotBlank()){send("newPlaylist",JSONArray().put(name).put(newForSong).toString());newOpen=false;newForSong=false}}){Label("Crear",14,accent)}},dismissButton={TextButton(onClick={newOpen=false}){Label("Cancelar",14,dim)}})
     }
     @Composable private fun ImportScreen(){
         AuxHead("Importar música","Trae tu música a HiKibi.")
@@ -680,6 +682,20 @@ open class PerfHost: ComponentActivity() {
             item{Heading("Velocidad");AudioSlider("Reproducción",cfg.optDouble("speed",1.0).toFloat(),.1f..8f,{"%.2f×".format(it)}){audioChange("speed",it)};Toggle("Preservar tono","Mantener la tonalidad",cfg.optBoolean("preservePitch",true)){audioChange("preservePitch",it)}}
             item{Setting("Restablecer audio","Valores originales","audio"){audioChange("reset",true)}}
             item{Label("Los efectos dependen del dispositivo Android.",12,dim,2);Spacer(Modifier.height(16.dp))}
+        }
+    }
+    @Composable private fun LyricsSettings(){
+        AuxHead("Letras","Personaliza la lectura y sincronización.")
+        fun change(key:String,value:Any){send("lyricsChange",JSONArray().put(key).put(value).toString())}
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Heading("Visualización")
+            AudioSlider("Tamaño",model.optInt("lyricsSize",125).toFloat(),75f..180f,{"${it.toInt()}%"}){change("size",(it/5).roundToInt()*5)}
+            Toggle("Karaoke por palabra","Usar letras sincronizadas cuando existan",model.optBoolean("lyricsWord",true)){change("word",it)}
+            Toggle("Transiciones fluidas","Animación de las líneas",model.optBoolean("lyricsSmooth",true)){change("smooth",it)}
+            Heading("Sincronización")
+            AudioSlider("Ajuste",model.optInt("lyricsAdjust",0).toFloat(),-5000f..5000f,{"${it.toInt()} ms"}){change("adjustment",(it/100).roundToInt()*100)}
+            Label("Positivo: adelanta las letras. Negativo: retrasa.",12,dim,2)
+            Setting("Restablecer","Valores originales","lyrics"){change("reset",true)}
         }
     }
     @Composable private fun Seek(){
