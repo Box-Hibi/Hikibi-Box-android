@@ -4,7 +4,8 @@
 #hbPlayerTools79::-webkit-scrollbar{display:none}
 #now #hbPlayerTools79 button{display:flex;flex:none;align-items:center;gap:7px;min-height:44px;white-space:nowrap;font-size:13px;font-weight:650;padding:8px 13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:24px}
 #now #hbPlayerTools79 svg{width:19px;height:19px}
-#now .album #cover{object-fit:contain!important;object-position:center!important}
+/* Fill the original square cover in Classic and Comic; keep the intentional Deck case. */
+html:not(.deck79) #now .album #cover{object-fit:cover!important;object-position:center!important}
 html.deck79:root{--bg:#12100e!important;--bg2:#191613!important;--fg:#f4ecdd!important;--mut:#b9ad9d!important;--line:#403931!important;--card:#1d1916!important;--acc:var(--deck-night)!important;--accfg:#130e09!important;--soft:#322a21!important;--tile:#2b2520!important;--case:#2b2520}
 html.deck79:root[data-theme=light]{--bg:#efe7d6!important;--bg2:#f6eedf!important;--fg:#201a12!important;--mut:#706354!important;--line:#cbbc9f!important;--card:#fff9ed!important;--acc:var(--deck-day)!important;--accfg:white!important;--soft:#eadfc8!important;--tile:#eadfc8!important;--case:#e7dac0}
 html.deck79 body,html.deck79 header,html.deck79 #now,html.deck79 #noticePanel,html.deck79 #lyricsPanel{background:var(--bg)!important;color:var(--fg)!important}
