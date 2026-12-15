@@ -177,8 +177,8 @@ public class MainActivity extends PerfHost {
   h.post(()->{if(destroyed)return;try{
    android.content.pm.PackageManager pm=getPackageManager();
    String[] aliases={"DarkLauncher","LightLauncher","ComicDarkLauncher","ComicLightLauncher","AhorroDarkLauncher","AhorroLightLauncher","DeckDarkLauncher","DeckLightLauncher"};
-   for(String a:aliases){if(!a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
-   for(String a:aliases){if(a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
+   for(String a:aliases){if(!a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(MainActivity.this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
+   for(String a:aliases){if(a.equals(next))continue;android.content.ComponentName n=new android.content.ComponentName(MainActivity.this,"com.hikibi.box."+a);if(pm.getComponentEnabledSetting(n)!=android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)pm.setComponentEnabledSetting(n,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP);}
   }catch(Exception e){android.util.Log.w("HiKibiLauncher","Icon update",e);}});
  }
  @JavascriptInterface public void cancelLyricsTranslation84(){LyricsTranslate84.cancel();}
