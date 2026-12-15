@@ -18,8 +18,8 @@ android {
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
 }
 if (nativeUi) {
- androidComponents.onVariants { variant ->
-  variant.sources.kotlin.addStaticSourceDirectory("src/compose/java")
+ android.sourceSets.named("main") {
+  kotlin.directories.add("src/compose/java")
  }
 }
 dependencies {
