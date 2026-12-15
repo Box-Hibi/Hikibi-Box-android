@@ -5,7 +5,7 @@ def nativeUi = edition == 'C'
 if (nativeUi) apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 android {
  buildFeatures { compose = nativeUi }
- sourceSets.main.java.srcDir(nativeUi ? 'src/compose/java' : 'src/standard/java')
+ if (!nativeUi) sourceSets.main.java.srcDir('src/standard/java')
  sourceSets.main.res.srcDir("src/perf$edition/res")
  namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
@@ -16,6 +16,11 @@ android {
  buildTypes { debug { signingConfig signingConfigs.stable } }
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
+}
+if (nativeUi) {
+ androidComponents.onVariants { variant ->
+  variant.sources.kotlin.addStaticSourceDirectory("src/compose/java")
+ }
 }
 dependencies {
  if (nativeUi) {

@@ -31,7 +31,10 @@ jobs:
           mkdir dist
           TOOLS="$ANDROID_HOME/build-tools/36.0.0/aapt"
           for variant in C A B; do
-            gradle :app:clean :app:assembleDebug -Pedition="$variant" --stacktrace
+            if [ "$variant" = C ]; then
+              gradle :app:compileDebugJavaWithJavac -Pedition=C
+            fi
+            gradle :app:assembleDebug -Pedition="$variant" --stacktrace
             APK="dist/HiKibi-Performance-$variant.apk"
             cp app/build/outputs/apk/debug/app-debug.apk "$APK"
             id=com.hikibi.box.performance
@@ -41,6 +44,7 @@ jobs:
             grep -F "HiKibi Performance $variant" "$RUNNER_TEMP/$variant.txt"
             "$(dirname "$TOOLS")/apksigner" verify "$APK"
             unzip -tq "$APK"
+            gradle :app:clean -Pedition="$variant"
           done
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
