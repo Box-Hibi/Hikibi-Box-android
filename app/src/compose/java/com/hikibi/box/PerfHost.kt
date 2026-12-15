@@ -78,7 +78,7 @@ open class PerfHost: ComponentActivity() {
     private val clock = mutableIntStateOf(0)
     private val length = mutableIntStateOf(0)
     private var running by mutableStateOf(false)
-    private var visible by mutableStateOf(false)
+    private var composeShown by mutableStateOf(false)
     private val accent = Color(0xFFFFB32B)
     private val panel = Color(0xFF28231F)
     private val ink = Color(0xFFF6EEDF)
@@ -91,7 +91,7 @@ open class PerfHost: ComponentActivity() {
         layer=ComposeView(this)
         layer.visibility=View.GONE
         addContentView(layer,LayoutParams(-1,-1))
-        layer.setContent { if (visible) PerfApp() }
+        layer.setContent { if (composeShown) PerfApp() }
     }
     fun clockPerf(position:Int,total:Int,playing:Boolean) {
         clock.intValue=position
@@ -100,7 +100,7 @@ open class PerfHost: ComponentActivity() {
     }
     fun statePerf(raw:String,show:Boolean) {
         if (raw.isEmpty()) {
-            visible=false
+            composeShown=false
             layer.visibility=View.GONE
             webLayer.visibility=View.VISIBLE
             return
@@ -109,7 +109,7 @@ open class PerfHost: ComponentActivity() {
         model=next
         if(show) {
             page="Inicio"
-            visible=true
+            composeShown=true
             webLayer.visibility=View.GONE
             layer.visibility=View.VISIBLE
         }
@@ -118,7 +118,7 @@ open class PerfHost: ComponentActivity() {
         webLayer.evaluateJavascript("window.hbp("+JSONObject.quote(action)+","+JSONObject.quote(value)+")",null)
     }
     fun backPerf():Boolean {
-        if(!visible)return false
+        if(!composeShown)return false
         when(page){
             "Reproductor" -> page=origin
             "Inicio" -> moveTaskToBack(true)
