@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
-def edition = providers.gradleProperty('edition').getOrElse('A')
-if (!(edition in ['A','B','C'])) throw new GradleException('Expected -Pedition=A, B or C')
-def nativeUi = edition == 'C'
+def edition = providers.gradleProperty('edition').getOrElse('B')
+if (edition != 'B') throw new GradleException('Adaptive build requires -Pedition=B')
+def nativeUi = true
 if (nativeUi) apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 android {
  buildFeatures { compose = nativeUi }
@@ -9,7 +9,7 @@ android {
  sourceSets.main.res.srcDir("src/perf$edition/res")
  namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId = "com.hikibi.box.performance" + (edition == 'A' ? '' : "." + edition.toLowerCase(Locale.ROOT)); manifestPlaceholders = [perfName:"HiKibi Performance $edition"]; minSdk 26; targetSdk 34; versionCode 80; versionName "0.80-P$edition" }
+ defaultConfig { applicationId = "com.hikibi.box.adaptive.b"; manifestPlaceholders = [perfName:"HiKibi Adaptativa"]; minSdk 26; targetSdk 34; versionCode 81; versionName "0.81-adaptive" }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }

@@ -82,7 +82,7 @@ public class MainActivity extends PerfHost {
  @JavascriptInterface public String edition(){return perfEdition;}
  @JavascriptInterface public void perfScreen(boolean precise){h.post(()->{if(destroyed)return;preciseUi=precise;sentProgress=0;refreshTick();});}
  @JavascriptInterface public void perfMeta(String raw){if(!hybrid||raw==null||raw.length()>40960)return;h.post(()->{if(!destroyed&&controls!=null){controls.meta=raw;controls.update();}});}
- @JavascriptInterface public void perfState(String raw,boolean show){if(!"C".equals(perfEdition)||raw==null||raw.length()>1500000)return;h.post(()->{if(!destroyed)statePerf(raw,show);});}
+ @JavascriptInterface public void perfState(String raw,boolean show){if(!"B".equals(perfEdition)||raw==null||raw.length()>1500000)return;h.post(()->{if(!destroyed)statePerf(raw,show);});}
  @JavascriptInterface public void exportPerf(String raw){if(raw==null||raw.length()>4000000)return;h.post(()->{if(destroyed)return;exportData=raw;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(android.content.Intent.CATEGORY_OPENABLE).putExtra(android.content.Intent.EXTRA_TITLE,"HiKibi-Performance.json"),831);}catch(Exception ex){exportData=null;fail("No se pudo abrir el selector");}});}
 
  @JavascriptInterface public String mixPlan67(String raw){if(raw==null||raw.length()>8000000)return "";try{return NativeMedia67.mixes(new JSONObject(raw)).toString();}catch(Exception e){return "";}}

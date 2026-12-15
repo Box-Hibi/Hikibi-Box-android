@@ -1,16 +1,16 @@
-name: HiKibi Performance · A B C
+name: HiKibi Adaptativa
 on:
   push:
-    branches: [experimental/performance]
+    branches: [experimental/adaptive-b]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: hikibi-performance
-  cancel-in-progress: false
+  group: hikibi-adaptive
+  cancel-in-progress: true
 jobs:
-  bundle:
-    if: github.ref == 'refs/heads/experimental/performance'
+  build:
+    if: github.ref == 'refs/heads/experimental/adaptive-b'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -25,34 +25,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.3'
-      - name: Build three isolated packages
+      - name: Validate and assemble
         run: |
           set -eu
+          node --check app/src/main/assets/performance.js
+          node --check app/src/main/assets/comic50.js
+          gradle :app:assembleDebug -Pedition=B --stacktrace
           mkdir dist
-          TOOLS="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          for variant in C A B; do
-            if [ "$variant" = C ]; then
-              gradle :app:compileDebugJavaWithJavac -Pedition=C
-            fi
-            gradle :app:assembleDebug -Pedition="$variant" --stacktrace
-            APK="dist/HiKibi-Performance-$variant.apk"
-            cp app/build/outputs/apk/debug/app-debug.apk "$APK"
-            id=com.hikibi.box.performance
-            if [ "$variant" != A ]; then id="$id.${variant,,}"; fi
-            "$TOOLS" dump badging "$APK" > "$RUNNER_TEMP/$variant.txt"
-            grep -F "package: name='$id'" "$RUNNER_TEMP/$variant.txt"
-            grep -F "HiKibi Performance $variant" "$RUNNER_TEMP/$variant.txt"
-            "$(dirname "$TOOLS")/apksigner" verify "$APK"
-            unzip -tq "$APK"
-            gradle :app:clean -Pedition="$variant"
-          done
+          APK=dist/HiKibi-Adaptativa-0.81.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/adaptive.txt"
+          grep -F "package: name='com.hikibi.box.adaptive.b'" "$RUNNER_TEMP/adaptive.txt"
+          grep -F "HiKibi Adaptativa" "$RUNNER_TEMP/adaptive.txt"
+          "$TOOLS/apksigner" verify "$APK"
+          unzip -tq "$APK"
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-Performance
+          name: HiKibi-Adaptativa-0.81
           path: dist/*
-      - name: Publish together as a prerelease only
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "perf-080-${GITHUB_RUN_NUMBER}" dist/* --target "$GITHUB_SHA" --prerelease --latest=false --title "HiKibi Performance · A / B / C" --notes "Pruebas independientes de Android basadas en la 0.80. A optimiza la interfaz actual. B incorpora controles multimedia nativos con metadatos por evento. C incorpora las pantallas principales en Kotlin y Compose, con acceso a la interfaz completa. Los tres APK tienen paquetes y datos separados. No desinstales la aplicación oficial. Firma de pruebas de esta compilación."
