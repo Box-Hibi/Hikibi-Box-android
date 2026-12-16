@@ -1,11 +1,13 @@
 (()=>{
 'use strict';
 const variant=N.edition(), native=variant==='B', root=document.documentElement;
-const palette12={Menta:'#94f3d5',Glaciar:'#97d6ff',Iris:'#c2abff',Sakura:'#ffa9cf','Ámbar':'#ffc183',Plata:'#e7edf9'};
+const palette12={Menta:'#00f5bc',Glaciar:'#16caff',Iris:'#a175ff',Sakura:'#ff419a','Ámbar':'#ff8032',Plata:'#b3caff'};
 const defaults12={
  corner8:24,font8:25,preset7:null,hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,
  amoled:false,dynamic:false,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080,
- motion12:true,hz12:true,accent12:'Menta',glass12:72,compact12:false,disc12:true,bands12:false,mini12:false
+ motion12:true,hz12:true,accent12:'Menta',glass12:72,compact12:false,disc12:true,bands12:false,mini12:false,
+ style12:0,face12:0,weight12:2,italic12:false,transition12:1,speed12:1,back12:0,
+ depth12:65,lyricScale12:28,rail1x12:true,rail2x12:false,rail3x12:true,rail4x12:false,rail5x12:false,rail6x12:false,heart12:true,align12:0
 };
 const stored=get('nova-ui',{})||{};
 const novaPrefs={...defaults12};
@@ -214,6 +216,22 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='requestLines6'){flowId='';if(current)flowTrack(current);return}
  if(cmd==='export4'){N?.exportPerf(JSON.stringify(novaCopy()));return}
  if(cmd==='import4'){N?.import4();return}
+ if(cmd==='studio12'){
+   const patch=JSON.parse(arg);
+   const keys=['style12','face12','weight12','italic12','transition12','speed12','back12','depth12','lyricScale12','rail1x12','rail2x12','rail3x12','rail4x12','rail5x12','rail6x12','heart12','align12','font8','corner8','inline6','disc12','wave','motion12','bands12','accent12','dynamic','glass12','haptic','hz12'];
+   const wasInline=novaPrefs.inline6;
+   mergePrefs12(Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(patch,k)).map(k=>[k,patch[k]])));
+   if(!wasInline&&novaPrefs.inline6&&current){flowId='';flowTrack(current)}
+   put('nova-ui',novaPrefs);applyNova();sync();return
+ }
+ if(cmd==='queueMove12'){
+   const [playing,src,dest,track,target]=JSON.parse(arg);
+   const a=index+1+src,b=index+1+dest;
+   if(current?.url!==playing||!Number.isInteger(src)||!Number.isInteger(dest)||src<0||dest<0||a===b||
+      a>=queue.length||b>=queue.length||queue[a]?.url!==track||queue[b]?.url!==target)return;
+   queue.splice(b,0,queue.splice(a,1)[0]);
+   plannedNext=-1;saveSession();sync();return
+ }
  if(cmd==='nova'){const [key,val]=JSON.parse(arg);if(Object.prototype.hasOwnProperty.call(novaPrefs,key)){mergePrefs12({[key]:val});
    if(key==='accent12')novaPrefs.dynamic=false;
    if(key==='inline6'&&val&&current){flowId='';flowTrack(current)}

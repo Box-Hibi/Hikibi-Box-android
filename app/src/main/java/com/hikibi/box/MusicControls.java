@@ -33,7 +33,7 @@ final class MusicControls {
   }
  }
  Notification buildNotification(){Intent open=a.getPackageManager().getLaunchIntentForPackage(a.getPackageName());Notification.Builder b=new Notification.Builder(a,"music").setSmallIcon(R.drawable.ic_notification)
-    .setColor(0xff89ead4).setColorized(true).setCategory(Notification.CATEGORY_TRANSPORT)
+    .setColor(0xff00f5bc).setColorized(true).setCategory(Notification.CATEGORY_TRANSPORT)
     .setSubText("HiKibi Box")
     .setContentTitle(title).setContentText(artist).setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true).setOngoing(playing).setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2))
     .addAction(new Notification.Action.Builder(R.drawable.c2_classic_prev,"Anterior",MusicWidget.action(a,"previous",1)).build())

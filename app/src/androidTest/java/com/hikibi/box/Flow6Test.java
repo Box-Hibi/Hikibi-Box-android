@@ -79,7 +79,7 @@ public class Flow6Test {
    org.json.JSONArray list=new org.json.JSONArray().put(song);
    String[] titles={"","", "Otra dimensión", "Satélite", "Días de verano"};
    for(int n=2;n<=4;n++)list.put(new JSONObject().put("title",titles[n]).put("artist","HiKibi").put("liked",n==2).put("id","local:"+n).put("image","file:///android_asset/mix"+n+".png"));
-   m.put("history",list).put("suggested",list).put("name","Nova").put("favorites",list).put("downloads",list).put("lists",new org.json.JSONArray().put(new JSONObject().put("id","fav").put("name","Mis favoritas").put("count",4))).put("artists",new org.json.JSONArray().put(new JSONObject().put("name","HiKibi").put("image","file:///android_asset/mix2.png")));
+   m.put("upNext",new org.json.JSONArray().put(list.get(1)).put(list.get(2)).put(list.get(3))).put("history",list).put("suggested",list).put("name","Nova").put("favorites",list).put("downloads",list).put("lists",new org.json.JSONArray().put(new JSONObject().put("id","fav").put("name","Mis favoritas").put("count",4))).put("artists",new org.json.JSONArray().put(new JSONObject().put("name","HiKibi").put("image","file:///android_asset/mix2.png")));
    String lyrics=new JSONObject().put("title","Cielo").put("raw","[00:01.00]Primera\n[00:04.00]Segunda").toString();
    ins.runOnMainSync(()->{a.acceptLines6(lyrics);a.tick6(false,1500,true,null);});
    assertEquals("Primera",a.getLine6());
@@ -111,6 +111,15 @@ public class Flow6Test {
      Thread.sleep(850);
      capture(ins,"Personalizar");
      assertTrue("Long press",a.getEditorOpen());
+     try(var in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand(
+       "input swipe "+w*4/5+" "+h/2+" "+w/5+" "+h/2+" 390"))){while(in.read()!=-1){}}
+     Thread.sleep(850);capture(ins,"Estilos");
+     tap(ins,w/4,h-(int)(c.getResources().getDisplayMetrics().density*56));
+     Thread.sleep(780);capture(ins,"Editor");
+     assertTrue(a.getEditorOpen());
+     ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+     Thread.sleep(600);
+     if(a.getEditorOpen())
      ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
      Thread.sleep(700);
      assertFalse(a.getEditorOpen());
@@ -129,6 +138,19 @@ public class Flow6Test {
      assertTrue(a.getWindow().getDecorView().getWidth()>0);
     });
    }
+   for(int i=1;i<=6;i++){
+     cfg.put("style12",i).put("accent12",i==1?"Sakura":"Glaciar").put("face12",i==2?1:0);
+     String preview=m.put("route","Reproductor").toString();
+     ins.runOnMainSync(()->{a.statePerf(preview,true);a.clockPerf(71000,205000,true);});
+     Thread.sleep(950);capture(ins,"Estilo-"+i);
+     assertFalse(a.isDestroyed());
+   }
+   String verses=new JSONObject().put("title","Luz de madrugada").put("raw","[00:55.00]Mira las luces\n[01:01.00]Cruzan la ciudad\n[01:05.00]En la madrugada\n[01:09.00]Vuelve a sonar\n[01:13.00]Nuestra melodía\n[01:19.00]Una vez más\n[01:23.00]Cerca del mar").toString();
+   String full=m.put("route","Versos").toString();
+   ins.runOnMainSync(()->{a.statePerf(full,true);a.acceptLines6(verses);a.clockPerf(71000,205000,true);a.tick6(false,71000,true,null);});
+   Thread.sleep(1300);capture(ins,"Versos");
+   assertEquals("Vuelve a sonar",a.getLine6());
+   cfg.put("style12",0).put("accent12","Menta");
    // Only the CI virtual device is resized. Restore its display even on failure.
    if(android.os.Build.MODEL.contains("sdk")||android.os.Build.HARDWARE.contains("ranchu")){
      try{
