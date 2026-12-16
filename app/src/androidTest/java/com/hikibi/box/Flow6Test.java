@@ -21,6 +21,29 @@ public class Flow6Test {
    try(java.io.OutputStream out=resolver.openOutputStream(uri)){bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
    bmp.recycle();
  }
+ static String js(Instrumentation ins,MainActivity a,String body)throws Exception{
+   java.util.concurrent.CompletableFuture<String> result=new java.util.concurrent.CompletableFuture<>();
+   ins.runOnMainSync(()->a.web.evaluateJavascript("(()=>{try{"+body+";return 'ok'}catch(e){return String(e)+' '+e.stack}})()",result::complete));
+   return result.get(8,java.util.concurrent.TimeUnit.SECONDS);
+ }
+ static void verifyAudio(Instrumentation ins,MainActivity a,boolean local)throws Exception{
+   String id=local?"local:nova9.wav":"https://www.youtube.com/watch?v=ABCDEFGHIJK";
+   byte[] bytes=Playback41Test.signal();
+   if(local){try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(a.musicDir(),"nova9.wav"))){out.write(bytes);}}
+   else{a.warmCache.put(id,"data:audio/wav;base64,"+android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP));a.warmTimes.put(id,System.currentTimeMillis());}
+   String track=new JSONObject().put("title","Prueba de señal").put("artist","HiKibi").put("url",id).put("duration",2).toString();
+   String script="window.receive('network',true);"+(local?"local=["+track+"];":"tracks=["+track+"];")+"window.hbp('select',JSON.stringify(['"+(local?"local":"results")+"','"+id+"']))";
+   assertEquals("\"ok\"",js(ins,a,script));
+   java.util.concurrent.atomic.AtomicInteger pos=new java.util.concurrent.atomic.AtomicInteger();
+   for(int n=0;n<85&&pos.get()<450;n++){
+     Thread.sleep(100);
+     ins.runOnMainSync(()->{if(id.equals(a.activeTrack)&&a.ready&&a.player!=null&&a.player.isPlaying())pos.set(a.player.getCurrentPosition());});
+   }
+   assertTrue("No audio "+id+" native="+a.activeTrack+" state="+js(ins,a,"return [current?.url,document.getElementById('status').textContent]"),pos.get()>=450);
+   assertEquals("\"ok\"",js(ins,a,"window.hbp('play')"));
+   Thread.sleep(180);
+   ins.runOnMainSync(()->assertFalse(a.wantsPlay));
+ }
  @Test public void nativeScreensAndLyrics() throws Exception {
   Instrumentation ins=InstrumentationRegistry.getInstrumentation();
   Context c=ins.getTargetContext();
@@ -71,6 +94,7 @@ public class Flow6Test {
      assertTrue(a.getWindow().getDecorView().getWidth()>0);
     });
    }
+   verifyAudio(ins,a,false);verifyAudio(ins,a,true);
   }finally{ins.runOnMainSync(a::finish);}
  }
 }
