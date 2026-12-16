@@ -10,7 +10,7 @@ function trackImage(t){return imageRef(savedOffline[t?.url]?.track?.cachedImage|
 function mixInfo(){const sig=JSON.stringify([history.map(t=>[t.url,counts[t.url]||0]),favorites.map(t=>t.url),Object.entries(rec).map(([k,v])=>[k,v?.at])]);if(sig!==mixSignature){mixSignature=sig;mixLabels=planMixes86().map(x=>({name:x.name,count:x.items.length}))}return mixLabels}
 window.hbImportChanged86=()=>later();
 window.hbUiDormant=()=>mounted;
-document.querySelector('.versionLabel').textContent='HiKibi · 0.87';
+document.querySelector('.versionLabel').textContent='HiKibi Nova · 1.0';
 const observe=()=>N.perfScreen(!$('lyricsPanel').hidden||!$('immersive').hidden||(!mounted&&!$('now').hidden));
 const screen=new MutationObserver(observe);
 for(const id of ['now','lyricsPanel','immersive'])screen.observe($(id),{attributes:true,attributeFilter:['hidden']});
@@ -153,6 +153,7 @@ const receive=window.receive;window.receive=(ev,data)=>{
 };
 new MutationObserver(()=>{if(!mounted)later()}).observe($('miniCover'),{attributes:true,attributeFilter:['src']});
 if(native){
+ window.addEventListener('novaProfileReady',()=>{if(preferred()&&!mounted)showNative()},{once:true});
  if(preferred()&&get('hb-profile','')){const activate=()=>{if(preferred()&&!mounted)showNative()};if($('hbIntro'))document.addEventListener('hbIntroDone85',activate,{once:true});else setTimeout(activate,0)}
 }
 sync()

@@ -88,7 +88,7 @@ const dot=$('noticeDot'),bell=$('bell');if(dot&&bell){const sync=()=>bell.classL
 /* ---- bienvenida ---- */
 function welcome(){const nm=get('hb-profile','');if(nm&&nm.trim()&&nm!=='ti')return;
 const w=document.createElement('section');w.className='hbWelcome';let avFile=null,bnData='';
-w.innerHTML=`<div class="wStage"><div class="wPeek"><img src="wave.png" alt="" draggable="false"></div><div class="wWindow"><div class="wBar"><i></i><i></i><i></i><span>HIKIBI BOX</span></div><form class="wBody"><h1>Bienvenido a <b>HiKibi Box</b></h1><p class="muted">Crea tu perfil para empezar a escuchar.</p><div class="wPreview" id="wPrev"><button type="button" class="wAv" id="wAv" aria-label="Elegir foto de perfil">${SV('camera')}</button><button type="button" class="wBn" id="wBn">${SV('image')} Fondo</button></div><input type="text" id="wName" maxlength="40" autocomplete="nickname" placeholder="Nombre de usuario"><button class="primary" id="wGo" disabled>Continuar</button><p class="wHint muted">Puedes cambiar todo después en tu perfil.</p></form></div></div>`;
+w.innerHTML=`<div class="wStage"><div class="wPeek"><img src="wave.png" alt="" draggable="false"></div><div class="wWindow"><div class="wBar"><i></i><i></i><i></i><span>HIKIBI NOVA</span></div><form class="wBody"><h1>Bienvenido a <b>HiKibi Nova</b></h1><p class="muted">Crea tu perfil para empezar a escuchar.</p><div class="wPreview" id="wPrev"><button type="button" class="wAv" id="wAv" aria-label="Elegir foto de perfil">${SV('camera')}</button><button type="button" class="wBn" id="wBn">${SV('image')} Fondo</button></div><input type="text" id="wName" maxlength="40" autocomplete="nickname" placeholder="Nombre de usuario"><button class="primary" id="wGo" disabled>Continuar</button><p class="wHint muted">Puedes cambiar todo después en tu perfil.</p></form></div></div>`;
 document.body.append(w);
 const $w=s=>w.querySelector(s);
 $w('#wAv').onclick=()=>pickFile(f=>{avFile=f;$w('#wAv').style.backgroundImage=`url(${URL.createObjectURL(f)})`;$w('#wAv').innerHTML=''});
@@ -97,7 +97,7 @@ $w('#wName').oninput=e=>$w('#wGo').disabled=!e.target.value.trim();
 $w('.wBody').onsubmit=async e=>{e.preventDefault();const v=$w('#wName').value.trim();if(!v)return;
 put('hb-profile',v);$('profileName').value=v;if(bnData){put('hb-banner',bnData);put('hb-banner-preset','')}
 if(avFile){try{const dt=new DataTransfer();dt.items.add(avFile);$('profilePhoto').files=dt.files;$('profilePhoto').dispatchEvent(new Event('change'))}catch{try{put('hb-avatar',await readImage(avFile,256,true))}catch{}}}
-w.classList.add('out');setTimeout(()=>w.remove(),600);toast('¡Bienvenido, '+v+'!')};
+w.classList.add('out');setTimeout(()=>{w.remove();window.dispatchEvent(new Event('novaProfileReady'))},600);toast('¡Bienvenido, '+v+'!')};
 const back=window.hbBack;window.hbBack=()=>document.body.contains(w)?true:back()}
 welcome();
 })();
