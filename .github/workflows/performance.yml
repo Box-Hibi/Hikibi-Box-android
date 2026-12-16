@@ -1,16 +1,16 @@
-name: HiKibi B2 Ahorro
+name: HiKibi Nova
 on:
   push:
-    branches: [experimental/b2-ahorro]
+    branches: [nova-lab]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: hikibi-b2-ahorro
+  group: hikibi-nova-lab
   cancel-in-progress: true
 jobs:
   build:
-    if: github.ref == 'refs/heads/experimental/b2-ahorro'
+    if: github.ref == 'refs/heads/nova-lab'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -31,16 +31,16 @@ jobs:
           for script in app/src/main/assets/*.js; do node --check "$script"; done
           gradle :app:assembleDebug -Pedition=B --stacktrace
           mkdir dist
-          APK=dist/HiKibi-B2-Ahorro-0.86.apk
+          APK=dist/HiKibi-Nova.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/adaptive.txt"
-          grep -F "package: name='com.hikibi.box.ahorro.b'" "$RUNNER_TEMP/adaptive.txt"
+          grep -F "package: name='com.hikibi.box.nova'" "$RUNNER_TEMP/adaptive.txt"
           grep -F "HiKibi" "$RUNNER_TEMP/adaptive.txt"
           "$TOOLS/apksigner" verify "$APK"
           unzip -tq "$APK"
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-B2-Ahorro-0.86
+          name: HiKibi-Nova
           path: dist/*
