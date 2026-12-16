@@ -32,7 +32,16 @@ final class MusicControls {
    session.setMetadata(b.build());refreshWidget();notifyMusic();
   }
  }
- Notification buildNotification(){Intent open=a.getPackageManager().getLaunchIntentForPackage(a.getPackageName());Notification.Builder b=new Notification.Builder(a,"music").setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(artist).setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true).setOngoing(playing).setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous,"Anterior",MusicWidget.action(a,"previous",1)).build()).addAction(new Notification.Action.Builder(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,playing?"Pausa":"Reproducir",MusicWidget.action(a,"toggle",2)).build()).addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next,"Siguiente",MusicWidget.action(a,"next",3)).build()).addAction(new Notification.Action.Builder(R.drawable.c2_classic_shuffle,"Aleatorio",MusicWidget.action(a,"shuffle",6)).build()).addAction(new Notification.Action.Builder(liked10?R.drawable.ah_heart_filled87:R.drawable.c2_classic_heart,liked10?"Quitar de favoritos":"Favorito",MusicWidget.action(a,"like",7)).build());if(cover!=null)b.setLargeIcon(cover);if(open!=null)b.setContentIntent(PendingIntent.getActivity(a,5,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));return b.build();}
+ Notification buildNotification(){Intent open=a.getPackageManager().getLaunchIntentForPackage(a.getPackageName());Notification.Builder b=new Notification.Builder(a,"music").setSmallIcon(R.drawable.ic_notification)
+    .setColor(0xff89ead4).setColorized(true).setCategory(Notification.CATEGORY_TRANSPORT)
+    .setSubText("HiKibi Box")
+    .setContentTitle(title).setContentText(artist).setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true).setOngoing(playing).setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2))
+    .addAction(new Notification.Action.Builder(R.drawable.c2_classic_prev,"Anterior",MusicWidget.action(a,"previous",1)).build())
+    .addAction(new Notification.Action.Builder(playing?R.drawable.c2_classic_pause:R.drawable.c2_classic_play,playing?"Pausa":"Reproducir",MusicWidget.action(a,"toggle",2)).build())
+    .addAction(new Notification.Action.Builder(R.drawable.c2_classic_next,"Siguiente",MusicWidget.action(a,"next",3)).build())
+    .addAction(new Notification.Action.Builder(R.drawable.c2_classic_shuffle,"Aleatorio",MusicWidget.action(a,"shuffle",6)).build())
+    .addAction(new Notification.Action.Builder(liked10?R.drawable.ah_heart_filled87:R.drawable.c2_classic_heart,liked10?"Quitar de favoritos":"Favorito",MusicWidget.action(a,"like",7)).build());
+  if(cover!=null)b.setLargeIcon(cover);if(open!=null)b.setContentIntent(PendingIntent.getActivity(a,5,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));return b.build();}
  void notifyMusic(){try{nm.notify(71,buildNotification());}catch(SecurityException ignored){}}
  void close(boolean stop){if(stop)PlaybackService.stop(a);closed=true;if(active==this)active=null;session.release();if(stop){nm.cancel(71);MusicWidget.refresh(a,"HiKibi Box","Abre la aplicación",false);}}
 }

@@ -1,16 +1,16 @@
-name: HiKibi Nova
+name: HiKibi Nova 12 UI
 on:
   push:
-    branches: [nova-lab]
+    branches: [nova-12-ui]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: hikibi-nova-lab
+  group: hikibi-nova-12-ui
   cancel-in-progress: true
 jobs:
   build:
-    if: github.ref == 'refs/heads/nova-lab'
+    if: github.ref == 'refs/heads/nova-12-ui'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -38,7 +38,7 @@ jobs:
           for script in app/src/main/assets/*.js; do node --check "$script"; done
           gradle :app:assembleDebug -Pedition=B --stacktrace
           mkdir dist
-          APK=dist/HiKibi-Nova-11.apk
+          APK=dist/HiKibi-Nova-12.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/adaptive.txt"
@@ -53,7 +53,7 @@ jobs:
           HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
         run: |
           set -eu
-          APK=dist/HiKibi-Nova-11.apk
+          APK=dist/HiKibi-Nova-12.apk
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           test -n "$KEYSTORE"
           umask 077
@@ -65,10 +65,10 @@ jobs:
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-Nova-11
+          name: HiKibi-Nova-12
           path: dist/*
   playback:
-    if: github.ref == 'refs/heads/nova-lab'
+    if: github.ref == 'refs/heads/nova-12-ui'
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
@@ -112,6 +112,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Nova11-UI
+          name: Nova12-UI
           path: screens/nova8-*.png
           if-no-files-found: ignore
