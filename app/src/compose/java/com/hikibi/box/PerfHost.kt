@@ -419,7 +419,7 @@ open class PerfHost: ComponentActivity() {
             item{Toggle("Negro AMOLED","Fondo negro en el tema oscuro",nova.optBoolean("amoled")){option("amoled",it)}}
             item{Toggle("Color de portada","Acento dinámico en el tema oscuro",nova.optBoolean("dynamic",true)){option("dynamic",it)}}
             item{Toggle("Respuesta háptica","Vibración al controlar la música",nova.optBoolean("haptic",true)){option("haptic",it)}}
-            item{Toggle("Onda de audio","Nivel reciente sobre la barra de progreso",nova.optBoolean("wave")){option("wave",it)}}
+            item{Toggle("Onda de audio","Se activa en la próxima canción",nova.optBoolean("wave")){option("wave",it)}}
             item{Toggle("Precarga inteligente","Preparar próximas canciones",model.optBoolean("preload",true)){send("preload",it.toString())}}
             item{Heading("Copia de seguridad")}
             item{Setting("Guardar copia","Listas, favoritos en línea y preferencias visuales","download"){send("export4")}}
@@ -437,7 +437,7 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
             item{Setting("Idioma",languageName(model.optString("language","es"))){auxiliary("Idioma")}}
 
-            item{Label("HiKibi Nova · 4.0 experimental",12,dim);Spacer(Modifier.height(12.dp))}
+            item{Label("HiKibi Nova · 4.1 experimental",12,dim);Spacer(Modifier.height(12.dp))}
         }
     }
     @Composable private fun Hero(){
@@ -754,8 +754,8 @@ open class PerfHost: ComponentActivity() {
         val bands=cfg.optJSONArray("bands")?:JSONArray().put(0).put(0).put(0).put(0).put(0)
         LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             item{Heading("Dinámica")}
-            item{Toggle("Nivel automático","Ajuste gradual del volumen PCM",cfg.optBoolean("normalize")){audioChange("normalize",it)}}
-            item{Toggle("Limitador suave","Comprimir picos antes de la salida",cfg.optBoolean("limiter")){audioChange("limiter",it)}}
+            item{Toggle("Nivel automático","Se activa en la próxima canción",cfg.optBoolean("normalize")){audioChange("normalize",it)}}
+            item{Toggle("Limitador suave","Se activa en la próxima canción",cfg.optBoolean("limiter")){audioChange("limiter",it)}}
             item{Toggle("Reproducción sin pausas","Streaming compatible. Desactiva el crossfade",cfg.optBoolean("gapless")){audioChange("gapless",it)}}
             item{Heading("Ecualizador");Toggle("Activar ecualizador","Adaptado a las bandas de Android",cfg.optBoolean("enabled")){audioChange("enabled",it)}}
             item{RowBar{listOf("Plano" to listOf(0,0,0,0,0),"Rock" to listOf(4,2,-1,2,4),"Instrumental" to listOf(-1,1,3,2,1),"Graves" to listOf(5,3,0,-1,0),"Voces" to listOf(-2,0,4,3,0),"Chill" to listOf(2,1,0,1,2),"Balance" to listOf(1,0,0,0,1),"Extremo" to listOf(6,2,-3,2,5)).forEach{(title,values)->Chip(title){audioChange("bands",JSONArray(values))}}}}

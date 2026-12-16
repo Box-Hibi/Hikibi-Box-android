@@ -36,6 +36,7 @@ const oldStart=start;start=function(t){clearTimeout(timer);return oldStart(t)};
 const oldPick=pick;pick=function(t,a){failed.clear();retried.clear();attempts=0;return oldPick(t,a)};
 const oldReceive=window.receive;window.receive=(ev,d)=>{oldReceive(ev,d);if(ev==='network'||ev==='results'||ev==='searchError')searchState();if(ev==='started'){failed.clear();retried.clear();attempts=0}if(ev!=='audioError'||!current)return;
 const u=current.url,reason=String(d||''),blocked=/LOGIN_REQUIRED|not a bot|iniciar sesi[oó]n|rechaz[oó] el acceso|\b(?:401|403)\b/i.test(reason);
+if(reason.includes("Error de audio 1004")){clearTimeout(timer);return}
 if(blocked||window.hbConnected===false&&!u.startsWith('local:')){clearTimeout(timer);return}
 if(!retried.has(u)){retried.add(u);offlineToast('Reintentando la misma canción…');timer=setTimeout(()=>{if(current?.url===u&&audioFailed){const t=current;start(t)}},900);return}
 failed.add(u);attempts++;if(attempts>=Math.min(3,queue.length))return;

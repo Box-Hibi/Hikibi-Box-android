@@ -96,6 +96,28 @@ public class MainActivity extends PerfHost {
  void beginPlayback(FastAudioPlayer m,int seq,long started){if(m!=player||seq!=generation||destroyed)return;ready=true;try{if(fadingOut!=null&&fadeWaiting&&wantsPlay){m.setVolume(0f,0f);m.start();fadeWaiting=false;fadeStart=SystemClock.elapsedRealtime();h.removeCallbacks(fadeRamp);h.post(fadeRamp);}else{if(fadingOut!=null)finishFade();if(wantsPlay){focus();m.setVolume(1f,1f);m.start();}}emit("ready",m.getDuration());emit("playing",m.isPlaying());fail(wantsPlay?"Reproduciendo":"En pausa");emit("started",SystemClock.elapsedRealtime()-started);if(controls!=null)controls.update();android.util.Log.i("HiKibiAudio","player ready");}catch(Exception e){playbackError("Error al iniciar: "+e.getMessage());}}
  String activeTrack; boolean fallbackUsed; int fallbackPosition;
  void fallbackPlayback(int seq,int position,String reason){if(destroyed||seq!=generation)return;String original=activeTrack;engine.invalidate(original);if(fallbackUsed||original==null||original.startsWith("local:")||reason.contains("LOGIN_REQUIRED")||reason.contains("not a bot")||reason.contains("rechazó el acceso")||reason.contains("403")||reason.contains("401")){playbackError(reason);return;}fallbackUsed=true;boolean intended=wantsPlay;release();fail("Buscando versión equivalente en YouTube…");audioIo.execute(()->{try{String alternative=engine.alternative(original);String src=resolve(alternative);h.post(()->{if(destroyed||seq!=generation)return;try{FastAudioPlayer p=new FastAudioPlayer(MainActivity.this);player=p;p.setDataSource(src);fallbackPosition=position;attachPlayback(p,seq,SystemClock.elapsedRealtime());p.prepareAsync();}catch(Exception ex){playbackError("No se pudo preparar el respaldo: "+ex.getMessage());}});}catch(Exception ex){h.post(()->{if(!destroyed&&seq==generation)playbackError(reason+" · "+HiKibiAudioEngine.message(ex));});}});}
+ void stopRuntime41(String detail){
+  clearNext();
+  String why="Error de audio 1004 · "+detail;
+  playbackError(why);toastNova(why);
+ }
+ void retryNative41(FastAudioPlayer failed){
+  String src=failed.remoteSource,detail=failed.failureDetail;
+  int pos=failed.getCurrentPosition();
+  if(failed.exo!=null){
+   androidx.media3.common.MediaItem item=failed.exo.getCurrentMediaItem();
+   if(item!=null&&item.localConfiguration!=null)src=item.localConfiguration.uri.toString();
+  }
+  if(src==null||!src.startsWith("https://")){stopRuntime41(detail);return;}
+  clearNext();release();int seq=++generation;
+  FastAudioPlayer replacement=new FastAudioPlayer(this,true);player=replacement;
+  replacement.failureDetail=detail;fallbackPosition=pos;
+  attachPlayback(replacement,seq,SystemClock.elapsedRealtime());
+  try{
+   replacement.prepareNativeStream(src);
+   h.postDelayed(()->{if(!destroyed&&seq==generation&&player==replacement&&!ready)stopRuntime41(detail+" · Tiempo agotado");},15000);
+  }catch(Exception ex){stopRuntime41(detail+" · "+ex.getClass().getSimpleName());}
+ }
  void attachPlayback(FastAudioPlayer p,int seq,long started){
  if(p.exo!=null){
  if(p.gapListener!=null)p.exo.removeListener(p.gapListener);
@@ -103,7 +125,10 @@ public class MainActivity extends PerfHost {
   @Override public void onMediaItemTransition(androidx.media3.common.MediaItem item,int reason){
    if(reason==androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO&&item!=null)onGap(p,item.mediaId);
   }
- };p.exo.addListener(p.gapListener);}p.setOnPreparedListener(m->{if(m==player&&seq==generation&&fallbackPosition>0){m.seekTo(fallbackPosition);fallbackPosition=0;}beginPlayback(m,seq,started);});p.setOnCompletionListener(m->{if(m==player&&seq==generation){wantsPlay=false;emit("playing",false);if(sleepAtTrackEnd){sleepAtTrackEnd=false;sleepDeadline=0;resumeFocus=false;try{m.pause();}catch(Exception ignored){}emit("sleepEnded",true);}else emit("ended",true);}});p.setOnInfoListener((m,w,x)->{if(m==player){if(w==FastAudioPlayer.MEDIA_INFO_BUFFERING_START)fail("Almacenando audio…");if(w==FastAudioPlayer.MEDIA_INFO_BUFFERING_END){fail("Audio listo");emit("playing",m.isPlaying());}}return false;});p.setOnErrorListener((m,w,x)->{if(m==player&&seq==generation){warmCache.clear();warmTimes.clear();fallbackPlayback(seq,m.getCurrentPosition(),m.localError!=null?"Audio local: "+m.localError:"Error de audio "+w+" / "+x);}return true;});}
+ };p.exo.addListener(p.gapListener);}p.setOnPreparedListener(m->{if(m==player&&seq==generation&&fallbackPosition>0){m.seekTo(fallbackPosition);fallbackPosition=0;}beginPlayback(m,seq,started);});p.setOnCompletionListener(m->{if(m==player&&seq==generation){wantsPlay=false;emit("playing",false);if(sleepAtTrackEnd){sleepAtTrackEnd=false;sleepDeadline=0;resumeFocus=false;try{m.pause();}catch(Exception ignored){}emit("sleepEnded",true);}else emit("ended",true);}});p.setOnInfoListener((m,w,x)->{if(m==player){if(w==FastAudioPlayer.MEDIA_INFO_BUFFERING_START)fail("Almacenando audio…");if(w==FastAudioPlayer.MEDIA_INFO_BUFFERING_END){fail("Audio listo");emit("playing",m.isPlaying());}}return false;});p.setOnErrorListener((m,w,x)->{if(m==player&&seq==generation){
+ if(m.nativeRetry){stopRuntime41(m.failureDetail+" · Android "+w+"/"+x);return true;}
+ if(w==1004){h.post(()->{if(!destroyed&&seq==generation&&m==player)retryNative41(m);});return true;}
+ warmCache.clear();warmTimes.clear();fallbackPlayback(seq,m.getCurrentPosition(),m.localError!=null?"Audio local: "+m.localError:"Error de audio "+w+" / "+x);}return true;});}
   final Bridge novaBridge=new Bridge();
  String gapNext,gapAck;
  volatile int videoCeiling=1080;
@@ -142,6 +167,7 @@ public class MainActivity extends PerfHost {
  }
 
  class Bridge {
+ @JavascriptInterface public void waveEnabled41(boolean enabled){getSharedPreferences("audio",0).edit().putBoolean("wave4",enabled).apply();}
  @JavascriptInterface public void notice4(String msg){if(msg!=null&&msg.length()<140)toastNova(msg);}
  @JavascriptInterface public void videoQuality4(int max){videoCeiling=max==360||max==480||max==720?max:1080;}
  @JavascriptInterface public void import4(){h.post(()->{

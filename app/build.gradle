@@ -3,15 +3,17 @@ def edition = providers.gradleProperty('edition').getOrElse('B')
 if (edition != 'B') throw new GradleException('Adaptive build requires -Pedition=B')
 def nativeUi = true
 if (nativeUi) apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+def novaTest = providers.gradleProperty('novaTest').isPresent()
 android {
  buildFeatures { compose = nativeUi }
- buildTypes { debug { debuggable false } }
+ buildTypes { debug { debuggable novaTest } }
  if (!nativeUi) sourceSets.main.java.srcDir('src/standard/java')
  sourceSets.main.res.srcDir("src/perf$edition/res")
  namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { ndk { abiFilters 'arm64-v8a','armeabi-v7a' }
- applicationId = "com.hikibi.box.nova4"; manifestPlaceholders = [perfName:"HiKibi Nova 4"]; minSdk 26; targetSdk 34; versionCode 90; versionName "4.0-nova.1" }
+ defaultConfig { testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+ ndk { if(novaTest) { abiFilters 'x86_64' } else { abiFilters 'arm64-v8a','armeabi-v7a' } }
+ applicationId = "com.hikibi.box.nova4"; manifestPlaceholders = [perfName:"HiKibi Nova 4"]; minSdk 26; targetSdk 34; versionCode 91; versionName "4.1-nova.1" }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
@@ -25,6 +27,8 @@ if (nativeUi) {
  }
 }
 dependencies {
+ androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+ androidTestImplementation 'androidx.test:runner:1.6.2'
  implementation 'androidx.room:room-runtime:2.7.2'
  annotationProcessor 'androidx.room:room-compiler:2.7.2'
  if (nativeUi) {

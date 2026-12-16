@@ -26,6 +26,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  assert.equal(result.copy.favorites.length,1);assert.equal(result.copy.playlists.length,1);
  assert.equal(result.copy.playlists[0].tracks.length,1);assert.equal(result.copy.prefs.amoled,true);
  assert.deepEqual(errors,[]);
+ await page.evaluate(()=>{current={url:"https://youtu.be/12345678901",title:"Error"};queue=[current,{url:"https://youtu.be/22222222222",title:"Next"}];index=0;window.playAttempts=0;start=()=>{playAttempts++};receive("audioError","Error de audio 1004 · prueba")});
+ await page.waitForTimeout(1200);assert.equal(await page.evaluate(()=>window.playAttempts),0);assert.deepEqual(errors,[]);
  console.log('Nova 4 full WebView shell, audio options and backup merge OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
