@@ -82,6 +82,11 @@ public class Flow6Test {
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
     if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes")||route.equals("Iconos"))capture(ins,route);
     if(style)capture(ins,route+"-activo");
+    if(route.equals("Biblioteca"))capture(ins,"Biblioteca");
+    if(route.equals("vinyl")){
+     ins.runOnMainSync(()->a.showNotice11("No se pudo reproducir: Got HTML document expected JSON https://example.com"));
+     Thread.sleep(550);capture(ins,"Aviso");
+    }
     if(route.equals("vinyl")){
      ins.runOnMainSync(()->a.clockPerf(71000,205000,false));Thread.sleep(950);capture(ins,"vinyl-pausa");
     }

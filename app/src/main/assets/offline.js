@@ -1,7 +1,7 @@
 var connected=false;try{connected=!!N?.initialNetwork()}catch{}window.hbConnected=connected;let savedOffline={},downloadBusy=new Set();try{for(const x of JSON.parse(N?.initialOffline()||'[]'))if(x.track?.url&&x.localUrl)savedOffline[x.track.url]=x}catch{}
 function availableOffline(t){return !!t&&(t.url?.startsWith('local:')?(local.some(x=>x.url===t.url)||Object.values(savedOffline).some(x=>x.localUrl===t.url)):!!savedOffline[t.url]?.localUrl)}
 function offlineSource(t){return savedOffline[t.url]?.localUrl||t.url}
-function offlineToast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(offlineToast.timer);offlineToast.timer=setTimeout(()=>e.hidden=true,3300)}
+function offlineToast(s){if(typeof N?.notice4==='function'){N.notice4(String(s).slice(0,136));return}const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(offlineToast.timer);offlineToast.timer=setTimeout(()=>e.hidden=true,3300)}
 function canPlay(t){return connected||availableOffline(t)}
 function refreshOffline(){document.body.classList.toggle('hbOffline',!connected);$('offlineBanner').hidden=connected;$('form').querySelector('button[type=submit],button.primary').disabled=false;if(view==='library')library();if(view==='home')renderHome();if(view==='playlist'){renderPlaylist();updatePlaylistOffline()}if(view==='search')list($('results'),tracks);if(typeof refreshUpcoming==='function')refreshUpcoming(false)}
 function networkState(value){const changed=connected!==!!value;connected=!!value;window.hbConnected=connected;if(changed){clearTimeout(recommend.timer);plannedNext=-1;refreshOffline();if(connected&&view==='home')recommend()}}

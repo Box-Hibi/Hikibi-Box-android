@@ -105,7 +105,7 @@ public class MainActivity extends PerfHost {
  void stopRuntime41(String detail){
   clearNext();
   String why="Error de audio 1004 · "+detail;
-  playbackError(why);toastNova(why);
+  playbackError(why);
  }
  void retryNative41(FastAudioPlayer failed){
   String src=failed.remoteSource,detail=failed.failureDetail;
@@ -174,7 +174,7 @@ public class MainActivity extends PerfHost {
   emit("crossfadeReady",id);
   h.post(()->{if(!destroyed&&player==p&&p.exo.getCurrentMediaItemIndex()>0)p.exo.removeMediaItem(0);});
  }
- void toastNova(String msg){h.post(()->{if(!destroyed)android.widget.Toast.makeText(this,msg,android.widget.Toast.LENGTH_SHORT).show();});}
+ void toastNova(String msg){h.post(()->{if(!destroyed)showNotice11(msg);});}
  void readNovaBackup(Uri u){
   fileIo.execute(()->{
    try(InputStream in=getContentResolver().openInputStream(u);ByteArrayOutputStream bytes=new ByteArrayOutputStream()){

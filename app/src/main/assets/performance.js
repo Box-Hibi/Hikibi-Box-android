@@ -61,7 +61,7 @@ function trackImage(t){return imageRef(savedOffline[t?.url]?.track?.cachedImage|
 function mixInfo(){const sig=JSON.stringify([history.map(t=>[t.url,counts[t.url]||0]),favorites.map(t=>t.url),Object.entries(rec).map(([k,v])=>[k,v?.at])]);if(sig!==mixSignature){mixSignature=sig;mixLabels=planMixes86().map(x=>({name:x.name,count:x.items.length}))}return mixLabels}
 window.hbImportChanged86=()=>later();
 window.hbUiDormant=()=>mounted;
-document.querySelector('.versionLabel').textContent='HiKibi Nova 10';
+document.querySelector('.versionLabel').textContent='HiKibi Nova 11';
 const observe=()=>N.perfScreen(!$('lyricsPanel').hidden||!$('immersive').hidden||(!mounted&&!$('now').hidden));
 const screen=new MutationObserver(observe);
 for(const id of ['now','lyricsPanel','immersive'])screen.observe($(id),{attributes:true,attributeFilter:['hidden']});
@@ -86,6 +86,24 @@ html[data-nova="ahorro"] :is(.track,.tile,#lyrics>*,.playlistTools,#playlistHero
 @media(min-width:720px){html[data-nova] :is(#playlistView,#artistView,#libraryView,#queueTracks){max-width:1080px;margin-inline:auto}html[data-nova] #playlistCover{max-width:260px}}
 @media(prefers-reduced-motion:no-preference){html[data-nova]:not([data-nova="ahorro"]) :is(#playlistView,#artistView,#libraryView,#lyricsPanel,#queuePanel):not([hidden]){animation:n10enter .34s ease-out}}
 @keyframes n10enter{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+`;
+pauseCss.textContent+=`
+html[data-nova] #toast{max-width:min(90vw,440px);border:1px solid #ffffff2b!important;background:#211f25f5!important;color:#fff!important;border-radius:28px!important;padding:14px 20px!important;box-shadow:0 8px 36px #0005;font-size:14px;line-height:1.35}
+html[data-nova] :is(#editDialog,#offlineBody,#queuePanel) :is(.secondary,.primary,button){border-radius:26px!important}
+html[data-nova] :is(#playlistHero,#artistView,#libraryView) img{object-fit:cover}
+html[data-nova] :is(#playlistHero,.playlistTools,.libraryTools){gap:12px}
+html[data-nova="classic"] #lyricsPanel #lyrics p{letter-spacing:-.025em;line-height:1.24;transform-origin:left center;transition:opacity .4s,color .4s,transform .48s cubic-bezier(.2,.8,.2,1)}
+html[data-nova="classic"] #lyricsPanel #lyrics p.current{color:#fff4e9;transform:translateX(4px)}
+html[data-nova="flow"] #lyricsPanel #lyrics p{text-align:center;line-height:1.35}
+html[data-nova="comic"] #lyricsPanel #lyrics p.current{text-shadow:2px 3px #401439;color:#ffda69}
+html[data-nova="comic"] :is(.track,.tile,.settingsGroup) img{border-radius:16px!important}
+html[data-nova="comic"] #playlistHero{background:linear-gradient(115deg,#532548,#291843)!important}
+html[data-nova="flow"] #playlistHero{background:radial-gradient(ellipse at 10% 0,#583775,#201828)!important}
+html[data-nova="ahorro"] #lyricsPanel #lyrics p{transition:none!important;text-shadow:none!important}
+html[data-nova] #lyricsPanel #lyArt{aspect-ratio:1;object-fit:cover}
+html[data-nova] .track .info{min-width:0}
+html[data-nova] #queueTracks h3{letter-spacing:.03em;color:var(--n10-ink)}
+@media(prefers-reduced-motion:reduce){html[data-nova] #lyricsPanel #lyrics p{transition:none!important}}
 `;
 document.head.append(pauseCss);
 function visibility(){root.classList.toggle('perfHidden',mounted||document.hidden);if(mounted){window.hbSuspendLanguage84?.();window.hbSuspendArt84?.();window.hbSuspendMotion84?.();window.hbSuspendTitles86?.();window.hbSuspendDownloadPaint86?.();for(const a of document.getAnimations())a.cancel();}if(!mounted&&!document.hidden){window.hbResumeLanguage84?.();window.hbResumeTitles86?.();window.hbResumeDownloadPaint86?.();document.dispatchEvent(new Event('perfResume'))}if(document.hidden&&current&&started)saveSession()}
