@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.json.JSONArray
@@ -405,14 +406,14 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @Composable private fun Setting(name:String,detail:String,icon:String="settings",fn:()->Unit){
-        Row(Modifier.fillMaxWidth().clickable(onClick=fn).heightIn(min=56.dp).padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        Row(Modifier.fillMaxWidth().then(if(skin=="flow")Modifier.card(panel,12) else Modifier).clickable(onClick=fn).heightIn(min=56.dp).padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
             Glyph(icon,accent,21)
             Column(Modifier.weight(1f)){Label(name,14);Label(detail,12,dim,2)}
             Label("›",22,dim)
         };HorizontalDivider(color=line)
     }
     @Composable private fun Toggle(name:String,detail:String,checked:Boolean,fn:(Boolean)->Unit){
-        Row(Modifier.fillMaxWidth().heightIn(min=56.dp).padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        Row(Modifier.fillMaxWidth().then(if(skin=="flow")Modifier.card(panel,12) else Modifier).heightIn(min=56.dp).padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
             Glyph("settings",accent,21)
             Column(Modifier.weight(1f)){Label(name,14);Label(detail,12,dim,2)}
             Switch(checked=checked,onCheckedChange=fn,colors=SwitchDefaults.colors(checkedThumbColor=contrast,checkedTrackColor=accent,uncheckedTrackColor=surface2,uncheckedBorderColor=line))
@@ -420,7 +421,14 @@ open class PerfHost: ComponentActivity() {
     }
     @Composable private fun Preferences(){
         LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(5.dp)){
-            item{Title("Ajustes.","Personaliza tu experiencia.")}
+            item{Title("Hola, "+model.optString("name").ifBlank{"oyente"},"Tu música y tus ajustes")}
+            item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                for((name,key) in listOf("Favoritas" to "favorites","Descargas" to "downloads","Historial" to "history")){
+                    Column(Modifier.weight(1f).card(panel,12).clickable{openCollection(key)}.padding(12.dp)){
+                        Label(list(key).size.toString(),24);Label(name,11,dim)
+                    }
+                }
+            }}
             item{Column(Modifier.fillMaxWidth().card(panel,10).padding(18.dp)){
                 Tag("TIEMPO TOTAL DE ESCUCHA");Label(model.optString("listenTotal").ifBlank{"0 min"},38)
                 Label("Hoy · "+model.optString("listenToday")+"     Últimos 7 días · "+model.optString("listenWeek"),12,dim,2)
@@ -460,7 +468,6 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Tamaño de caché",model.optInt("cacheMB",512).toString()+" MB · Calidad de audio"){send("settingsItem","Calidad de audio")}}
             item{Setting("Almacenamiento","Gestionar archivos y espacio libre"){send("settingsItem","Almacenamiento")}}
             item{Heading("Más ajustes")}
-            item{Setting("Gibi Audio","Ecualización y efectos","audio"){auxiliary("Audio")}}
             item{Setting("Temporizador","Programar la pausa","timer"){auxiliary("Temporizador")}}
             item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
             item{Setting("Idioma",languageName(model.optString("language","es"))){auxiliary("Idioma")}}
@@ -845,9 +852,16 @@ open class PerfHost: ComponentActivity() {
     }
     @Composable private fun AudioScreen(){
         AuxHead("Audio Lab","Ecualizador, efectos y transiciones")
+        val labScroll=rememberLazyListState()
+        val uiScope=rememberCoroutineScope()
+        RowBar{
+            for((name,pos) in listOf("Ecualizador" to 4,"Efectos" to 8,"Transición" to 12,"Dinámica" to 0)){
+                Chip(name){uiScope.launch{labScroll.animateScrollToItem(pos)}}
+            }
+        }
         val cfg=model.optJSONObject("audio")?:JSONObject()
         val bands=cfg.optJSONArray("bands")?:JSONArray().put(0).put(0).put(0).put(0).put(0)
-        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        LazyColumn(Modifier.fillMaxSize(),state=labScroll,verticalArrangement=Arrangement.spacedBy(8.dp)){
             item{Heading("Dinámica")}
             item{Toggle("Nivel automático","Se activa en la próxima canción",cfg.optBoolean("normalize")){audioChange("normalize",it)}}
             item{Toggle("Limitador suave","Se activa en la próxima canción",cfg.optBoolean("limiter")){audioChange("limiter",it)}}
@@ -937,18 +951,21 @@ open class PerfHost: ComponentActivity() {
     private var floatOn by mutableStateOf(false)
     private var awaitingOverlay=false
     private var floating:FloatingLyrics?=null
-    private var line6 by mutableStateOf("")
+    var line6 by mutableStateOf("")
+        private set
     private var title6=""
     private var artist6=""
     private var times6=listOf<Pair<Int,String>>()
     private var info6 by mutableStateOf(false)
     private var edit6 by mutableStateOf(false)
     private fun allowed6()=android.provider.Settings.canDrawOverlays(this)
+    fun overlayEnabled6()=floatOn
     fun bubbleActive6()=floatOn&&floating?.dismissed!=true
     fun hide6(){floating?.hide()}
     fun resume6(){
         hide6();floating?.dismissed=false
         floatOn=allowed6()&&(awaitingOverlay||floatingPrefs.getBoolean("enabled",false))
+        if(awaitingOverlay&&floatOn)send("requestLines6")
         awaitingOverlay=false
         floatingPrefs.edit().putBoolean("enabled",floatOn).apply()
     }
@@ -960,7 +977,7 @@ open class PerfHost: ComponentActivity() {
             return
         }
         floatOn=enable;floatingPrefs.edit().putBoolean("enabled",enable).apply()
-        if(!enable)hide6()
+        if(!enable)hide6() else send("requestLines6")
     }
     fun acceptLines6(json:String){
         val data=runCatching{JSONObject(json)}.getOrNull()?:return
@@ -982,7 +999,7 @@ open class PerfHost: ComponentActivity() {
         val n=times6.binarySearchBy(ms){it.first}.let{if(it<0)-it-2 else it}
         val current=times6.getOrNull(n)?.second.orEmpty()
         if(!background){line6=current;return}
-        if(!bubbleActive6()||(!playing&&floating==null))return
+        if(!bubbleActive6()||(!playing&&floating?.visible!=true))return
         val bubble=floating?:FloatingLyrics(this){send("play")}.also{floating=it}
         bubble.show(current.ifEmpty{title6},times6.getOrNull(n+1)?.second?:artist6,playing,art)
     }
@@ -1097,7 +1114,7 @@ open class PerfHost: ComponentActivity() {
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 val art=song
                 if(art!=null)Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){StyledCover(art,Modifier.size(170.dp).clip(RoundedCornerShape(nova.optInt("round6",24).dp)))}
-                RowBar{for(key in listOf("flow","vinyl","pure","sakura","studio","aurora","ahorro",""))Chip(names5[key]?:"Auto",nova.optString("playerSkin")==key){option("playerSkin",key)}}
+                RowBar{for(key in listOf("flow","wheel","vinyl","pure","sakura","studio","aurora","ahorro",""))Chip(names5[key]?:"Auto",nova.optString("playerSkin")==key){option("playerSkin",key)}}
                 AudioSlider("Esquinas de Flow",nova.optInt("round6",24).toFloat(),0f..48f,{it.toInt().toString()+" dp"}){option("round6",it.toInt())}
                 Toggle("Letra en Flow","Línea sincronizada",nova.optBoolean("inline6",true)){option("inline6",it)}
             }
@@ -1128,17 +1145,16 @@ open class PerfHost: ComponentActivity() {
         val count=if(ten)10 else 5
         val values=List(count){data.optInt(it).coerceIn(-10,10)}
         var preview by remember(values){mutableStateOf(values)}
-        val newest by rememberUpdatedState(preview)
         val tint=dim
         Column(Modifier.fillMaxWidth().card(panel,12).padding(14.dp)){
             Label("Arrastra las bandas para ajustar",12,dim)
-            Canvas(Modifier.fillMaxWidth().height(156.dp).padding(9.dp).pointerInput(ten){
+            Canvas(Modifier.fillMaxWidth().height(156.dp).padding(9.dp).pointerInput(ten,values){
                 fun change(point:Offset){
                     val i=(point.x/size.width*(count-1)).roundToInt().coerceIn(0,count-1)
-                    preview=newest.toMutableList().also{it[i]=(10-20*point.y/size.height).roundToInt().coerceIn(-10,10)}
+                    preview=preview.toMutableList().also{it[i]=(10-20*point.y/size.height).roundToInt().coerceIn(-10,10)}
                 }
                 detectDragGestures(onDragStart={change(it)},onDragEnd={
-                    audioChange(if(ten)"ten" else "bands",JSONArray(preview));if(!cfg.optBoolean("enabled"))audioChange("enabled",true)
+                    audioChange(if(ten)"ten" else "bands",JSONArray(preview));
                 },onDragCancel={preview=values}){c,_->c.consume();change(c.position)}
             }){
                 for(i in 0..4)drawLine(tint.copy(.21f),Offset(0f,size.height*i/4),Offset(size.width,size.height*i/4),1.dp.toPx())

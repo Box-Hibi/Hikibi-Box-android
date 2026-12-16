@@ -80,6 +80,7 @@ function groups(){return {results:tracks,history,favorites,queue,upNext:queue.sl
 let flowId='',flowToken=0,flowInfo={};
 function flowTrack(t){
  if(flowId===t.url)return;
+ if((novaPrefs.playerSkin||novaPrefs.skin)!=='flow'&&!N.overlayEnabled6?.()){flowId=null;flowToken++;return}
  flowId=t.url;flowToken++;
  flowInfo={title:t.title,artist:t.artist,offset:window.novaOffset?.()||0};
  N.flowLines?.(JSON.stringify(flowInfo));
@@ -167,6 +168,7 @@ window.hbBack=()=>{
 };
 window.hbOpenUpdates87=()=>{const open=()=>mounted?window.hbp('bell'):$('bell').click();if($('hbIntro'))document.addEventListener('hbIntroDone85',open,{once:true});else open()};
 window.hbp=(cmd,arg='',from=route)=>{
+ if(cmd==='requestLines6'){flowId='';if(current)flowTrack(current);return}
  if(cmd==='export4'){N?.exportPerf(JSON.stringify(novaCopy()));return}
  if(cmd==='import4'){N?.import4();return}
  if(cmd==='nova'){const [key,val]=JSON.parse(arg);if(Object.prototype.hasOwnProperty.call(novaPrefs,key)){novaPrefs[key]=val;put('nova-ui',novaPrefs);applyNova();sync()}return}

@@ -227,6 +227,7 @@ public class MainActivity extends PerfHost {
 
  @JavascriptInterface public String edition(){return perfEdition;}
  @JavascriptInterface public void perfScreen(boolean precise){h.post(()->{if(destroyed)return;preciseUi=precise;sentProgress=0;refreshTick();});}
+  @JavascriptInterface public boolean overlayEnabled6(){return MainActivity.this.overlayEnabled6();}
   @JavascriptInterface public void flowLines(String raw){if(raw!=null&&raw.length()<180000)h.post(()->{if(!destroyed)acceptLines6(raw);});}
  @JavascriptInterface public void perfMeta(String raw){if(raw==null||raw.length()>40960)return;h.post(()->{if(!destroyed&&controls!=null)controls.accept(raw);});}
  @JavascriptInterface public void perfState(String raw,boolean show){if(!"B".equals(perfEdition)||raw==null||raw.length()>6000000)return;h.post(()->{if(!destroyed)statePerf(raw,show);});}

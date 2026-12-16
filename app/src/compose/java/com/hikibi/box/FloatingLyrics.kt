@@ -28,6 +28,7 @@ internal class FloatingLyrics(private val host:Activity, private val toggle:()->
     var dismissed=false
     private var small=false
     private var shown=false
+    val visible get()=shown
     private var lastArt:Bitmap?=null
     private val close=label(19).apply{gravity=Gravity.CENTER;text="×";contentDescription="Cerrar letras";setOnClickListener{dismissed=true;hide()};setOnLongClickListener{prefs.edit().putBoolean("enabled",false).apply();hide();true}}
     init{
