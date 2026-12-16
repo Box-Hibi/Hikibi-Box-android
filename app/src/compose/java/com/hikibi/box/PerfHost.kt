@@ -2,6 +2,8 @@ package com.hikibi.box
 
 import android.webkit.WebView
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -107,7 +109,7 @@ open class PerfHost: ComponentActivity() {
             bitmap?.let{art->
                 // The first frame is opaque. Palette extraction must never delay the image.
                 Image(art.asImageBitmap(),description,mod,contentScale=contentScale)
-                if(large&&nova.optBoolean("dynamic")&&url==song?.optString("image")){
+                if((large||page=="Reproductor")&&nova.optBoolean("dynamic")&&url==song?.optString("image")){
                     LaunchedEffect(art){
                         artTone=withContext(Dispatchers.Default){
                             val mini=Bitmap.createScaledBitmap(art,16,16,true)
@@ -222,7 +224,11 @@ open class PerfHost: ComponentActivity() {
     }
     private fun auxiliary(target:String){if(target=="Audio")lab7="Hibi Audio";go(target)}
     private fun openCollection(kind:String)=go("Coleccion:"+kind)
-    private fun player()=go("Reproductor")
+    private fun player(){
+        val fromMini=page in tabs&&song!=null&&nova.optInt("style12")==7
+        go("Reproductor")
+        if(fromMini)send("fullAction")
+    }
     fun backPerf():Boolean {
         if(!composeShown)return false
         when {
@@ -244,7 +250,7 @@ open class PerfHost: ComponentActivity() {
             showNotice11("Esta canción no está disponible sin conexión");return
         }
         send("select",JSONArray().put(kind).put(t.optString("id")).toString())
-        player()
+        go("Reproductor")
     }
     private fun more(t:JSONObject,kind:String=""){selected=Selection(kind,t)}
 
@@ -619,8 +625,22 @@ open class PerfHost: ComponentActivity() {
                 for(i in 0..39)drawCircle(Color.Black.copy(if(i%6==0).5f else .25f),r*(.98f-i*.014f),style=Stroke(.66.dp.toPx()))
                 drawCircle(tint.copy(.35f),r,style=Stroke(1.dp.toPx()))
             }
+            if(labelSize>.5f&&t!=null){
+                val title=t.optString("title").take(40).uppercase()
+                val artist=t.optString("artist").take(34).uppercase()
+                Box(Modifier.fillMaxSize().drawWithCache{
+                    val ring=android.graphics.Path().apply{addCircle(center.x,center.y,size.minDimension*.321f,android.graphics.Path.Direction.CW)}
+                    val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+                        color=0xBCCBD1DD.toInt();letterSpacing=.19f
+                        textSize=size.minDimension*.021f
+                        typeface=android.graphics.Typeface.create("sans-serif-medium",0)
+                    }
+                    val inscription=(title+"   •   "+artist+"   •   ").repeat(9)
+                    onDrawBehind{drawIntoCanvas{it.nativeCanvas.drawTextOnPath(inscription,ring,0f,0f,paint)}}
+                })
+            }
             Box(Modifier.fillMaxWidth(labelSize).aspectRatio(1f).clip(CircleShape).background(tint),contentAlignment=Alignment.Center){
-                if(t!=null)AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)
+                if(t!=null)AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop,labelSize>.5f)
                 else Glyph("brand",contrast,46)
                 Box(Modifier.size(9.dp).background(Color.Black,CircleShape).border(1.dp,ink.copy(.4f),CircleShape))
             }
@@ -873,7 +893,7 @@ open class PerfHost: ComponentActivity() {
                 }
             }
             if(kind=="upNext")song?.let{t->item{Tag("SONANDO AHORA");Song(t,"queue");Heading("Después")}}
-            if(rows.size>6)item{FilterField(q,"Filtrar canciones",{q=it})}
+            if(rows.size>6||kind.startsWith("radio10:")||kind=="suggested")item{FilterField(q,"Filtrar canciones",{q=it})}
             if(kind=="local")item{Chip("Importar música",true){auxiliary("Importar")}}
             if(jobs.isNotEmpty()){item{Heading("En curso")};items(jobs){DownloadJob(it)};item{Heading("Guardadas")}}
             if(rows.isEmpty()&&jobs.isEmpty())item{
@@ -907,8 +927,8 @@ open class PerfHost: ComponentActivity() {
                 if(showDisc){
                     val spin=remember{Animatable(0f)}
                     val period=spinMillis
-                    LaunchedEffect(running,motion,composeShown,period){
-                        if(running&&motion&&composeShown){
+                    LaunchedEffect(running,motion,composeShown,period,editorOpen){
+                        if((running||editorOpen)&&motion&&composeShown){
                             while(true){
                                 spin.animateTo(360f,tween(((360f-spin.value)*period/360f).toInt().coerceAtLeast(1),easing=LinearEasing))
                                 spin.snapTo(0f)
@@ -1144,7 +1164,7 @@ open class PerfHost: ComponentActivity() {
             Toggle("Espectro","Visualización de frecuencias",nova.optBoolean("bands12")){option("bands12",it)}
             Toggle("Minirreproductor compacto","Reducir su altura",nova.optBoolean("mini12")){option("mini12",it)}
             AudioSlider("Bordes de portada",nova.optInt("corner8",24).toFloat(),0f..60f,{it.toInt().toString()}){option("corner8",it.roundToInt())}
-            AudioSlider("Tamaño del título",nova.optInt("font8",25).toFloat(),17f..32f,{it.toInt().toString()}){option("font8",it.roundToInt())}
+            AudioSlider("Tamaño del título",nova.optInt("font8",25).toFloat(),17f..36f,{it.toInt().toString()}){option("font8",it.roundToInt())}
             Heading("Movimiento y tacto")
             Toggle("Animaciones","Transiciones y rotación del disco",nova.optBoolean("motion12",true)){option("motion12",it)}
             Toggle("Alta frecuencia","Solicitar hasta 120 Hz en pantallas compatibles",nova.optBoolean("hz12",true)){option("hz12",it)}
@@ -1655,7 +1675,7 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @OptIn(ExperimentalMaterial3Api::class)
-    private val styles12=listOf("HiKibi","Tocadiscos","Portada","Órbita","Inmersivo","Reloj","Tiempo")
+    private val styles12=listOf("HiKibi","Tocadiscos","Portada","Órbita","Inmersivo","Reloj","Tiempo","Video")
     private val titleSize get()=nova.optInt("font8",25).coerceIn(17,36)
     private val speed12 get()=nova.optInt("speed12",1).coerceIn(0,2)
     private val spinMillis get()=when(speed12){0->24000;2->6600;else->13000}
@@ -1746,6 +1766,7 @@ open class PerfHost: ComponentActivity() {
                         change12("style12",state.currentPage)
                         send("studio12",nova.toString())
                         closeStudio()
+                        if(state.currentPage==7&&page=="Reproductor"&&song!=null)send("fullAction")
                     },contentAlignment=Alignment.Center){Label("Establecer",15,contrast)}
                 }
             }
@@ -1822,7 +1843,7 @@ open class PerfHost: ComponentActivity() {
                                 Toggle("Vinilo","Disco tras la portada",nova.optBoolean("disc12",true)){change12("disc12",it)}
                                 Range12("Esquinas","corner8",24,0..60)
                             }
-                            if(style!=0)Toggle("Mandos verticales","Controles a la derecha",nova.optBoolean("rail"+style+"x12",style==1||style==3)){change12("rail"+style+"x12",it)}
+                            if(style in 1..4||style==7)Toggle("Mandos verticales","Controles a la derecha",nova.optBoolean("rail"+style+"x12",style==1||style==3)){change12("rail"+style+"x12",it)}
                             Toggle("Línea sincronizada","",nova.optBoolean("inline6",true)){change12("inline6",it)}
                             Toggle("Forma de onda","En la barra de progreso",nova.optBoolean("wave")){change12("wave",it)}
                             Toggle("Espectro","Frecuencias durante la reproducción",nova.optBoolean("bands12")){change12("bands12",it)}
@@ -1847,7 +1868,7 @@ open class PerfHost: ComponentActivity() {
         if((!t.optBoolean("liked")||double)&&motion&&nova.optBoolean("heart12",true))pulse12++
     }
     private fun openVerses(){
-        if(times6.isEmpty())send("lyricsHint") else auxiliary("Versos")
+        if(times6.isEmpty()||model.optBoolean("lyricsAuto"))send("lyricsHint") else auxiliary("Versos")
     }
     private fun Modifier.hold12()=pointerInput(Unit){
         awaitEachGesture{
@@ -1981,13 +2002,13 @@ open class PerfHost: ComponentActivity() {
                 kotlinx.coroutines.delay((60-now.second)*1000L)
             }
         }
-        val pos=if(timer)clock.intValue/1000 else 0
+        val pos=if(timer)clock.intValue.coerceAtLeast(0)/1000 else 0
         val first=if(timer)pos/60 else now.hour
         val second=if(timer)pos%60 else now.minute
         val caption=if(timer)"de "+length.intValue/60000+":"+((length.intValue/1000)%60).toString().padStart(2,'0')
             else now.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM",java.util.Locale.forLanguageTag("es")))
         BoxWithConstraints(mod,contentAlignment=Alignment.Center){
-            val px=(minOf(maxWidth*.46f,maxHeight*.38f).value/LocalDensity.current.fontScale).toInt().coerceIn(24,196)
+            val px=(minOf(maxWidth*.46f,(maxHeight-30.dp)*.397f).value/LocalDensity.current.fontScale).toInt().coerceIn(24,196)
             Column(horizontalAlignment=Alignment.CenterHorizontally){
                 Type12(first.toString().padStart(2,'0'),px)
                 Type12(second.toString().padStart(2,'0'),px,accent)
@@ -1995,14 +2016,13 @@ open class PerfHost: ComponentActivity() {
             }
         }
     }
-    @Composable private fun Transport12(vertical:Boolean=false){
+    @Composable private fun Transport12(){
         val keys:@Composable ()->Unit={
             KeyButton("prev","Anterior",false,48){send("prev")}
-            KeyButton(if(running)"pause" else "play",if(running)"Pausar" else "Reproducir",true,if(vertical)55 else 67){send("play")}
+            KeyButton(if(running)"pause" else "play",if(running)"Pausar" else "Reproducir",true,67){send("play")}
             KeyButton("next","Siguiente",false,48){send("next")}
         }
-        if(vertical)Column(horizontalAlignment=Alignment.CenterHorizontally){keys()}
-        else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
             KeyButton("shuffle","Aleatorio",model.optBoolean("shuffle"),40){send("shuffle")}
             keys()
             KeyButton("repeat","Repetir",model.optInt("repeat")!=0,40){send("repeat")}
@@ -2023,7 +2043,7 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @Composable private fun Immersive12(t:JSONObject,style:Int,active:Boolean){
-        val landscapeRail=nova.optBoolean("rail"+style+"x12",style==1||style==3)
+        val portraitRail=nova.optBoolean("rail"+style+"x12",style==1||style==3)
         var hidden by remember{mutableStateOf(false)}
         val hold=Modifier.pointerInput(t.optString("id")){
             var dx=0f;var dy=0f
@@ -2035,11 +2055,12 @@ open class PerfHost: ComponentActivity() {
         BoxWithConstraints(Modifier.fillMaxSize()){
             val wide=maxWidth>=500.dp&&maxWidth>maxHeight
             val height=maxHeight
-            val rail=landscapeRail&&!wide&&height>=500.dp
+            val dial=style==5||style==6
+            val rail=portraitRail&&!wide&&height>=500.dp&&!dial
             val artHeight=when{
-                wide||hidden||style==4->height
+                wide||hidden||style==4||style==7->height
                 style==1->height*.62f
-                style==3->height*.55f
+                style==3->height*.50f
                 else->height*.68f
             }
             val visual:@Composable (Modifier)->Unit={mod->
@@ -2048,23 +2069,33 @@ open class PerfHost: ComponentActivity() {
                     5,6->Dial12(style==6,mod)
                     else->Box(mod,contentAlignment=Alignment.Center){
                         val round=style==3
-                        Box(if(round)Modifier.fillMaxSize().padding(top=33.dp).aspectRatio(1f,matchHeightConstraintsFirst=true).clip(CircleShape)
+                        Box(if(round)Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(0,0,88,0))
                             else Modifier.fillMaxSize()){
                             Glyph("brand",accent,80)
                             AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop,true)
                         }
+                        if(style==7&&!hidden){
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(.36f)))
+                            Row(Modifier.align(Alignment.TopCenter).padding(top=if(wide)height*.42f else height*.28f).pill(true).clickable{send("fullAction")}.padding(horizontal=18.dp,vertical=12.dp),
+                                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                Glyph("video",contrast,22);Label("Ver video",15,contrast)
+                            }
+                        }
                         if(!round)Box(Modifier.matchParentSize().background(Brush.verticalGradient(
                             0f to Color.Black.copy(.44f),.29f to Color.Transparent,.56f to Color.Transparent,
-                            1f to if(style==4)dark.copy(.82f) else dark)))
+                            1f to if(style==4||style==7)dark.copy(.82f) else dark)))
                     }
                 }
             }
             val controls:@Composable (Modifier)->Unit={mod->
                 Column(mod.verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=8.dp),
                     verticalArrangement=Arrangement.spacedBy(if(wide)3.dp else 9.dp)){
+                    if(style==3&&line6.isNotBlank()&&nova.optBoolean("inline6",true)){
+                        LiveVerse12()
+                    }
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
-                            Type12(t.optString("title"),titleSize,ink,if(wide)1 else 2)
+                            Type12(t.optString("title"),if(style==3)19 else titleSize,ink,if(wide)1 else 2)
                             Box(Modifier.clickable{send("artist")}){Type12(t.optString("artist"),16,ink.copy(.83f),light=true)}
                         }
                         if(!rail)Heart12(t)
@@ -2072,7 +2103,7 @@ open class PerfHost: ComponentActivity() {
                     if(!editorOpen&&nova.optBoolean("bands12"))Bands10()
                     Seek()
                     if(!rail)Transport12()
-                    if(!wide||height>370.dp)Snippet12()
+                    if((!wide||height>370.dp)&&!(style==3&&line6.isNotBlank()&&nova.optBoolean("inline6",true)))Snippet12()
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
                         KeyButton("lyrics","Letras",false,41){openVerses()}
                         KeyButton("video","Video",false,41){send("fullAction")}
@@ -2081,22 +2112,45 @@ open class PerfHost: ComponentActivity() {
                     }
                 }
             }
-            if(wide){
+            if(dial&&!hidden){
+                if(wide){
+                    Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
+                        Box(Modifier.weight(1f).fillMaxHeight()){
+                            AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop,true)
+                            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.46f),dark.copy(.96f)))))
+                            controls(Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max=(height-60.dp).coerceAtLeast(105.dp)))
+                        }
+                        visual(Modifier.weight(1f).height(height).then(hold))
+                    }
+                }else{
+                    Column(Modifier.fillMaxSize().padding(top=60.dp)){
+                        visual(Modifier.fillMaxWidth().weight(1f).then(hold))
+                        controls(Modifier.fillMaxWidth().heightIn(max=height*.56f))
+                    }
+                }
+            }else if(wide){
                 Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
                     visual(Modifier.weight(1f).height(height).then(hold))
                     if(!hidden)controls(Modifier.weight(1f).heightIn(max=height))
                 }
             }else{
-                if(style==2&&!hidden)Box(Modifier.fillMaxSize().background(dark))
+                if(style==2&&!hidden)Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(dark,accent.copy(.17f)))))
                 visual(Modifier.fillMaxWidth().height(artHeight).then(hold))
                 if(!hidden){
-                    if(style==2||style==4)Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    if(style==2||style==4||style==7||style==3)Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0f to Color.Transparent,.40f to Color.Transparent,.72f to dark.copy(.91f),1f to dark)))
                     if(rail){
-                        Column(Modifier.align(Alignment.BottomEnd).padding(end=13.dp,bottom=34.dp)
-                            .clip(CircleShape).background(ink.copy(.14f)).border(1.dp,ink.copy(.18f),CircleShape).padding(5.dp),
-                            horizontalAlignment=Alignment.CenterHorizontally){
-                            Heart12(t);Transport12(true)
+                        Column(Modifier.align(Alignment.BottomEnd).padding(end=14.dp,bottom=height*.107f),
+                            verticalArrangement=Arrangement.spacedBy(7.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                            val liked=t.optBoolean("liked")
+                            listOf(if(liked)"heartFilled" else "heart","prev",if(running)"pause" else "play","next").forEachIndexed{index,icon->
+                                Box(Modifier.size(57.dp,43.dp).clip(CircleShape).background(ink.copy(.135f))
+                                    .border(1.dp,ink.copy(.13f),CircleShape).clickable{
+                                        when(index){0->love12(t);1->send("prev");2->send("play");else->send("next")}
+                                    },contentAlignment=Alignment.Center){
+                                    Glyph(icon,if(index==0&&liked)accent else ink,23,listOf("Favorita","Anterior","Reproducir o pausar","Siguiente")[index])
+                                }
+                            }
                         }
                     }
                     controls(Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max=height*.66f)
@@ -2114,6 +2168,28 @@ open class PerfHost: ComponentActivity() {
         }
     }
 
+    @Composable private fun LiveVerse12(){
+        val lines=times6
+        val current by remember(lines){derivedStateOf{
+            lines.binarySearchBy(clock.intValue){it.first}.let{if(it<0)-it-2 else it}
+        }}
+        val entry=lines.getOrNull(current)?:return
+        val end=lines.getOrNull(current+1)?.first?:entry.first+4000
+        val text=entry.second
+        val words=remember(text){Regex("""\S+""").findAll(text).map{it.range}.toList()}
+        val size=nova.optInt("lyricScale12",28).coerceIn(19,42)
+        val progress=((clock.intValue-entry.first).toFloat()/(end-entry.first).coerceAtLeast(1)).coerceIn(0f,1f)
+        val active=words.getOrNull((progress*words.size).toInt().coerceAtMost(words.lastIndex))
+        val label=androidx.compose.ui.text.buildAnnotatedString{
+            append(text)
+            if(active!=null&&model.optBoolean("lyricsWord",true)&&motion){
+                addStyle(androidx.compose.ui.text.SpanStyle(color=ink),0,active.first)
+                addStyle(androidx.compose.ui.text.SpanStyle(fontWeight=FontWeight.Black,color=accent,fontSize=size.sp),active.first,active.last+1)
+            }else addStyle(androidx.compose.ui.text.SpanStyle(color=ink),0,text.length)
+        }
+        Text(label,Modifier.fillMaxWidth().clickable{openVerses()}.padding(vertical=7.dp),fontFamily=face12,fontWeight=weight12,
+            fontSize=(size*.79f).sp,lineHeight=(size*1.15f).sp,fontStyle=slant12,color=ink.copy(.4f),maxLines=4,overflow=TextOverflow.Ellipsis)
+    }
     @Composable private fun Listening12(verses:Boolean){
         val t=song
         if(t==null){Collection("upNext");return}
@@ -2172,7 +2248,7 @@ open class PerfHost: ComponentActivity() {
             val top=maxHeight*.30f
             LaunchedEffect(current,lyrics){
                 if(current>=0){
-                    if(motion)state.animateScrollToItem(current) else state.scrollToItem(current)
+                    if(motion&&model.optBoolean("lyricsSmooth",true))state.animateScrollToItem(current) else state.scrollToItem(current)
                 }
             }
             LazyColumn(Modifier.fillMaxSize(),state=state,contentPadding=PaddingValues(start=13.dp,end=13.dp,top=top,bottom=maxHeight*.65f)){
@@ -2276,16 +2352,17 @@ open class PerfHost: ComponentActivity() {
     }
 
     @Composable private fun Discovery12(){
-        val track=song?:list("history").firstOrNull()?:list("suggested").firstOrNull()
         val pool=remember(model){
             listOf("history","top","favorites","suggested","downloads","local")
                 .flatMap{kind->list(kind).take(30).map{kind to it}}
                 .distinctBy{it.second.optString("id")}
                 .filter{model.optBoolean("online",true)||it.second.optBoolean("saved")||it.second.optString("id").startsWith("local:")}
         }
-        if(track==null||pool.isEmpty()){EmptySpotlight();return}
+        if(pool.isEmpty()){EmptySpotlight();return}
+        val track=song?:pool.first().second
+        var dial by remember{mutableStateOf(false)}
         val radio=model.keys().asSequence().firstOrNull{it.startsWith("radio10:")&&list(it).isNotEmpty()}
-            ?:if(list("suggested").isNotEmpty())"suggested" else "history"
+            ?:if(list("suggested").isNotEmpty())"suggested" else pool.first().first
         val picks=list(radio)
         val pager=rememberPagerState{4}
         val scope=rememberCoroutineScope()
@@ -2310,8 +2387,28 @@ open class PerfHost: ComponentActivity() {
                 }
             }
         }
-        val large=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
-        val hero=if(large)300.dp else 257.dp
+        val config=androidx.compose.ui.platform.LocalConfiguration.current
+        val large=config.screenWidthDp>=600
+        val hero=if(large)300.dp else if(config.screenHeightDp<700)202.dp else 266.dp
+        if(dial)Sheet({dial=false}){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                Label("Marcador rápido",22)
+                Dice12{dial=false;roll()}
+            }
+            pool.take(9).chunked(3).forEach{batch->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    batch.forEach{(kind,item)->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
+                            .combinedClickable(onClick={dial=false;select(kind,item)},onLongClick={dial=false;more(item,kind)}),
+                            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+                            Cover(item,Modifier.fillMaxWidth(),15.dp)
+                            Label(item.optString("title"),12,ink,1,translate=false)
+                        }
+                    }
+                    repeat(3-batch.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+        }
         Column(horizontalAlignment=Alignment.CenterHorizontally){
             HorizontalPager(state=pager,modifier=Modifier.fillMaxWidth(),pageSpacing=12.dp,
                 verticalAlignment=Alignment.Top,userScrollEnabled=!spinning){i->
@@ -2320,7 +2417,7 @@ open class PerfHost: ComponentActivity() {
                     val progress=abs(pager.currentPage-i+pager.currentPageOffsetFraction).coerceIn(0f,1f)
                     if(motion){scaleY=1f-.07f*progress;alpha=1f-.74f*progress}
                 }
-                Box(offset.fillMaxWidth().height(if(i==3)if(large)475.dp else 432.dp else hero)
+                Box(offset.fillMaxWidth().height(hero)
                     .clip(shape).background(surface2).border(1.dp,ink.copy(.15f),shape)){
                     val source=if(i==1)pick else if(i==2)pool[slot%pool.size].second else track
                     if(i!=3){
@@ -2335,8 +2432,15 @@ open class PerfHost: ComponentActivity() {
                         0->{
                             Column(Modifier.fillMaxSize().clickable{if(song!=null)player() else select(pool.first().first,pool.first().second)}
                                 .padding(19.dp),verticalArrangement=Arrangement.SpaceBetween){
-                                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
-                                    Glyph("audio",accent,19);Tag(if(running)"SONANDO" else "CONTINUAR")
+                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                                    Row(Modifier.background(Color.Black.copy(.56f),CircleShape).padding(horizontal=10.dp,vertical=6.dp),
+                                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                                        Glyph("audio",accent,17);Tag(if(running)"SONANDO" else "CONTINUAR")
+                                    }
+                                    Row(Modifier.clip(CircleShape).background(Color.Black.copy(.52f)).clickable{send("mix8")}
+                                        .padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+                                        Glyph("shuffle",ink,15);Label("Mi mix",12)
+                                    }
                                 }
                                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                                     Column(Modifier.weight(1f)){
@@ -2386,24 +2490,20 @@ open class PerfHost: ComponentActivity() {
                             }
                         }
                         else->{
-                            Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                                    Label("Marcador rápido",19);Dice12(roll)
-                                }
-                                pool.take(9).chunked(3).forEach{batch->
-                                    Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                        batch.forEach{(kind,item)->
-                                            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp))
-                                                .combinedClickable(onClick={select(kind,item)},onLongClick={more(item,kind)}),
-                                                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
-                                                Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center){
-                                                    Cover(item,Modifier.fillMaxHeight(),13.dp)
-                                                }
-                                                Label(item.optString("title"),12,ink,1,translate=false)
-                                            }
+                            Box(Modifier.fillMaxSize().clickable{dial=true}){
+                                Column(Modifier.fillMaxSize().graphicsLayer{scaleX=1.25f;scaleY=1.25f;rotationZ=-13f},
+                                    verticalArrangement=Arrangement.spacedBy(7.dp)){
+                                    repeat(3){r->Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+                                        repeat(3){c->
+                                            val item=pool[(3*r+c)%pool.size].second
+                                            AsyncImage(item.optString("image"),null,Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)),ContentScale.Crop)
                                         }
-                                        repeat(3-batch.size){Spacer(Modifier.weight(1f))}
-                                    }
+                                    }}
+                                }
+                                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.16f),Color.Black.copy(.88f)))))
+                                Column(Modifier.align(Alignment.BottomStart).padding(19.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                                    Label("Marcador rápido",25)
+                                    Chip("Abrir",true){dial=true}
                                 }
                             }
                         }

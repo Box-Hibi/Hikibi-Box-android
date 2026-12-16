@@ -7,7 +7,7 @@ const defaults12={
  amoled:false,dynamic:false,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080,
  motion12:true,hz12:true,accent12:'Menta',glass12:72,compact12:false,disc12:true,bands12:false,mini12:false,
  style12:0,face12:0,weight12:2,italic12:false,transition12:1,speed12:1,back12:0,
- depth12:65,lyricScale12:28,rail1x12:true,rail2x12:false,rail3x12:true,rail4x12:false,rail5x12:false,rail6x12:false,heart12:true,align12:0
+ depth12:65,lyricScale12:28,rail1x12:true,rail2x12:false,rail3x12:true,rail4x12:false,rail5x12:false,rail6x12:false,rail7x12:false,heart12:true,align12:0
 };
 const stored=get('nova-ui',{})||{};
 const novaPrefs={...defaults12};
@@ -19,7 +19,7 @@ function mergePrefs12(prefs){
    if(typeof d==='number' && Number.isFinite(v))novaPrefs[k]=v;
  }
  if(Object.prototype.hasOwnProperty.call(palette12,prefs.accent12))novaPrefs.accent12=prefs.accent12;
- if(['sans-serif','serif','monospace'].includes(prefs.font))novaPrefs.font=prefs.font;
+ if(['sans-serif','serif','monospace','cursive','sans-serif-condensed'].includes(prefs.font))novaPrefs.font=prefs.font;
  if(![360,480,720,1080].includes(novaPrefs.quality))novaPrefs.quality=1080;
  if(Array.isArray(prefs.preset7)&&[5,10].includes(prefs.preset7.length))novaPrefs.preset7=prefs.preset7;
 }
@@ -37,7 +37,7 @@ function applyNova(){
  root.style.setProperty('--n-bg',novaPrefs.amoled?'#000':'#090b10');
  root.style.setProperty('--n-corner',Math.max(8,Math.min(36,novaPrefs.round6))+'px');
  root.classList.toggle('still12',!novaPrefs.motion12);
- const font=['sans-serif','serif','monospace'].includes(novaPrefs.font)?novaPrefs.font:'sans-serif';
+ const font=['sans-serif','serif','monospace','cursive','sans-serif-condensed'].includes(novaPrefs.font)?novaPrefs.font:'sans-serif';
  root.style.setProperty('--nova-face',font);
  root.style.setProperty('--nova-alpha',String(Math.max(.25,Math.min(1,novaPrefs.opacity/100))));
  N?.videoQuality4?.(novaPrefs.quality);N?.waveEnabled41?.(novaPrefs.wave);
@@ -218,9 +218,10 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='import4'){N?.import4();return}
  if(cmd==='studio12'){
    const patch=JSON.parse(arg);
-   const keys=['style12','face12','weight12','italic12','transition12','speed12','back12','depth12','lyricScale12','rail1x12','rail2x12','rail3x12','rail4x12','rail5x12','rail6x12','heart12','align12','font8','corner8','inline6','disc12','wave','motion12','bands12','accent12','dynamic','glass12','haptic','hz12'];
+   const keys=['style12','face12','weight12','italic12','transition12','speed12','back12','depth12','lyricScale12','rail1x12','rail2x12','rail3x12','rail4x12','rail5x12','rail6x12','rail7x12','heart12','align12','font8','corner8','inline6','disc12','wave','motion12','bands12','accent12','dynamic','glass12','haptic','hz12'];
    const wasInline=novaPrefs.inline6;
    mergePrefs12(Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(patch,k)).map(k=>[k,patch[k]])));
+   novaPrefs.font=['sans-serif','serif','monospace','cursive','sans-serif-condensed'][novaPrefs.face12]||'sans-serif';
    if(!wasInline&&novaPrefs.inline6&&current){flowId='';flowTrack(current)}
    put('nova-ui',novaPrefs);applyNova();sync();return
  }
@@ -230,10 +231,11 @@ window.hbp=(cmd,arg='',from=route)=>{
    if(current?.url!==playing||!Number.isInteger(src)||!Number.isInteger(dest)||src<0||dest<0||a===b||
       a>=queue.length||b>=queue.length||queue[a]?.url!==track||queue[b]?.url!==target)return;
    queue.splice(b,0,queue.splice(a,1)[0]);
-   plannedNext=-1;saveSession();sync();return
+   plannedNext=-1;refreshUpcoming(false);saveSession();sync();return
  }
  if(cmd==='nova'){const [key,val]=JSON.parse(arg);if(Object.prototype.hasOwnProperty.call(novaPrefs,key)){mergePrefs12({[key]:val});
    if(key==='accent12')novaPrefs.dynamic=false;
+   if(key==='font')novaPrefs.face12=Math.max(0,['sans-serif','serif','monospace','cursive','sans-serif-condensed'].indexOf(novaPrefs.font));
    if(key==='inline6'&&val&&current){flowId='';flowTrack(current)}
    put('nova-ui',novaPrefs);applyNova();sync()}return}
  if(cmd==='route'){route=arg;if(arg==='Inicio'||arg==='Coleccion:suggested'){openView('home');if(window.hbConnected!==false)recommend()}return}

@@ -90,6 +90,16 @@ public class Flow6Test {
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
     capture(ins,route.replace("Coleccion:downloads","Descargas"));
+    if(route.equals("Inicio")){
+     int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
+     for(String name:new String[]{"Mix","Ruleta","Marcador"}){
+      try(var in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand(
+        "input swipe "+w*4/5+" "+h/3+" "+w/5+" "+h/3+" 370"))){while(in.read()!=-1){}}
+      Thread.sleep(650);capture(ins,name);
+     }
+     tap(ins,w/2,h/3);Thread.sleep(900);capture(ins,"Accesos");
+     ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);Thread.sleep(550);
+    }
     if(route.equals("Iconos")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      for(int x:new int[]{w*3/4,w/4}){
@@ -119,7 +129,7 @@ public class Flow6Test {
      assertTrue(a.getEditorOpen());
      ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
      Thread.sleep(600);
-     if(a.getEditorOpen())
+     assertTrue("Editor returns to gallery",a.getEditorOpen());
      ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
      Thread.sleep(700);
      assertFalse(a.getEditorOpen());
@@ -138,7 +148,7 @@ public class Flow6Test {
      assertTrue(a.getWindow().getDecorView().getWidth()>0);
     });
    }
-   for(int i=1;i<=6;i++){
+   for(int i=1;i<=7;i++){
      cfg.put("style12",i).put("accent12",i==1?"Sakura":"Glaciar").put("face12",i==2?1:0);
      String preview=m.put("route","Reproductor").toString();
      ins.runOnMainSync(()->{a.statePerf(preview,true);a.clockPerf(71000,205000,true);});
@@ -162,6 +172,12 @@ public class Flow6Test {
            Thread.sleep(1500);
            assertFalse(a.isDestroyed());
            capture(ins,route+"-"+size);
+           if(route.equals("Reproductor")){
+             cfg.put("style12",5);
+             String clock=m.toString();
+             ins.runOnMainSync(()->a.statePerf(clock,true));
+             Thread.sleep(850);capture(ins,"Reloj-"+size);cfg.put("style12",0);
+           }
          }
        }
      }finally{windowSize(ins,"reset");}

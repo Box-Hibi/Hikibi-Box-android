@@ -47,4 +47,36 @@ for(const [i,id,close] of [[1,'lyricsPanel','#lyricsClose'],[2,'immersive','#imm
  await click(close)
 }
 console.log("Nova 12 · panel navigation, lyrics and video OK");
+const prefs = await p.evaluate(()=>{
+   const initial=window.m.nova.quality;
+   window.hbp('studio12',JSON.stringify({style12:1,accent12:'Sakura',dynamic:false,face12:2,weight12:3,italic12:true,speed12:2,transition12:3,rail1x12:false,quality:360,depth12:77,inline6:'wrong'}));
+   return {view:window.m.nova,store:JSON.parse(localStorage.getItem('nova-ui')),initial};
+});
+assert.equal(prefs.view.quality,prefs.initial);
+assert.equal(prefs.view.inline6,true);
+assert.equal(prefs.store.face12,2);assert.equal(prefs.store.rail1x12,false);assert.equal(prefs.store.accent12,'Sakura');
+assert.deepEqual(prefs.store,prefs.view);
+await p.reload();await p.waitForFunction(()=>window.m?.nova?.style12===1);
+assert.equal(await p.evaluate(()=>window.m.nova.transition12),3);
+const queued=await p.evaluate(()=>{
+  const make=n=>({url:'local:'+n,title:'Demo '+n,artist:'HiKibi',duration:160});
+  queue=[make(0),make(1),make(2),make(3),make(4)];
+  shuffle=false;current=queue[1];index=1;position=35840;plannedNext=2;
+  const move=(id,src,dest,track,target)=>window.hbp('queueMove12',JSON.stringify([id,src,dest,track,target]));
+  move('local:1',0,2,'local:2','local:4');
+  const session=JSON.parse(localStorage.getItem('hb-session'));
+  const one=window.m.upNext.map(t=>t.id);
+  move('local:0',1,0,'local:4','local:3');
+  move('local:1',0,2,'local:2','local:4');
+  move('local:1',-1,0,'local:1','local:3');
+  move('local:1',1,77,'local:4','local:3');
+  const two=queue.slice(index+1).map(t=>t.url);
+  move('local:1',2,0,'local:2','local:3');
+  return {one,two,three:queue.map(t=>t.url),id:current.url,position,index,plannedNext,session};
+});
+assert.deepEqual(queued.one,['local:3','local:4','local:2']);
+assert.deepEqual(queued.one,queued.two);assert.deepEqual(queued.session.queue.slice(2).map(t=>t.url),queued.one);
+assert.deepEqual(queued.three,['local:0','local:1','local:2','local:3','local:4']);
+assert.equal(queued.index,1);assert.equal(queued.id,'local:1');assert.equal(queued.position,35840);assert.equal(queued.plannedNext,-1);
+console.log('Nova 12.1 · editor persistence and queue guard OK');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
