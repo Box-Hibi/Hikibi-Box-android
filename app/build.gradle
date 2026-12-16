@@ -5,11 +5,12 @@ def nativeUi = true
 if (nativeUi) apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 android {
  buildFeatures { compose = nativeUi }
+ buildTypes { debug { debuggable false } }
  if (!nativeUi) sourceSets.main.java.srcDir('src/standard/java')
  sourceSets.main.res.srcDir("src/perf$edition/res")
  namespace 'com.hikibi.box'; compileSdk 37
  packagingOptions { jniLibs { useLegacyPackaging = true } }
- defaultConfig { applicationId = "com.hikibi.box.nova3"; manifestPlaceholders = [perfName:"HiKibi Nova 3"]; minSdk 26; targetSdk 34; versionCode 89; versionName "3.0-nova.1" }
+ defaultConfig { applicationId = "com.hikibi.box.nova4"; manifestPlaceholders = [perfName:"HiKibi Nova 4"]; minSdk 26; targetSdk 34; versionCode 90; versionName "4.0-nova.1" }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }
@@ -23,6 +24,8 @@ if (nativeUi) {
  }
 }
 dependencies {
+ implementation 'androidx.room:room-runtime:2.7.2'
+ annotationProcessor 'androidx.room:room-compiler:2.7.2'
  if (nativeUi) {
   implementation platform('androidx.compose:compose-bom:2026.02.01')
   implementation 'androidx.activity:activity-compose:1.13.0'

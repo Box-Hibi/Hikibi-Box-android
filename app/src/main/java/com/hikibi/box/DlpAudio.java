@@ -20,7 +20,10 @@ final class DlpAudio {
  YoutubeDLRequest req=new YoutubeDLRequest(link);req.addOption("--no-playlist");req.addOption("--concurrent-fragments","3");req.addOption("--buffer-size","64K");req.addOption("--continue");req.addOption("--part");req.addOption("--socket-timeout","30");req.addOption("--fragment-retries","10");req.addOption("--no-config");req.addOption("-f","bestaudio[ext=m4a]/bestaudio");req.addOption("--max-filesize","150M");req.addOption("--retries","3");req.addOption("-o",new File(dir,"audio.%(ext)s").getAbsolutePath());
  final int[] lastPercent={-1};
  processes.put(key,process);try{if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))return;YoutubeDL.getInstance().execute(req,process,(progress,eta,line)->{int percent=Math.max(0,Math.min(99,progress.intValue()));
- if(percent!=lastPercent[0]){lastPercent[0]=percent;a.downloadProgress(key,percent,100,"running");}if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))YoutubeDL.getInstance().destroyProcessById(process);return kotlin.Unit.INSTANCE;});}catch(Exception ex){if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))return;if(retry&&refreshAfterFailure(a,started)&&!Boolean.TRUE.equals(a.pausedDownloads.get(key))){
+ if(percent!=lastPercent[0]){lastPercent[0]=percent;String detail=((Number)eta).intValue()>0?eta+" s restantes":"";
+ java.util.regex.Matcher speed=java.util.regex.Pattern.compile("([0-9.]+)\\s*([KMG]?i?B/s)").matcher(String.valueOf(line));
+ if(speed.find())detail=speed.group(1)+" "+speed.group(2)+(detail.isEmpty()?"":" · "+detail);
+ a.downloadProgress(key,percent,100,"running",detail);}if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))YoutubeDL.getInstance().destroyProcessById(process);return kotlin.Unit.INSTANCE;});}catch(Exception ex){if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))return;if(retry&&refreshAfterFailure(a,started)&&!Boolean.TRUE.equals(a.pausedDownloads.get(key))){
    processes.remove(key,process);saveAttempt(a,t,dir,key,link,false);return;
  }throw ex;}finally{processes.remove(key,process);}if(Boolean.TRUE.equals(a.pausedDownloads.get(key)))return;
  File[] files=dir.listFiles(f->f.isFile()&&f.getName().matches("audio\\.(m4a|webm|opus|ogg|mp3|aac|wav|flac)"));if(files==null||files.length!=1)throw new IOException("No se obtuvo un archivo de audio completo");

@@ -17,7 +17,8 @@ final class LocalPcmPlayer {
  private volatile float volume=1f;
  private int pendingSeek=-1;
  private Thread worker;
- LocalPcmPlayer(String path,Listener listener){this.path=path;this.listener=listener;}
+ final NovaLevel level;
+ LocalPcmPlayer(String path,NovaLevel level,Listener listener){this.level=level;this.path=path;this.listener=listener;}
  void prepare(){worker=new Thread(this::decode,"HiKibi-local-PCM");worker.start();}
  void start(){synchronized(lock){playing=true;lock.notifyAll();}}
  void pause(){synchronized(lock){playing=false;lock.notifyAll();}}
@@ -42,7 +43,7 @@ final class LocalPcmPlayer {
  MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
  boolean inputEnd=false,outputEnd=false,outputPlaying=false,logged=false;
  int held=-1,rate=0,frameBytes=0;long anchorUs=0,writtenFrames=0,headBase=0,seekUs=0;boolean anchorSet=false;float appliedVolume=-1;
- ByteBuffer pcm=null;
+ boolean pcm16=false;ByteBuffer pcm=null;
  while(!closed){
  int requested; synchronized(lock){requested=pendingSeek;pendingSeek=-1;}
  if(requested>=0){
@@ -74,7 +75,7 @@ final class LocalPcmPlayer {
  if(encoding!=AudioFormat.ENCODING_PCM_16BIT&&encoding!=AudioFormat.ENCODING_PCM_FLOAT)throw new IllegalStateException("Formato PCM no compatible");
  int mask=channelMask(channels),min=AudioTrack.getMinBufferSize(newRate,mask,encoding);if(min<=0)throw new IllegalStateException("Salida de audio no compatible");
  if(out!=null){out.release();}
- rate=newRate;frameBytes=channels*(encoding==AudioFormat.ENCODING_PCM_FLOAT?4:2);
+ pcm16=encoding==AudioFormat.ENCODING_PCM_16BIT;level.format(newRate,channels);rate=newRate;frameBytes=channels*(encoding==AudioFormat.ENCODING_PCM_FLOAT?4:2);
  out=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setChannelMask(mask).setEncoding(encoding).build()).setBufferSizeInBytes(Math.max(min,rate*frameBytes/4)).setTransferMode(AudioTrack.MODE_STREAM).build();
  if(out.getState()!=AudioTrack.STATE_INITIALIZED)throw new IllegalStateException("No se pudo inicializar AudioTrack");
  headBase=Integer.toUnsignedLong(out.getPlaybackHeadPosition());writtenFrames=0;anchorSet=false;outputPlaying=false;appliedVolume=-1;continue;
@@ -89,7 +90,7 @@ final class LocalPcmPlayer {
  if(pts<seekUs){long skipFrames=Math.min(info.size/frameBytes,((seekUs-pts)*rate+999999)/1000000L);data.position(data.position()+(int)(skipFrames*frameBytes));pts+=skipFrames*1000000L/rate;}
  if(!data.hasRemaining()){codec.releaseOutputBuffer(idx,false);continue;}
  if(!anchorSet){anchorUs=Math.max(0,pts);anchorSet=true;}
- held=idx;pcm=data;
+ held=idx;pcm=pcm16?level.localCopy(data):data;
  }
  }catch(InterruptedException e){if(!closed)post(()->listener.error(e));}
  catch(Exception e){if(!closed)post(()->listener.error(e));}
