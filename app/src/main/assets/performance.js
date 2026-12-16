@@ -1,7 +1,12 @@
 (()=>{
 'use strict';
 const variant=N.edition(), native=variant==='B', root=document.documentElement;
-const novaPrefs=Object.assign({intro:true,playerSkin:"",skin:"ahorro",amoled:false,dynamic:true,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080},get('nova-ui',{}));
+const novaPrefs=Object.assign({hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,playerSkin:"",skin:"ahorro",amoled:false,dynamic:true,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080},get('nova-ui',{}));
+if(!novaPrefs.flowSeen){
+ novaPrefs.flowSeen=true;
+ if(get('hb-comic',{}).ahorro){novaPrefs.skin='flow';novaPrefs.playerSkin=''}
+ put('nova-ui',novaPrefs)
+}
 function applyNova(){
  const font=['sans-serif','serif','monospace'].includes(novaPrefs.font)?novaPrefs.font:'sans-serif';
  root.style.setProperty('--nova-face',font);
@@ -72,7 +77,15 @@ function novaDownloads(localRows,index){
  return unique([...saved.map(x=>x.track),...localRows.filter(t=>t.download&&!files.has(t.url))]);
 }
 function groups(){return {results:tracks,history,favorites,queue,upNext:queue.slice(index+1),local,top:ranked(),downloads:novaDownloads(local,savedOffline),suggested:unique(Object.values(rec).filter(r=>r&&Date.now()-r.at<86400000).flatMap(r=>r.tracks||[]))}}
-function publishMeta86(t=current,source=t?offlineSource(t):''){if(!t)return;const meta=JSON.stringify({id:t.url,source,title:String(t.title||'HiKibi').slice(0,500),artist:String(t.artist||'').slice(0,500),image:/^https:\/\//.test(t.image||'')?t.image:'',duration:Number(t.duration)||0});if(meta!==lastMeta){N.perfMeta(meta);lastMeta=meta}}
+let flowId='',flowToken=0,flowInfo={};
+function flowTrack(t){
+ if(flowId===t.url)return;
+ flowId=t.url;flowToken++;
+ flowInfo={title:t.title,artist:t.artist,offset:window.novaOffset?.()||0};
+ N.flowLines?.(JSON.stringify(flowInfo));
+ N.lyrics?.(t.title||'',t.artist||'','flow6-'+flowToken,Math.round(Number(t.duration)||0))
+}
+function publishMeta86(t=current,source=t?offlineSource(t):''){if(!t)return;flowTrack(t);const meta=JSON.stringify({id:t.url,source,title:String(t.title||'HiKibi').slice(0,500),artist:String(t.artist||'').slice(0,500),image:/^https:\/\//.test(t.image||'')?t.image:'',duration:Number(t.duration)||0});if(meta!==lastMeta){N.perfMeta(meta);lastMeta=meta}}
 window.hbPublishMeta86=publishMeta86;
 function sync(force=false){
  clearTimeout(refresh);refresh=0;publishMeta86();
@@ -159,7 +172,7 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='nova'){const [key,val]=JSON.parse(arg);if(Object.prototype.hasOwnProperty.call(novaPrefs,key)){novaPrefs[key]=val;put('nova-ui',novaPrefs);applyNova();sync()}return}
  if(cmd==='route'){route=arg;if(arg==='Inicio'||arg==='Coleccion:suggested'){openView('home');if(window.hbConnected!==false)recommend()}return}
  if(cmd==='returnLegacy'){shared=false;legacy();openView('settings');refreshIntro();return}
- if(cmd==='skin'){const modern=['ahorro','aurora','vinyl','pure','sakura','studio'].includes(arg);
+ if(cmd==='skin'){const modern=['flow','ahorro','aurora','vinyl','pure','sakura','studio'].includes(arg);
  if(!modern&&!['classic','comic','deck'].includes(arg))return;
  shared=false;novaPrefs.skin=arg;put('nova-ui',novaPrefs);applyNova();
  window.selectC2(modern?'ahorro':arg);
@@ -214,6 +227,10 @@ const library84=library;library=function(){if(!mounted)library84()};
 const list84=list;list=function(el,items){if(!mounted||!['results','libraryList','queueTracks','artistTracks','playlistTracks'].includes(el.id))return list84(el,items)};
 const original=start;start=function(t){const r=original(t);publishMeta86();if(mounted)$('now').hidden=true;if(scope?.ready&&scope.detail)finishScope('Reproductor');later();return r};
 const receive=window.receive;window.receive=(ev,data)=>{
+ if(String(ev).startsWith('lyrics:flow6-')){
+   if(ev==='lyrics:flow6-'+flowToken)N.flowLines?.(JSON.stringify({...flowInfo,raw:String(data||'').slice(0,75000)}));
+   return
+ }
  if(ev==='perfBackup'){N?.notice4?.(String(data));return}
  if(ev==='novaImport'){try{novaRestore(data);N?.notice4?.('Favoritos y listas combinados')}catch{N?.notice4?.('No se pudo importar la copia')}return}
  if(ev==='novaQueued'){dlTracks.set(data.url,data);downloadBusy.add(data.url);return}

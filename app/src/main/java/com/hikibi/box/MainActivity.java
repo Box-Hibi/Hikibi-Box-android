@@ -15,7 +15,7 @@ public class MainActivity extends PerfHost {
  private int cadence(){
   if(sleepDeadline>0 && sleepDeadline-SystemClock.elapsedRealtime()<1100)return 120;
   if(crossfadeEnabled && nextReady && ready && wantsPlay)return 150;
-  if(!ready||!wantsPlay)return background74?2500:900;
+  if(background74&&ready&&wantsPlay&&bubbleActive6())return 350; if(!ready||!wantsPlay)return background74?2500:900;
   if(background74)return nextReady&&crossfadeEnabled?700:2000;
   return preciseUi?150:350;
  }
@@ -44,6 +44,7 @@ public class MainActivity extends PerfHost {
  final Runnable fadeRamp=new Runnable(){public void run(){if(destroyed||fadingOut==null||fadeWaiting||player==null)return;try{if(!player.isPlaying()){fadeStart=SystemClock.elapsedRealtime();try{fadingOut.setVolume(1f,1f);player.setVolume(0f,0f);}catch(Exception ignored){}h.postDelayed(this,40);return;}float x=Math.max(0f,Math.min(1f,(SystemClock.elapsedRealtime()-fadeStart)/(float)Math.max(1,fadeLength)));fadingOut.setVolume((float)Math.cos(x*Math.PI/2),(float)Math.cos(x*Math.PI/2));player.setVolume((float)Math.sin(x*Math.PI/2),(float)Math.sin(x*Math.PI/2));if(x>=1f)finishFade();else h.postDelayed(this,40);}catch(Exception e){finishFade();}}};
  void fadeTick(){if(fadingOut!=null||activeTrack!=null&&activeTrack.startsWith("local:"))return;if(!crossfadeEnabled||sleepAtTrackEnd||sleepDeadline>0||fadeRequested||!ready||!wantsPlay||player==null||!nextReady||nextPlayer==null||nextUrl==null||nextUrl.equals(activeTrack))return;try{int d=player.getDuration(),p=player.getCurrentPosition(),n=nextPlayer.getDuration();if(player.isPlaying()&&d>0&&n>0&&d-p>350&&d-p<=Math.min(crossfadeMs,Math.min(d/5,n/5))){fadeRequested=true;emit("crossfadeReady",nextUrl);}}catch(Exception ignored){}}
  long sleepDeadline=0; boolean sleepAtTrackEnd=false; final Runnable tick=new Runnable(){public void run(){if(destroyed)return;fadeTick();if(sleepDeadline>0&&SystemClock.elapsedRealtime()>=sleepDeadline){sleepDeadline=0;finishFade();wantsPlay=false;resumeFocus=false;if(player!=null&&ready)try{player.pause();}catch(Exception ignored){}emit("playing",false);emit("sleepEnded",true);fail("En pausa");}if(ready&&player!=null)try{if(getIntent().getBooleanExtra("smoke",false)&&!smokeLogged&&player.isPlaying()&&player.getCurrentPosition()>1500){smokeLogged=true;android.util.Log.i("HiKibiAudio","playback advanced");}JSONObject j=new JSONObject();j.put("position",player.getCurrentPosition());j.put("duration",player.getDuration());j.put("playing",player.isPlaying());long stamp=SystemClock.elapsedRealtime();
+   tick6(background74,j.optInt("position"),j.optBoolean("playing"),controls==null?null:controls.cover);
  if(!background74 || stamp-sentProgress>= (hybrid?5000:1800)){
    if(!background74)clockPerf(j.optInt("position"),j.optInt("duration"),j.optBoolean("playing"));
    emit("progress",j);sentProgress=stamp;
@@ -129,7 +130,22 @@ public class MainActivity extends PerfHost {
  if(m.nativeRetry){stopRuntime41(m.failureDetail+" · Android "+w+"/"+x);return true;}
  if(w==1004){h.post(()->{if(!destroyed&&seq==generation&&m==player)retryNative41(m);});return true;}
  warmCache.clear();warmTimes.clear();fallbackPlayback(seq,m.getCurrentPosition(),m.localError!=null?"Audio local: "+m.localError:"Error de audio "+w+" / "+x);}return true;});}
-  final Bridge novaBridge=new Bridge();
+  @Override public String stream6(){
+  try{
+   if(player==null)return "Sin reproducción";
+   if(player.pcm!=null)return "Audio local · PCM";
+   if(player.disk!=null)return "Audio local · Android";
+   if(player.exo==null)return "Sin formato disponible";
+   androidx.media3.common.Format f=player.exo.getAudioFormat();
+   if(f==null)return "Esperando el formato del audio";
+   String info=f.sampleMimeType==null?"Audio":f.sampleMimeType.replace("audio/","").toUpperCase(Locale.ROOT);
+   if(f.sampleRate>0)info+=" · "+(f.sampleRate/1000.0)+" kHz";
+   if(f.averageBitrate>0)info+=" · "+(f.averageBitrate/1000)+" kbps";
+   if(f.channelCount>0)info+=" · "+f.channelCount+" canales";
+   return info;
+  }catch(Exception ignored){return "Formato no disponible";}
+ }
+ final Bridge novaBridge=new Bridge();
  String gapNext,gapAck;
  volatile int videoCeiling=1080;
  void clearGap(){
@@ -211,6 +227,7 @@ public class MainActivity extends PerfHost {
 
  @JavascriptInterface public String edition(){return perfEdition;}
  @JavascriptInterface public void perfScreen(boolean precise){h.post(()->{if(destroyed)return;preciseUi=precise;sentProgress=0;refreshTick();});}
+  @JavascriptInterface public void flowLines(String raw){if(raw!=null&&raw.length()<180000)h.post(()->{if(!destroyed)acceptLines6(raw);});}
  @JavascriptInterface public void perfMeta(String raw){if(raw==null||raw.length()>40960)return;h.post(()->{if(!destroyed&&controls!=null)controls.accept(raw);});}
  @JavascriptInterface public void perfState(String raw,boolean show){if(!"B".equals(perfEdition)||raw==null||raw.length()>6000000)return;h.post(()->{if(!destroyed)statePerf(raw,show);});}
  @JavascriptInterface public void exportPerf(String raw){if(raw==null||raw.length()>4000000){toastNova("Copia demasiado grande");return;}h.post(()->{if(destroyed)return;exportData=raw;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(android.content.Intent.CATEGORY_OPENABLE).putExtra(android.content.Intent.EXTRA_TITLE,"HiKibi-Nova-4.json"),831);}catch(Exception ex){exportData=null;fail("No se pudo abrir el selector");}});}
@@ -397,6 +414,6 @@ public class MainActivity extends PerfHost {
  @Override protected void onPause(){background74=true;
  if(web!=null&&uiReady)web.evaluateJavascript("window.novaBackground?.(true)",null);
  checkpointAt=0;checkpoint74();android.util.Log.i("HiKibiAudio","UI background; playback requested="+wantsPlay);super.onPause();}
- @Override protected void onResume(){super.onResume();background74=false;if(web!=null&&uiReady)web.evaluateJavascript("window.novaBackground?.(false)",null);android.util.Log.i("HiKibiAudio","UI resumed; playback requested="+wantsPlay);sentProgress=0;refreshTick();}
- @Override protected void onDestroy(){for(String id:new ArrayList<>(novaBridge.runningAudio))DlpAudio.cancel(id);checkpointAt=0;checkpoint74();android.util.Log.w("HiKibiAudio","Activity destroyed; playback requested="+wantsPlay);boolean transfer=PlaybackService.active!=null&&ready&&player!=null&&wantsPlay&&!isChangingConfigurations();if(transfer){clearGap();if(player.exo!=null&&player.gapListener!=null){player.exo.removeListener(player.gapListener);player.gapListener=null;}finishFade();PlaybackService.active.adopt(player,activeTrack,true);player=null;}if(controls!=null)controls.close(!transfer);try{am.abandonAudioFocus(focusListener);}catch(Exception ignored){}destroyed=true;try{if(connectivity!=null&&netCallback!=null)connectivity.unregisterNetworkCallback(netCallback);}catch(Exception ignored){}offlineIo.shutdownNow();generation++;clearNext();release();h.removeCallbacksAndMessages(null);searchIo.shutdownNow();io.shutdownNow();audioIo.shutdownNow();warmIo.shutdownNow();lyricIo.shutdownNow();fileIo.shutdownNow();artist66Io.shutdownNow();artwork56Io.shutdownNow();web.destroy();super.onDestroy();}
+ @Override protected void onResume(){super.onResume();background74=false;resume6();if(web!=null&&uiReady)web.evaluateJavascript("window.novaBackground?.(false)",null);android.util.Log.i("HiKibiAudio","UI resumed; playback requested="+wantsPlay);sentProgress=0;refreshTick();}
+ @Override protected void onDestroy(){hide6();for(String id:new ArrayList<>(novaBridge.runningAudio))DlpAudio.cancel(id);checkpointAt=0;checkpoint74();android.util.Log.w("HiKibiAudio","Activity destroyed; playback requested="+wantsPlay);boolean transfer=PlaybackService.active!=null&&ready&&player!=null&&wantsPlay&&!isChangingConfigurations();if(transfer){clearGap();if(player.exo!=null&&player.gapListener!=null){player.exo.removeListener(player.gapListener);player.gapListener=null;}finishFade();PlaybackService.active.adopt(player,activeTrack,true);player=null;}if(controls!=null)controls.close(!transfer);try{am.abandonAudioFocus(focusListener);}catch(Exception ignored){}destroyed=true;try{if(connectivity!=null&&netCallback!=null)connectivity.unregisterNetworkCallback(netCallback);}catch(Exception ignored){}offlineIo.shutdownNow();generation++;clearNext();release();h.removeCallbacksAndMessages(null);searchIo.shutdownNow();io.shutdownNow();audioIo.shutdownNow();warmIo.shutdownNow();lyricIo.shutdownNow();fileIo.shutdownNow();artist66Io.shutdownNow();artwork56Io.shutdownNow();web.destroy();super.onDestroy();}
 }
