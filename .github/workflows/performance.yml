@@ -87,7 +87,15 @@ jobs:
         run: |
           set -eu
           sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n nova -k 'system-images;android-34;default;x86_64'
+          if [ ! -f "$ANDROID_AVD_HOME/nova.ini" ]; then
+            AVD="$(find "$HOME" -name nova.ini -print -quit)"
+            test -n "$AVD"
+            export ANDROID_AVD_HOME="$(dirname "$AVD")"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd nova -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-audio -no-metrics > /tmp/nova-emu.log 2>&1 &
           timeout 200 adb wait-for-device || { tail -40 /tmp/nova-emu.log; exit 1; }
           for t in {1..120}; do
