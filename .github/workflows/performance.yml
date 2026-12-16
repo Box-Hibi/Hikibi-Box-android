@@ -29,6 +29,9 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/nova" --ignore-scripts playwright@1.56.1
           NODE_PATH="$RUNNER_TEMP/nova/node_modules" node tests/nova.cjs
+          NODE_PATH="$RUNNER_TEMP/nova/node_modules" node tests/nova4.cjs
+          javac -d "$RUNNER_TEMP" app/src/main/java/com/hikibi/box/NovaLevel.java tests/NovaLevelTest.java
+          java -cp "$RUNNER_TEMP" com.hikibi.box.NovaLevelTest
       - name: Validate and assemble
         run: |
           set -eu

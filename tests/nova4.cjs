@@ -1,0 +1,31 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome'});
+ try{
+ const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://**',r=>r.abort());
+ await page.addInitScript(()=>{
+  localStorage.setItem('hb-profile',JSON.stringify('Nova'));
+  window.Native=new Proxy({edition:()=>'B',initialNetwork:()=>true,readLocalState:()=>'{}',initialOffline:()=>'[]',perfState:s=>{if(s)window.model4=JSON.parse(s)},exportPerf:s=>window.backup=JSON.parse(s),notice4:s=>window.message=s},{get:(o,k)=>o[k]||(()=>undefined)});
+ });
+ await page.goto(pathToFileURL(path.resolve('app/src/main/assets/index.html')).href);
+ await page.waitForTimeout(800);
+ assert.deepEqual(errors,[]);
+ const result=await page.evaluate(()=>{
+  hbp('nova',JSON.stringify(['amoled',true]));
+  hbp('audioChange',JSON.stringify(['gapless',true]));
+  const cfg=JSON.parse(localStorage.getItem('hb-eq'));
+  const song={url:'https://youtu.be/12345678901',title:'Prueba',artist:'Nova'};
+  const b={nova:4,playlists:[{name:'Mix',tracks:[song]}],favorites:[song]};
+  receive('novaImport',b);receive('novaImport',b);hbp('export4');
+  hbp('lyricsChange',JSON.stringify(['adjustment',350]));
+  return {cfg,copy:window.backup,notice:window.message};
+ });
+ assert.equal(result.cfg.gapless,true);assert.equal(result.cfg.crossfadeEnabled,false);
+ assert.equal(result.copy.favorites.length,1);assert.equal(result.copy.playlists.length,1);
+ assert.equal(result.copy.playlists[0].tracks.length,1);assert.equal(result.copy.prefs.amoled,true);
+ assert.deepEqual(errors,[]);
+ console.log('Nova 4 full WebView shell, audio options and backup merge OK');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

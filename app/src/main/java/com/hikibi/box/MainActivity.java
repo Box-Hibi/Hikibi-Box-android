@@ -1,6 +1,7 @@
 package com.hikibi.box;
 import android.app.Activity;import android.os.*;import android.media.*;import android.webkit.*;import android.net.Uri;import org.json.*;import java.util.*;import java.util.concurrent.*;import java.io.*;import okhttp3.*;import org.schabi.newpipe.extractor.*;import org.schabi.newpipe.extractor.downloader.Downloader;import org.schabi.newpipe.extractor.stream.*;import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 public class MainActivity extends PerfHost {
+ @Override public float[] wave4(){return player==null?new float[0]:player.level.wave();}
  boolean hybrid,preciseUi;
  long sentProgress;
  String perfEdition;
@@ -14,7 +15,7 @@ public class MainActivity extends PerfHost {
   return preciseUi?150:350;
  }
  @Override public void onTrimMemory(int level){
-  super.onTrimMemory(level);if(level>=20){warmCache.clear();warmTimes.clear();lyrics58Cache.clear();engine.clear();}
+  super.onTrimMemory(level);if(level>=20){warmCache.clear();warmTimes.clear();if(!lyricIo.isShutdown())lyricIo.execute(()->novaBridge.lyrics58Cache.clear());engine.clear();}
   if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && web!=null && !destroyed){
    web.evaluateJavascript("window.perfTrim?.()",null);
   }
@@ -318,5 +319,5 @@ public class MainActivity extends PerfHost {
  final Runnable foregroundUpdate=new Runnable(){public void run(){if(destroyed)return;UpdateCheck.checkNow(MainActivity.this);h.postDelayed(this,60000);}};
  @Override protected void onPause(){h.removeCallbacks(foregroundUpdate);background74=true;checkpointAt=0;checkpoint74();android.util.Log.i("HiKibiAudio","UI background; playback requested="+wantsPlay);super.onPause();}
  @Override protected void onResume(){super.onResume();background74=false;android.util.Log.i("HiKibiAudio","UI resumed; playback requested="+wantsPlay);sentProgress=0;refreshTick();h.removeCallbacks(foregroundUpdate);if(updatePermissionPending&&getPackageManager().canRequestPackageInstalls()){updatePermissionPending=false;startInAppUpdate();}}
- @Override protected void onDestroy(){checkpointAt=0;checkpoint74();android.util.Log.w("HiKibiAudio","Activity destroyed; playback requested="+wantsPlay);boolean transfer=PlaybackService.active!=null&&ready&&player!=null&&wantsPlay&&!isChangingConfigurations();if(transfer){finishFade();PlaybackService.active.adopt(player,activeTrack,true);player=null;}if(controls!=null)controls.close(!transfer);try{am.abandonAudioFocus(focusListener);}catch(Exception ignored){}destroyed=true;try{if(connectivity!=null&&netCallback!=null)connectivity.unregisterNetworkCallback(netCallback);}catch(Exception ignored){}offlineIo.shutdownNow();generation++;clearNext();release();h.removeCallbacksAndMessages(null);searchIo.shutdownNow();io.shutdownNow();audioIo.shutdownNow();warmIo.shutdownNow();lyricIo.shutdownNow();fileIo.shutdownNow();artist66Io.shutdownNow();artwork56Io.shutdownNow();web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){checkpointAt=0;checkpoint74();android.util.Log.w("HiKibiAudio","Activity destroyed; playback requested="+wantsPlay);boolean transfer=PlaybackService.active!=null&&ready&&player!=null&&wantsPlay&&!isChangingConfigurations();if(transfer){clearGap();finishFade();PlaybackService.active.adopt(player,activeTrack,true);player=null;}if(controls!=null)controls.close(!transfer);try{am.abandonAudioFocus(focusListener);}catch(Exception ignored){}destroyed=true;try{if(connectivity!=null&&netCallback!=null)connectivity.unregisterNetworkCallback(netCallback);}catch(Exception ignored){}offlineIo.shutdownNow();generation++;clearNext();release();h.removeCallbacksAndMessages(null);searchIo.shutdownNow();io.shutdownNow();audioIo.shutdownNow();warmIo.shutdownNow();lyricIo.shutdownNow();fileIo.shutdownNow();artist66Io.shutdownNow();artwork56Io.shutdownNow();web.destroy();super.onDestroy();}
 }
