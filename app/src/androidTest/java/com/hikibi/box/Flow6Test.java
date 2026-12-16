@@ -28,10 +28,10 @@ public class Flow6Test {
  }
  static void verifyAudio(Instrumentation ins,MainActivity a,boolean local)throws Exception{
    String id=local?"local:nova9.wav":"https://www.youtube.com/watch?v=ABCDEFGHIJK";
-   byte[] bytes=Playback41Test.signal();
+   byte[] bytes=Playback41Test.signal(12);
    if(local){try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(a.musicDir(),"nova9.wav"))){out.write(bytes);}}
    else{a.warmCache.put(id,"data:audio/wav;base64,"+android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP));a.warmTimes.put(id,System.currentTimeMillis());}
-   String track=new JSONObject().put("title","Prueba de señal").put("artist","HiKibi").put("url",id).put("duration",2).toString();
+   String track=new JSONObject().put("title","Prueba de señal").put("artist","HiKibi").put("url",id).put("duration",12).toString();
    String script="window.receive('network',true);"+(local?"local=["+track+"];":"tracks=["+track+"];")+"window.hbp('select',JSON.stringify(['"+(local?"local":"results")+"','"+id+"']))";
    assertEquals("\"ok\"",js(ins,a,script));
    java.util.concurrent.atomic.AtomicInteger pos=new java.util.concurrent.atomic.AtomicInteger();
@@ -39,10 +39,20 @@ public class Flow6Test {
      Thread.sleep(100);
      ins.runOnMainSync(()->{if(id.equals(a.activeTrack)&&a.ready&&a.player!=null&&a.player.isPlaying())pos.set(a.player.getCurrentPosition());});
    }
-   assertTrue("No audio "+id+" native="+a.activeTrack+" state="+js(ins,a,"return [current?.url,document.getElementById('status').textContent]"),pos.get()>=450);
-   assertEquals("\"ok\"",js(ins,a,"window.hbp('play')"));
+   if(pos.get()<450)fail("No audio "+id+" native="+a.activeTrack+" state="+js(ins,a,"return [current?.url,document.getElementById('status').textContent]"));
+   assertEquals("\"ok\"",js(ins,a,"window.hbp('play','pause')"));
    Thread.sleep(180);
-   ins.runOnMainSync(()->assertFalse(a.wantsPlay));
+   ins.runOnMainSync(()->{assertFalse("Pedido de pausa",a.wantsPlay);assertFalse(a.player.isPlaying());});
+   assertEquals("\"ok\"",js(ins,a,"window.hbp('play','resume')"));
+   int paused=pos.get();
+   java.util.concurrent.atomic.AtomicBoolean resumed=new java.util.concurrent.atomic.AtomicBoolean();
+   for(int k=0;k<30&&!resumed.get();k++){
+    Thread.sleep(100);
+    ins.runOnMainSync(()->{if(a.player!=null&&a.player.isPlaying()&&a.player.getCurrentPosition()>paused+120)resumed.set(true);});
+   }
+   assertTrue("Resume "+id,resumed.get());
+   assertEquals("\"ok\"",js(ins,a,"window.hbp('play','pause')"));
+
  }
  @Test public void nativeScreensAndLyrics() throws Exception {
   Instrumentation ins=InstrumentationRegistry.getInstrumentation();
@@ -62,7 +72,7 @@ public class Flow6Test {
    String lyrics=new JSONObject().put("title","Cielo").put("raw","[00:01.00]Primera\n[00:04.00]Segunda").toString();
    ins.runOnMainSync(()->{a.acceptLines6(lyrics);a.tick6(false,1500,true,null);});
    assertEquals("Primera",a.getLine6());
-   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Ajustes","Audio","Ecualizador","Efectos de audio","Transición","Reproductor","wheel","vinyl"}){
+   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","Reproductor","wheel","vinyl"}){
     boolean style=route.equals("wheel")||route.equals("vinyl");
     cfg.put("playerSkin",style?route:"classic");
     boolean lab=route.equals("Ecualizador")||route.equals("Efectos de audio")||route.equals("Transición");
@@ -70,7 +80,7 @@ public class Flow6Test {
     String json=m.put("route",lab?"Audio":style?"Reproductor":route).toString();
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
-    if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes"))capture(ins,route);
+    if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes")||route.equals("Iconos"))capture(ins,route);
     if(route.equals("Reproductor")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input swipe "+w/2+" "+h/3+" "+w/2+" "+h/3+" 880")){
@@ -84,7 +94,11 @@ public class Flow6Test {
      }
      Thread.sleep(1100);
      capture(ins,"Vinilo");
-     ins.runOnMainSync(a::backPerf);
+     try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+w/2+" "+h/2)){
+       new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
+     }
+     Thread.sleep(600);
+     assertEquals("\"flow\"",js(ins,a,"return JSON.parse(localStorage.getItem('nova-ui')).playerSkin"));
      Thread.sleep(350);
      assertFalse(a.getGallery8());
     }

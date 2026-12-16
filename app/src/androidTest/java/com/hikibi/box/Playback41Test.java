@@ -11,8 +11,9 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class Playback41Test {
- static byte[] signal(){
-  int hz=16000,n=hz*2;
+ static byte[] signal(){return signal(2);}
+ static byte[] signal(int seconds){
+  int hz=16000,n=hz*seconds;
   ByteBuffer b=ByteBuffer.allocate(44+n*2).order(ByteOrder.LITTLE_ENDIAN);
   b.put("RIFF".getBytes()).putInt(36+2*n).put("WAVEfmt ".getBytes()).putInt(16)
    .putShort((short)1).putShort((short)1).putInt(hz).putInt(2*hz).putShort((short)2)

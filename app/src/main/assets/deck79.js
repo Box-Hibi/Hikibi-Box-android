@@ -53,8 +53,8 @@ $('nextPreview').before(actions);
 // Only the three direct controls remain below transport in every style.
 $('downloadAction').hidden=true;$('fullAction').hidden=true;
 if(audio){
- const b=document.createElement('button');b.id='hbAudioMenu83';b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+paths('Equalizer')+'</svg><span>Gibi Audio</span>';
- b.onclick=()=>{$('playerMenu').hidden=true;audio.click()};
+ const b=document.createElement('button');b.id='hbAudioMenu83';b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+paths('Equalizer')+'</svg><span>Hibi Audio</span>';
+ b.onclick=()=>{$('playerMenu').hidden=true;window.hbp('audio9')};
  $('sleepAction').after(b);
 }
 // Single menu entry at top right: move existing button without changing handlers.

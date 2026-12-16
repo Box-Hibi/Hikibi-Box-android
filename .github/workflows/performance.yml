@@ -38,7 +38,7 @@ jobs:
           for script in app/src/main/assets/*.js; do node --check "$script"; done
           gradle :app:assembleDebug -Pedition=B --stacktrace
           mkdir dist
-          APK=dist/HiKibi-Nova-8.apk
+          APK=dist/HiKibi-Nova-9.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/adaptive.txt"
@@ -53,7 +53,7 @@ jobs:
           HIBI_KEY_PASSWORD: ${{ secrets.HIBI_KEY_PASSWORD }}
         run: |
           set -eu
-          APK=dist/HiKibi-Nova-8.apk
+          APK=dist/HiKibi-Nova-9.apk
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           test -n "$KEYSTORE"
           umask 077
@@ -65,7 +65,7 @@ jobs:
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HiKibi-Nova-8
+          name: HiKibi-Nova-9
           path: dist/*
   playback:
     if: github.ref == 'refs/heads/nova-lab'
