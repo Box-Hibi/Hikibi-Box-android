@@ -10,6 +10,7 @@ public class NovaLevelTest {
  }
  public static void main(String[] args){
  NovaLevel l=new NovaLevel();
+ ByteBuffer empty=ByteBuffer.allocateDirect(0);l.process(empty,empty);l.limit=true;l.process(empty,empty);l.limit=false;
  if(amplitude(l,22001)!=22001)throw new AssertionError("bypass");
  l.limit=true;if(amplitude(l,32767)>=32000)throw new AssertionError("peak");
  l.normalize=true;for(int i=0;i<60;i++)amplitude(l,20000);

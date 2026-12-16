@@ -20,10 +20,10 @@ public class Playback41Test {
   for(int i=0;i<n;i++)b.putShort((short)(8000*Math.sin(2*Math.PI*440*i/hz)));
   return b.array();
  }
- void check(boolean effects,boolean platform)throws Exception{
+ void check(boolean effects,boolean platform,boolean wave)throws Exception{
   Instrumentation ins=InstrumentationRegistry.getInstrumentation();
   Context c=ins.getTargetContext();
-  c.getSharedPreferences("audio",0).edit().clear().putString("effects",effects?"{\"normalize\":true,\"limiter\":true}":"{}").commit();
+  c.getSharedPreferences("audio",0).edit().clear().putBoolean("wave4",wave).putString("effects",effects?"{\"normalize\":true,\"limiter\":true}":"{}").commit();
   File file=new File(c.getCacheDir(),"nova-test.wav");
   try(FileOutputStream out=new FileOutputStream(file)){out.write(signal());}
   String src="data:audio/wav;base64,"+Base64.encodeToString(signal(),Base64.NO_WRAP);
@@ -48,7 +48,8 @@ public class Playback41Test {
    assertEquals("No completion",0L,done.getCount());
   }finally{ins.runOnMainSync(()->{if(live.get()!=null)live.get().release();});file.delete();}
  }
- @Test public void standardOutput()throws Exception{check(false,false);}
- @Test public void pcmEffects()throws Exception{check(true,false);}
- @Test public void androidFallback()throws Exception{check(false,true);}
+ @Test public void standardOutput()throws Exception{check(false,false,false);}
+ @Test public void waveformWithoutEffects()throws Exception{check(false,false,true);}
+ @Test public void pcmEffects()throws Exception{check(true,false,false);}
+ @Test public void androidFallback()throws Exception{check(false,true,false);}
 }

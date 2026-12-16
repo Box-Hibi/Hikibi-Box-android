@@ -17,6 +17,7 @@ final class NovaLevel {
   local.clear();process(data,local);local.flip();return local;
  }
  void process(ByteBuffer src,ByteBuffer dst){
+  if(!src.hasRemaining())return;
   if(!normalize&&!limit){src.order(ByteOrder.nativeOrder());int peak=0;for(int i=src.position();i+1<src.limit();i+=64)peak=Math.max(peak,Math.abs((int)src.getShort(i)));peaks[cursor]=peak/32768f;cursor=(cursor+1)%52;dst.put(src);return;}
   src.order(ByteOrder.nativeOrder());dst.order(ByteOrder.nativeOrder());
   int start=src.position(),n=src.remaining()/2;

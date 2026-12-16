@@ -11,6 +11,8 @@ import java.nio.ByteBuffer;
   level.format(f.sampleRate,f.channelCount);return f;
  }
  @Override public void queueInput(ByteBuffer input){
+  // Media3 drains the pipeline with a shared empty buffer. Never copy it onto itself.
+  if(!input.hasRemaining())return;
   ByteBuffer output=replaceOutputBuffer(input.remaining());level.process(input,output);output.flip();
  }
 }
