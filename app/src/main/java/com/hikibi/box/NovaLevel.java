@@ -4,6 +4,29 @@ import java.nio.ByteOrder;
 
 // Shared PCM16 path. Track gain follows loud passages slowly, with faster attack.
 final class NovaLevel {
+ private final float[] bands10=new float[16];
+ volatile boolean spectrumOn; private long next10;
+ float[] spectrum(){synchronized(bands10){return bands10.clone();}}
+ void analyze(ByteBuffer input){
+  long now=System.nanoTime();
+  if(now<next10||channels<1||rate<1)return;
+  int n=Math.min(1024,input.remaining()/(2*channels));
+  if(n<128)return;
+  next10=now+48000000L;
+  input.order(ByteOrder.nativeOrder());
+  synchronized(bands10){
+   for(int i=0;i<16;i++){
+    double f=80*Math.pow(Math.min(12000,rate*.45)/80,i/15.0);
+    double c=2*Math.cos(2*Math.PI*f/rate),a=0,b=0;
+    for(int k=0;k<n;k++){
+     double t=input.getShort(input.position()+k*channels*2)/32768.0+c*a-b;
+     b=a;a=t;
+    }
+    double power=Math.max(0,a*a+b*b-c*a*b);
+    bands10[i]=Math.max(bands10[i]*.7f,(float)Math.min(1,Math.log1p(90*Math.sqrt(power)/n)/3));
+   }
+  }
+ }
  volatile boolean normalize,limit;
  private final float[] peaks=new float[52];private volatile int cursor;
  float[] wave(){float[] out=new float[52];int start=cursor;for(int i=0;i<52;i++)out[i]=peaks[(start+i)%52];return out;}
@@ -18,12 +41,14 @@ final class NovaLevel {
  private ByteBuffer local;
  void format(int hz,int count){rate=hz;channels=count;gain=1f;echo=null;cursor7=0;lowL=lowR=0;}
  ByteBuffer localCopy(ByteBuffer data){
+  if(spectrumOn)analyze(data);
   if(!normalize&&!limit&&!studio()){data.order(ByteOrder.nativeOrder());int peak=0;for(int i=data.position();i+1<data.limit();i+=64)peak=Math.max(peak,Math.abs((int)data.getShort(i)));peaks[cursor]=peak/32768f;cursor=(cursor+1)%52;return data;}
   if(local==null||local.capacity()<data.remaining())local=ByteBuffer.allocateDirect(data.remaining()).order(ByteOrder.nativeOrder());
   local.clear();process(data,local);local.flip();return local;
  }
  void process(ByteBuffer src,ByteBuffer dst){
   if(!src.hasRemaining())return;
+  if(spectrumOn)analyze(src);
   if(!normalize&&!limit&&!studio()){src.order(ByteOrder.nativeOrder());int peak=0;for(int i=src.position();i+1<src.limit();i+=64)peak=Math.max(peak,Math.abs((int)src.getShort(i)));peaks[cursor]=peak/32768f;cursor=(cursor+1)%52;dst.put(src);return;}
   src.order(ByteOrder.nativeOrder());dst.order(ByteOrder.nativeOrder());
   int start=src.position(),n=src.remaining()/2;

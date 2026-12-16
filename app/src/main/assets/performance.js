@@ -7,11 +7,13 @@ if(!novaPrefs.seven||!skins7.includes(novaPrefs.skin)){
  novaPrefs.seven=true;novaPrefs.skin='classic';novaPrefs.playerSkin='';
  put('nova-ui',novaPrefs);window.selectC2('ahorro')
 }
+if(novaPrefs.playerSkin==='flow'){novaPrefs.playerSkin='classic';put('nova-ui',novaPrefs)}
 function applyNova(){
+ root.dataset.nova=novaPrefs.skin;
  const font=['sans-serif','serif','monospace'].includes(novaPrefs.font)?novaPrefs.font:'sans-serif';
  root.style.setProperty('--nova-face',font);
  root.style.setProperty('--nova-alpha',String(Math.max(.25,Math.min(1,novaPrefs.opacity/100))));
- N?.videoQuality4?.(novaPrefs.quality);N?.waveEnabled41?.(novaPrefs.wave||(novaPrefs.playerSkin||novaPrefs.skin)==="studio");
+ N?.videoQuality4?.(novaPrefs.quality);N?.waveEnabled41?.(novaPrefs.wave||(novaPrefs.playerSkin||novaPrefs.skin)==="studio"||novaPrefs.playerSkin==="sleeve");
 }
 const novaStyle=document.createElement('style');
 novaStyle.textContent=`
@@ -76,7 +78,12 @@ function novaDownloads(localRows,index){
  const files=new Set(saved.map(x=>x.localUrl));
  return unique([...saved.map(x=>x.track),...localRows.filter(t=>t.download&&!files.has(t.url))]);
 }
-function groups(){return {results:tracks,history,favorites,queue,upNext:queue.slice(index+1),local,top:ranked(),downloads:novaDownloads(local,savedOffline),suggested:unique(Object.values(rec).filter(r=>r&&Date.now()-r.at<86400000).flatMap(r=>r.tracks||[]))}}
+function groups(){
+ const shelves={};
+ for(const [title,data] of Object.entries(rec)){
+  if(data?.tracks?.length && Date.now()-data.at<86400000)shelves['radio10:'+title]=unique(data.tracks).slice(0,14)
+ }
+ return {...shelves,results:tracks,history,favorites,queue,upNext:queue.slice(index+1),local,top:ranked(),downloads:novaDownloads(local,savedOffline),suggested:unique(Object.values(rec).filter(r=>r&&Date.now()-r.at<86400000).flatMap(r=>r.tracks||[]))}}
 let flowId='',flowToken=0,flowInfo={};
 function flowTrack(t){
  if(flowId===t.url)return;

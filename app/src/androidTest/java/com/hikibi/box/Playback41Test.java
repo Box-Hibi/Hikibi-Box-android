@@ -11,6 +11,21 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class Playback41Test {
+ @Test public void htmlThenAudioJson()throws Exception{
+  AtomicInteger calls=new AtomicInteger();
+  okhttp3.OkHttpClient client=new okhttp3.OkHttpClient.Builder().addInterceptor(chain->{
+   okhttp3.Request r=chain.request();
+   boolean first=calls.getAndIncrement()==0;
+   assertEquals(first?"youtubei.googleapis.com":"www.youtube.com",r.url().host());
+   assertEquals("POST",r.method());assertEquals("prettyPrint=false",r.url().encodedQuery());
+   String body=first?"<!DOCTYPE html><html>error</html>":"{\"streamingData\":{}}";
+   return new okhttp3.Response.Builder().request(r).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+    .body(okhttp3.ResponseBody.create(body,okhttp3.MediaType.get(first?"text/html":"application/json"))).build();
+  }).build();
+  okhttp3.Request r=new okhttp3.Request.Builder().url("https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false").post(okhttp3.RequestBody.create("{}",null)).build();
+  assertTrue(PlayerTransport.fetch(client,r).responseBody().contains("streamingData"));
+  assertEquals(2,calls.get());
+ }
  static byte[] signal(){return signal(2);}
  static byte[] signal(int seconds){
   int hz=16000,n=hz*seconds;

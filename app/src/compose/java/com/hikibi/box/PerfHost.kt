@@ -68,7 +68,7 @@ open class PerfHost: ComponentActivity() {
         override fun sizeOf(key:String,value:Bitmap):Int = value.allocationByteCount
     }
     @Composable private fun AsyncImage(url:String,description:String?,mod:Modifier,contentScale:ContentScale) {
-        val target=if(page=="Reproductor"||page=="Inicio"&&(classic7||skin=="flow")&&url==song?.optString("image")) resources.displayMetrics.widthPixels.coerceIn(720,1440) else 384
+        val target=if(skin=="ahorro"&&page!="Reproductor")160 else if(page=="Reproductor"||page=="Inicio"&&(classic7||skin=="flow")&&url==song?.optString("image")) resources.displayMetrics.widthPixels.coerceIn(720,1440) else 384
         val cacheId=target.toString()+url
         if(url.isEmpty())return
         key(cacheId) {
@@ -99,7 +99,7 @@ open class PerfHost: ComponentActivity() {
                 }
             }
             bitmap?.let{art->
-                if((page=="Reproductor"||page=="Inicio")&&url==song?.optString("image")){
+                if(skin!="ahorro"&&(page=="Reproductor"||page=="Inicio")&&url==song?.optString("image")){
                     val reveal=remember(art){Animatable(0f)}
                     LaunchedEffect(art){
                         val mini=withContext(Dispatchers.Default){Bitmap.createScaledBitmap(art,1,1,true).getPixel(0,0)}
@@ -134,6 +134,23 @@ open class PerfHost: ComponentActivity() {
     private var artTone by mutableStateOf(Color(0xFFC8B2FF))
     private val black get()=!light&&(style5 in listOf("classic","pure","flow","wheel")||nova.optBoolean("amoled"))
     private fun option(key:String,v:Any){send("nova",JSONArray().put(key).put(v).toString())}
+    open fun spectrum10(enabled:Boolean):FloatArray=FloatArray(0)
+    @Composable private fun Bands10(){
+        var levels by remember{mutableStateOf(FloatArray(0))}
+        LaunchedEffect(running,composeShown,gallery8){
+            try{
+                if(running&&composeShown&&!gallery8)while(true){levels=spectrum10(true);kotlinx.coroutines.delay(55)}
+            }finally{spectrum10(false);levels=FloatArray(0)}
+        }
+        Canvas(Modifier.fillMaxWidth().height(40.dp)){
+            val dx=size.width/32f
+            for(i in 0..31){
+                val v=levels.getOrNull(i/2)?:0f
+                val y=size.height*(.90f-.23f*(i/31f)*(i/31f))
+                drawLine(Color.White.copy(.7f),Offset(dx*(i+.5f),y),Offset(dx*(i+.5f),y-3.dp.toPx()-size.height*.55f*v),3.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        }
+    }
     open fun wave4():FloatArray=FloatArray(0)
     override fun onTrimMemory(level:Int){
         super.onTrimMemory(level)
@@ -142,7 +159,7 @@ open class PerfHost: ComponentActivity() {
     private val names5=mapOf("sleeve" to "Arco","clock" to "Tiempo","classic" to "Clásica","comic" to "Cómic","ahorro" to "Ahorro","flow" to "Flow","wheel" to "Rueda","vinyl" to "Vinilo")
     private val classic7 get()=skin=="classic"
     private val skin get()=model.optString("style","ahorro")
-    private val style5 get()=if(page=="Reproductor")nova.optString("playerSkin").ifBlank{skin} else skin
+    private val style5 get()=if(page=="Reproductor")nova.optString("playerSkin").ifBlank{skin}.let{if(it=="flow")"classic" else it} else skin
     private val title5 get()=names5[skin]?:"Nova"
     private fun color5(key:String)=when(key){
         "sakura"->Color(0xFFFFA3CA)
@@ -161,10 +178,15 @@ open class PerfHost: ComponentActivity() {
     private val dim get()=if(light)Color(0xFF645D75) else Color(0xFFBBB5CC)
     private val line get()=if(light)Color(0xFFDDD7ED) else Color(0xFF383348)
     private val contrast get()=if(light)Color.White else Color(0xFF21133C)
-    private val shape=RoundedCornerShape(16.dp)
+    private val shape get()=RoundedCornerShape(when(skin){"comic"->18.dp;"ahorro"->15.dp;"flow"->32.dp;else->23.dp})
     private fun Modifier.card(bg:Color,round:Int=8):Modifier {
         val r=RoundedCornerShape((round+7).dp)
-        return clip(r).background(bg)
+        return when(skin){
+            "classic"->clip(shape).background(Brush.linearGradient(listOf(Color(0xff292930),bg,Color(0xff16161a)))).border(1.dp,Color.White.copy(.12f),shape)
+            "comic"->clip(shape).background(Color(0xff291a35)).border(2.dp,Color(0xffffba45),shape)
+            "flow"->clip(shape).background(Brush.horizontalGradient(listOf(Color(0xff28213d),Color(0xff13121d))))
+            else->clip(r).background(bg)
+        }
     }
     private val song get()=model.optJSONObject("current")
     fun bindPerf(browser:WebView) {
@@ -257,8 +279,8 @@ open class PerfHost: ComponentActivity() {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically,content=content)
     }
     @Composable private fun Cover(item:JSONObject,mod:Modifier){
-        Box(mod.aspectRatio(1f).clip(shape).background(surface2),contentAlignment=Alignment.Center){
-            Label("♫",28,accent)
+        Box(mod.aspectRatio(1f).clip(shape).background(Color(0xff222229)),contentAlignment=Alignment.Center){
+            Spacer(Modifier.size(2.dp))
             AsyncImage(item.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)
         }
     }
@@ -381,9 +403,9 @@ open class PerfHost: ComponentActivity() {
                     }
                     if(!model.optBoolean("online",true))Label("Sin conexión · Solo música guardada",12,dim)
                     val saved=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-                    val fade8=remember(page){Animatable(.3f)}
-                    LaunchedEffect(page){fade8.animateTo(1f,tween(280))}
-                    Box(Modifier.weight(1f).graphicsLayer{alpha=fade8.value;translationY=(1f-fade8.value)*16.dp.toPx()}){saved.SaveableStateProvider(page){
+                    val fade8=remember(page,skin){Animatable(if(skin=="ahorro")1f else .05f)}
+                    LaunchedEffect(page,skin){if(skin!="ahorro")fade8.animateTo(1f,tween(410))}
+                    Box(Modifier.weight(1f).graphicsLayer{alpha=fade8.value;translationY=(1f-fade8.value)*36.dp.toPx();scaleX=.975f+.025f*fade8.value;scaleY=scaleX}){saved.SaveableStateProvider(page){
                         when(page){"Audio"->AudioScreen();"Ajustes"->Preferences();"Artistas"->Artists();"Social"->Social();else->Browse()}
                     }}
                     song?.let{
@@ -637,9 +659,19 @@ open class PerfHost: ComponentActivity() {
             }
         }
     }
+    @Composable private fun Quick10(){
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Label("Modo ahorro",16,dim);Spacer(Modifier.weight(1f));Chip("Mix aleatorio"){send("mix8")}
+        }
+    }
     @Composable private fun Shelf(title:String,kind:String){
         val rows=list(kind)
         if(rows.isEmpty())return
+        if(skin=="ahorro"){
+            Heading(title,"Ver todo"){openCollection(kind)}
+            rows.take(3).forEach{Song(it,kind)}
+            return
+        }
         if(classic7)Row(Modifier.fillMaxWidth().clickable{openCollection(kind)}.padding(vertical=10.dp)){Label(title+"   ›",15,Color.White)} else Heading(title,"Ver todo"){openCollection(kind)}
         LazyRow(horizontalArrangement=Arrangement.spacedBy(if(classic7)9.dp else 14.dp)){
             items(rows.take(12)){t->
@@ -663,13 +695,15 @@ open class PerfHost: ComponentActivity() {
         LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(9.dp)){
             if(home){
                 if(!classic7&&skin!="flow")item{Label("Hola, "+model.optString("name").ifBlank{"oyente"},26)}
-                if(classic7)item{ClassicHero7()} else if(nova.optBoolean("hero6",true))item{if(skin=="flow")ClassicHero7() else Hero()}
+                if(classic7)item{ClassicHero7()} else if(nova.optBoolean("hero6",true))item{if(skin=="flow")Hero() else Quick10()}
                 if(classic7)item{Column(Modifier.padding(horizontal=15.dp)){Shelf("Escuchado recientemente","history");Shelf("Recomendado para ti","suggested")}}
                 if(nova.optBoolean("quick6",true))item{Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Quick()}}
                 if(!classic7)item{Shelf("Volver a escuchar","history")}
                 if(nova.optBoolean("radio6",true))item{Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Heading("Tus mixes");Mixes()}}
                 if(!classic7)item{Shelf("Recomendado para ti","suggested")}
                 item{Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Shelf("Más escuchadas","top")}}
+                val radios=model.keys().asSequence().filter{it.startsWith("radio10:")}.toList()
+                items(if(skin=="ahorro")radios.take(2) else radios){key10->Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Shelf(key10.substringAfter(":"),key10)}}
             }else if(search){
                 if(!classic7)item{Title("Explora","Canciones y artistas")}
                 if(classic7)item{
@@ -681,7 +715,7 @@ open class PerfHost: ComponentActivity() {
                         keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
                         keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={if(query.isNotBlank())send("find",query.trim())}))
                 }else item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedTextField(query,{query=it},Modifier.weight(1f),placeholder={Label("Canción o artista",13,dim)},singleLine=true,trailingIcon={if(query.isNotEmpty()||rows.isNotEmpty())IconButton(onClick={query="";send("clearSearch")}){Label("×",26,dim)}},
+                    OutlinedTextField(query,{query=it},Modifier.weight(1f),shape=shape,placeholder={Label("Canción o artista",13,dim)},singleLine=true,trailingIcon={if(query.isNotEmpty()||rows.isNotEmpty())IconButton(onClick={query="";send("clearSearch")}){Label("×",26,dim)}},
                       keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
                       keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={if(query.isNotBlank())send("find",query.trim())}))
                     Button(onClick={if(query.isNotBlank())send("find",query.trim())},shape=shape){Label("Buscar",13,contrast)}
@@ -692,7 +726,7 @@ open class PerfHost: ComponentActivity() {
             }else{
                 if(!classic7)item{Title("Biblioteca","Playlists, favoritos y descargas")}
                 item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                    OutlinedTextField(libQuery,{libQuery=it},Modifier.weight(1f),placeholder={Label("Buscar en tu biblioteca",13,dim)},singleLine=true)
+                    OutlinedTextField(libQuery,{libQuery=it},Modifier.weight(1f),shape=shape,placeholder={Label("Buscar en tu biblioteca",13,dim)},singleLine=true)
                     Chip("Importar"){auxiliary("Importar")}
                 }}
                 item{RowBar{Chip("Artistas"){page="Artistas"};for((key,label) in listOf("downloads" to "Descargadas","local" to "Locales","history" to "Historial","favorites" to "Favoritas","top" to "Más escuchadas"))Chip(label){openCollection(key)}}}
@@ -700,7 +734,7 @@ open class PerfHost: ComponentActivity() {
                 val playlists=list("lists").filter{libQuery.isBlank()||it.optString("name").contains(libQuery,true)}
                 items(playlists.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     pair.forEach{p->Column(Modifier.weight(1f).clickable{send("playlist",p.optString("id"))}){
-                        Box(Modifier.fillMaxWidth().aspectRatio(1.35f).clip(shape).background(surface2),contentAlignment=Alignment.Center){Glyph(if(p.optString("id")=="fav")"heart" else "library",accent,34);AsyncImage(p.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)}
+                        Box(Modifier.fillMaxWidth().aspectRatio(1.35f).clip(shape).background(Color(0xff222229)),contentAlignment=Alignment.Center){Glyph(if(p.optString("id")=="fav")"heart" else "library",accent,34);AsyncImage(p.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)}
                         Label(p.optString("name"),14,translate=p.optString("id")=="fav");Label(p.optString("count")+" canciones",12,dim)
                     }}
                     if(pair.size==1)Spacer(Modifier.weight(1f))
@@ -737,25 +771,28 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun Social(){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){Label("Social",30);Label("No disponible por el momento.",14,dim,2)}}
     @Composable private fun StyledCover(t:JSONObject,mod:Modifier,design:String=style5){
         when(design){
-            "vinyl"->Box(mod.background(panel),contentAlignment=Alignment.Center){
-                var rotation by remember{mutableFloatStateOf(0f)}
+            "vinyl"->BoxWithConstraints(mod,contentAlignment=Alignment.Center){
+                val edge=minOf(maxWidth*.655f,maxHeight*.94f)
+                val slide by animateFloatAsState(if(running)1f else 0f,tween(if(running)850 else 680,easing=FastOutSlowInEasing),label="Funda")
+                var angle by remember{mutableFloatStateOf(0f)}
                 LaunchedEffect(running,composeShown){
                     if(running&&composeShown){
-                        var previous=withFrameNanos{it}
-                        while(true)withFrameNanos{now->rotation=(rotation+(now-previous).coerceAtMost(100000000L)*.000000035f)%360f;previous=now}
+                        var last=withFrameNanos{it}
+                        while(true)withFrameNanos{now->angle=(angle+(now-last).coerceAtMost(100000000L)*.000000042f)%360f;last=now}
                     }
                 }
-                Box(Modifier.fillMaxSize(.94f).graphicsLayer{rotationZ=rotation}.clip(CircleShape).background(Color(0xFF101010)),contentAlignment=Alignment.Center){
+                Box(Modifier.size(edge*.95f).graphicsLayer{translationX=edge.toPx()*.26f*slide;rotationZ=angle}.clip(CircleShape).background(Brush.sweepGradient(listOf(Color(0xff101013),Color(0xff47474c),Color.Black,Color(0xff343438),Color(0xff101013)))),contentAlignment=Alignment.Center){
                     Canvas(Modifier.matchParentSize()){
-                        for(i in 0..32)drawCircle(Color.White.copy(alpha=.12f),size.minDimension*(.24f+.008f*i),style=Stroke(1f))
+                        for(i in 0..30)drawCircle(Color.Black.copy(.52f),size.minDimension*(.20f+.0096f*i),style=Stroke(1.2.dp.toPx()))
+                        drawCircle(Color.White.copy(.32f),size.minDimension*.496f,style=Stroke(1.dp.toPx()))
                     }
-                    Cover(t,Modifier.fillMaxSize(.48f).clip(CircleShape))
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
+                    Cover(t,Modifier.fillMaxSize(.39f).clip(CircleShape))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(Color.Black))
                 }
-                Canvas(Modifier.matchParentSize()){
-                    val start=Offset(size.width*.92f,size.height*.1f)
-                    val end=Offset(size.width*(if(running).74f else .94f),size.height*.53f)
-                    drawLine(Color.LightGray,start,end,4.dp.toPx());drawCircle(accent,9.dp.toPx(),start);drawCircle(Color.White,5.dp.toPx(),end)
+                Box(Modifier.size(edge).graphicsLayer{translationX=-edge.toPx()*.26f*slide;shadowElevation=12.dp.toPx();shape=RoundedCornerShape(22.dp);clip=true}.background(Color(0xff212127))){
+                    AnimatedContent(targetState=t.optString("image"),transitionSpec={fadeIn(tween(440)) togetherWith fadeOut(tween(320))},label="Funda del álbum"){url->
+                        AsyncImage(url,null,Modifier.fillMaxSize(),ContentScale.Crop)
+                    }
                 }
             }
             "sakura","aurora"->Box(mod.background(Brush.linearGradient(listOf(accent,Color.White.copy(alpha=.2f),color5(style5)))).padding(6.dp)){
@@ -854,7 +891,7 @@ open class PerfHost: ComponentActivity() {
         }
     }
     private fun collectionTitle(kind:String)=when(kind){
-        "suggested"->"Recomendaciones";"history"->"Escuchadas recientemente";"top"->"Más escuchadas";"favorites"->"Favoritas";"downloads"->"Descargas";else->"Canciones"
+        "suggested"->"Recomendaciones";"history"->"Escuchadas recientemente";"top"->"Más escuchadas";"favorites"->"Favoritas";"downloads"->"Descargas";else->if(kind.startsWith("radio10:"))kind.substringAfter(":") else "Canciones"
     }
     @Composable private fun AuxHead(title:String,sub:String=""){
         Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
@@ -979,7 +1016,7 @@ open class PerfHost: ComponentActivity() {
                     }
                 }){
                     AnimatedContent(targetState=url,transitionSpec={fadeIn(tween(550)) togetherWith fadeOut(tween(480))},label="Portada"){src->
-                        AsyncImage(src.ifBlank{"file:///android_asset/mix1.png"},null,Modifier.fillMaxSize(),ContentScale.Crop)
+                        AsyncImage(src,null,Modifier.fillMaxSize(),ContentScale.Crop)
                     }
                     Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(.62f),.28f to Color.Transparent,.42f to Color.Black.copy(.17f),.66f to Color.Black.copy(.68f),1f to Color.Black)))
                 }
@@ -1006,7 +1043,7 @@ open class PerfHost: ComponentActivity() {
             }
         }
     }
-    private val players8=listOf("classic","flow","vinyl","sleeve","wheel","clock","ahorro")
+    private val players8=listOf("classic","vinyl","sleeve","wheel","clock","ahorro")
     var gallery8 by mutableStateOf(false)
     private var editing8 by mutableStateOf(false)
     private var corners8 by mutableIntStateOf(0)
@@ -1157,7 +1194,7 @@ open class PerfHost: ComponentActivity() {
         BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(radius8)).background(Color.Black)){
             val h=maxHeight;val w=maxWidth
             Backdrop8(t)
-            if(w>h){
+            if(w>h&&id!="clock"){
                 Row(Modifier.fillMaxSize().padding(16.dp),horizontalArrangement=Arrangement.spacedBy(18.dp),verticalAlignment=Alignment.CenterVertically){
                     Box(Modifier.weight(1f).aspectRatio(1f).then(coverGestures())){StyledCover(t,Modifier.fillMaxSize(),id)}
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){Track8(t);Seek();Transport8();Words8()}
@@ -1167,20 +1204,22 @@ open class PerfHost: ComponentActivity() {
                 Column(Modifier.fillMaxSize().background(tone).padding(22.dp).then(coverGestures())){
                     Track8(t);Spacer(Modifier.weight(1f))
                     fun stamp(ms:Int)="%d:%02d".format(ms/60000,ms/1000%60)
-                    Label(stamp(clock.intValue),66,Color.White)
+                    var instant by remember{mutableLongStateOf(System.currentTimeMillis())}
+                    LaunchedEffect(Unit){while(true){instant=System.currentTimeMillis();kotlinx.coroutines.delay(60000L-instant%60000L)}}
+                    Label(android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current).format(java.util.Date(instant)),if(h<480.dp)32 else 58,Color.White)
                     HorizontalDivider(color=Color.White.copy(.52f))
-                    Label(stamp(length.intValue),66,Color.White.copy(.58f))
+                    Label(stamp(clock.intValue)+"   /   "+stamp(length.intValue),24,Color.White.copy(.72f))
                     Spacer(Modifier.weight(1f));Words8();Transport8()
                 }
             }else{
                 val disc=id=="vinyl";val sleeve=id=="sleeve"
-                val height=if(disc)minOf(w*1.07f,h*.56f) else if(sleeve)h*.49f else h*.635f
+                val height=if(disc)minOf(w*.78f,h*.49f) else if(sleeve)h*.414f else h*.635f
                 Box(Modifier.fillMaxWidth().height(height).then(coverGestures()).graphicsLayer{compositingStrategy=androidx.compose.ui.graphics.CompositingStrategy.Offscreen}.drawWithContent{
                     drawContent()
                     if(!disc&&!sleeve)drawRect(Brush.verticalGradient(0f to Color.Black,.7f to Color.Black,1f to Color.Transparent),blendMode=androidx.compose.ui.graphics.BlendMode.DstIn)
                 }){
                     if(disc){
-                        StyledCover(t,Modifier.size(minOf(w,height)).align(Alignment.Center).offset(x=(-24).dp),"vinyl")
+                        StyledCover(t,Modifier.fillMaxSize().align(Alignment.Center),"vinyl")
                     }else{
                         Box(Modifier.matchParentSize().clip(RoundedCornerShape(bottomEnd=if(sleeve)170.dp else radius8))){
                             AnimatedContent(targetState=t.optString("image"),transitionSpec={fadeIn(tween(520)) togetherWith fadeOut(tween(380))},label="Arte"){url->
@@ -1190,6 +1229,7 @@ open class PerfHost: ComponentActivity() {
                         }
                     }
                 }
+                if(sleeve)Box(Modifier.fillMaxWidth().offset(y=h*.416f).padding(horizontal=24.dp)){Bands10()}
                 Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(if(disc||sleeve)h*.5f else h*.46f).padding(horizontal=22.dp,vertical=10.dp),verticalArrangement=Arrangement.SpaceBetween){
                     Track8(t)
                     if(disc||sleeve){
@@ -1482,15 +1522,16 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun MoodGrid(genres:Boolean=false){
         val moods=if(genres)listOf("Africana","Árabe","Bachata","Blues","Bollywood","Brasileña","Clásica","Country","Dance","Electrónica","Latina","Rock") else listOf("Para entrenar","Concentración","Fiesta","Románticas","Viaje","Relajación","Salsa","En vivo","Anime","Para dormir")
         val colors=listOf(0xFF793455,0xFF254565,0xFF764219,0xFF503E75,0xFF175348)
-        val pics=list("suggested")+list("history")
+        val icons=if(genres)listOf("🥁","🪕","💃","🎷","🎬","🇧🇷","🎻","🤠","🪩","🎛","🌴","🎸") else listOf("🏋","🎧","🪩","💕","✈","🍃","💃","🎤","🌸","🌙")
+        val columns=when(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp){in 0..359->1;in 360..599->2;in 600..839->3;else->4}
         Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
             Heading(if(genres)"Géneros" else "Para cada momento")
-            moods.chunked(2).forEachIndexed{i,pair->
+            moods.chunked(columns).forEachIndexed{i,pair->
                 Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
                     pair.forEachIndexed{j,m->
-                        val idx=i*2+j
+                        val idx=i*columns+j
                         Box(Modifier.weight(1f).height(77.dp).clip(shape).background(Color(colors[idx%5])).clickable{query="Música "+m;send("find",query)}){
-                            pics.getOrNull(idx)?.let{Cover(it,Modifier.align(Alignment.CenterEnd).offset(x=14.dp,y=10.dp).size(64.dp).graphicsLayer{rotationZ=19f})}
+                            Box(Modifier.align(Alignment.CenterEnd).padding(end=8.dp)){Label(icons[idx],24,Color.White,translate=false)}
                             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(colors[idx%5]),Color.Transparent))))
                             LabelBox6(m)
                         }
@@ -1569,12 +1610,12 @@ open class PerfHost: ComponentActivity() {
                     Cover(t,Modifier.size(82.dp))
                     Column(Modifier.weight(1f)){Label(t.optString("title"),17,Color.Black,3,translate=false);Label(t.optString("artist"),12,Color.DarkGray,2,translate=false)}
                 }
-                Box(Modifier.fillMaxWidth(.84f).aspectRatio(1f).clip(CircleShape).background(Color.White),contentAlignment=Alignment.Center){
-                    Box(Modifier.align(Alignment.TopCenter).padding(top=20.dp).clickable{menuOpen=true}){Label("MENÚ",14,Color.DarkGray)}
+                Box(Modifier.widthIn(max=355.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape).background(Color.White),contentAlignment=Alignment.Center){
+                    Box(Modifier.align(Alignment.TopCenter).padding(top=20.dp).clickable{send("fullAction")}){Label("VIDEO",14,Color.DarkGray)}
                     Box(Modifier.align(Alignment.CenterStart).padding(16.dp).clickable{send("prev")}){Glyph("prev",Color.DarkGray,32,"Anterior")}
                     Box(Modifier.align(Alignment.CenterEnd).padding(16.dp).clickable{send("next")}){Glyph("next",Color.DarkGray,32,"Siguiente")}
                     Box(Modifier.align(Alignment.BottomCenter).padding(18.dp).clickable{send("play")}){Glyph(if(running)"pause" else "play",Color.DarkGray,30,"Reproducir o pausar")}
-                    Box(Modifier.fillMaxSize(.43f).clip(CircleShape).background(Color(0xFFEAE9E5)).clickable{send("play")},contentAlignment=Alignment.Center){Glyph("brand",Color.DarkGray,28)}
+                    Box(Modifier.fillMaxSize(.43f).clip(CircleShape).background(Color(0xFFEAE9E5)).clickable{menuOpen=true},contentAlignment=Alignment.Center){Glyph("more",Color.DarkGray,28,"Opciones")}
                 }
             }
             Seek();ActionButtons6(t)

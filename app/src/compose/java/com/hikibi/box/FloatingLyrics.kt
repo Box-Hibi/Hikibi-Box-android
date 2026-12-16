@@ -16,28 +16,42 @@ internal class FloatingLyrics(private val host:Activity, private val control:(St
     private fun dp(n:Int)=(host.resources.displayMetrics.density*n).roundToInt()
     private val box=LinearLayout(host).apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(15),dp(6),dp(5),dp(6))}
     private val disc=ImageView(host).apply{scaleType=ImageView.ScaleType.CENTER_CROP;clipToOutline=true;outlineProvider=object:ViewOutlineProvider(){override fun getOutline(v:View,o:Outline){o.setOval(0,0,v.width,v.height)}}}
-    private fun label(size:Int)=TextView(host).apply{setTextColor(Color.BLACK);textSize=size.toFloat();maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_VERTICAL}
+    private fun label(size:Int)=TextView(host).apply{setTextColor(Color.WHITE);textSize=size.toFloat();maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_VERTICAL}
     private val now=label(15).apply{typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);letterSpacing=-.015f;maxLines=2}
     private val next=label(12).apply{alpha=.57f}
-    private val key=label(17).apply{gravity=Gravity.CENTER;contentDescription="Pausar o continuar";setOnClickListener{control("play")}}
+    private fun button10()=ImageButton(host).apply{
+        background=null;scaleType=ImageView.ScaleType.FIT_CENTER;setPadding(dp(10),dp(10),dp(10),dp(10));setColorFilter(Color.WHITE)
+    }
+    private val key=button10().apply{contentDescription="Pausar o continuar";setOnClickListener{control("play")}}
     private val words=LinearLayout(host).apply{orientation=LinearLayout.VERTICAL;addView(now);addView(next)}
     private val p=WindowManager.LayoutParams(-2,-2,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT).apply{
         gravity=Gravity.TOP or Gravity.LEFT;x=prefs.getInt("x",dp(12));y=prefs.getInt("y",dp(190))
     }
     var dismissed=false
-    private var small=false
+    private var small=true
     private var shown=false
     val visible get()=shown
     private var lastArt:Bitmap?=null
     private val close=label(19).apply{gravity=Gravity.CENTER;text="×";contentDescription="Cerrar letras";setOnClickListener{dismissed=true;hide()};setOnLongClickListener{prefs.edit().putBoolean("enabled",false).apply();hide();true}}
     private val bar=LinearLayout(host).apply{gravity=Gravity.CENTER}
-    private val revert=Runnable{controls(false)}
-    private fun schedule(){box.removeCallbacks(revert);box.postDelayed(revert,4200)}
+    private var waiting=false
+    private val single=Runnable{
+        waiting=false
+        small=!small;controls(!small);layout()
+    }
+    private fun tap(){
+        if(waiting){
+            box.removeCallbacks(single);waiting=false
+            small=false;controls(false);layout()
+        }else{
+            waiting=true;box.postDelayed(single,ViewConfiguration.getDoubleTapTimeout().toLong())
+        }
+    }
     private fun controls(on:Boolean){
         bar.visibility=if(on)View.VISIBLE else View.GONE
         words.visibility=if(on||small)View.GONE else View.VISIBLE
-        if(on)schedule() else box.removeCallbacks(revert)
+        
     }
     private fun glide(view:TextView,value:String,opacity:Float){
         if(view.text==value)return
@@ -47,13 +61,13 @@ internal class FloatingLyrics(private val host:Activity, private val control:(St
         view.animate().translationY(0f).alpha(opacity).setDuration(330).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
     init{
-        box.background=GradientDrawable().apply{cornerRadius=dp(32).toFloat();setColor(0xFFE8FF3C.toInt())}
-        box.addView(words,LinearLayout.LayoutParams(0,-2,1f))
+        box.background=GradientDrawable().apply{cornerRadius=dp(32).toFloat();setColor(0xEF17171E.toInt());setStroke(dp(1),0x55FFFFFF)}
+        words.visibility=View.GONE;box.addView(words,LinearLayout.LayoutParams(0,-2,1f))
         for((action,glyph) in listOf("prev" to "◀","play" to "▶","next" to "▶|")){
-            val btn=if(action=="play")key else label(17).apply{
-                text=if(action=="prev")"|◀" else glyph;gravity=Gravity.CENTER
+            val btn=if(action=="play")key else button10().apply{
+                setImageResource(if(action=="prev")R.drawable.c2_classic_prev else R.drawable.c2_classic_next)
                 contentDescription=if(action=="prev")"Anterior" else "Siguiente"
-                setOnClickListener{control(action);schedule()}
+                setOnClickListener{control(action)}
             }
             bar.addView(btn,dp(48),dp(46))
         }
@@ -70,8 +84,7 @@ internal class FloatingLyrics(private val host:Activity, private val control:(St
                 }
                 MotionEvent.ACTION_UP->{
                     if(!moved){
-                        if(small||e.x>box.width-dp(54)){small=!small;controls(false);layout()}
-                        else controls(bar.visibility!=View.VISIBLE)
+                        tap()
                     }
                     prefs.edit().putInt("x",p.x).putInt("y",p.y).apply()
                 }
@@ -80,19 +93,19 @@ internal class FloatingLyrics(private val host:Activity, private val control:(St
     }
     private fun layout(){
         val m=host.resources.displayMetrics
-        p.width=min(dp(if(small)66 else 318),m.widthPixels)
+        p.width=min(dp(if(small)66 else if(bar.visibility==View.VISIBLE)260 else 318),m.widthPixels)
         p.x=p.x.coerceIn(0,max(0,m.widthPixels-p.width));p.y=p.y.coerceIn(0,max(0,m.heightPixels-dp(88)))
         if(shown)runCatching{wm.updateViewLayout(box,p)}
     }
-    fun hide(){controls(false);if(shown)runCatching{wm.removeViewImmediate(box)};shown=false;disc.setImageDrawable(null);lastArt=null}
+    fun hide(){waiting=false;box.removeCallbacks(single);small=true;controls(false);if(shown)runCatching{wm.removeViewImmediate(box)};shown=false;disc.setImageDrawable(null);lastArt=null}
     fun show(a:String,b:String,playing:Boolean,art:Bitmap?){
         if(dismissed||!prefs.getBoolean("enabled",false)||!Settings.canDrawOverlays(host)||host.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked){hide();return}
         if(!shown){layout();shown=runCatching{wm.addView(box,p)}.isSuccess}
         if(!shown)return
         glide(now,a,1f)
         glide(next,b,.57f)
-        val icon=if(playing)"Ⅱ" else "▶"
-        if(key.text!=icon)key.text=icon
+        val icon=if(playing)R.drawable.c2_classic_pause else R.drawable.c2_classic_play
+        if(key.tag!=icon){key.tag=icon;key.setImageResource(icon);key.contentDescription=if(playing)"Pausar" else "Reproducir"}
         if(lastArt!==art||disc.drawable==null){
             lastArt=art
             if(art!=null)disc.setImageBitmap(art) else disc.setImageResource(R.drawable.icon84_classic_dark)

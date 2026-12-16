@@ -106,12 +106,12 @@ public class Flow6Test {
        new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
      }
      Thread.sleep(1100);
-     capture(ins,"Flow");
+     capture(ins,"Vinilo");
      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+w/2+" "+h/2)){
        new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
      }
      Thread.sleep(600);
-     assertEquals("\"flow\"",js(ins,a,"return JSON.parse(localStorage.getItem('nova-ui')).playerSkin"));
+     assertEquals("\"vinyl\"",js(ins,a,"return JSON.parse(localStorage.getItem('nova-ui')).playerSkin"));
      Thread.sleep(350);
      assertFalse(a.getGallery8());
     }
