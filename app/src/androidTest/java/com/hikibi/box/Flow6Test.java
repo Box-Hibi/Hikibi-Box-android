@@ -81,6 +81,10 @@ public class Flow6Test {
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
     if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes")||route.equals("Iconos"))capture(ins,route);
+    if(style)capture(ins,route+"-activo");
+    if(route.equals("vinyl")){
+     ins.runOnMainSync(()->a.clockPerf(71000,205000,false));Thread.sleep(950);capture(ins,"vinyl-pausa");
+    }
     if(route.equals("Iconos")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      for(int x:new int[]{w*3/4,w/4}){

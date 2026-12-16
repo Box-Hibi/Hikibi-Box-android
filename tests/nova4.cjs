@@ -12,6 +12,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await page.goto(pathToFileURL(path.resolve('app/src/main/assets/index.html')).href);
  await page.waitForTimeout(800);
  assert.deepEqual(errors,[]);
+ const radio10=await page.evaluate(()=>{
+  const a={artist:"Aimer",title:"Anime opening",url:"a"};
+  return hbRelated10(a,[{artist:"B",title:"Salsa",url:"b"},{artist:"C",title:"Opening 2",url:"c"},{artist:"D",title:"Vallenato",url:"d"},{artist:"Aimer - Topic",title:"Brave",url:"e"}]).map(t=>t.url)
+ });
+ assert.deepEqual(radio10,["e","c"]);
  const result=await page.evaluate(()=>{
   hbp('nova',JSON.stringify(['amoled',true]));
   hbp('audioChange',JSON.stringify(['gapless',true]));
@@ -62,6 +67,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  assert.equal(await page.locator('#hbIntro').count(),1);
  await page.locator('#hbIntro').tap();
  assert.equal(await page.locator('#hbIntro').count(),0);
+ assert.deepEqual(errors,[]);
+ const back10=await page.evaluate(()=>{
+   const tracks10=['11111111111','22222222222','33333333333'].map((id,i)=>({url:'https://www.youtube.com/watch?v='+id,title:'Opening '+i,artist:'Aimer'}));
+   pick(tracks10[0],tracks10);start(tracks10[2]);position=50000;started=true;shuffle=true;
+   hbp('prev');const prev=current.title;hbp('next');return [prev,current.title]
+ });
+ assert.deepEqual(back10,['Opening 0','Opening 2']);
  assert.deepEqual(errors,[]);
  console.log('Nova 5 full WebView shell, audio options and backup merge OK');
  }finally{await browser.close()}

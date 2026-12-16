@@ -20,7 +20,7 @@ public class MainActivity extends PerfHost {
  private int cadence(){
   if(sleepDeadline>0 && sleepDeadline-SystemClock.elapsedRealtime()<1100)return 120;
   if(crossfadeEnabled && nextReady && ready && wantsPlay)return 150;
-  if(background74&&ready&&wantsPlay&&bubbleActive6())return 350; if(!ready||!wantsPlay)return background74?2500:900;
+  if(background74&&bubbleActive6())return ready&&wantsPlay?230:600; if(!ready||!wantsPlay)return background74?2500:900;
   if(background74)return nextReady&&crossfadeEnabled?700:2000;
   return preciseUi?150:350;
  }
@@ -233,8 +233,14 @@ public class MainActivity extends PerfHost {
  @JavascriptInterface public String edition(){return perfEdition;}
  @JavascriptInterface public void perfScreen(boolean precise){h.post(()->{if(destroyed)return;preciseUi=precise;sentProgress=0;refreshTick();});}
   @JavascriptInterface public boolean overlayEnabled6(){return MainActivity.this.overlayEnabled6();}
-  @JavascriptInterface public void flowLines(String raw){if(raw!=null&&raw.length()<180000)h.post(()->{if(!destroyed)acceptLines6(raw);});}
- @JavascriptInterface public void perfMeta(String raw){if(raw==null||raw.length()>40960)return;h.post(()->{if(!destroyed&&controls!=null)controls.accept(raw);});}
+  @JavascriptInterface public void flowLines(String raw){if(raw!=null&&raw.length()<180000)h.post(()->{if(!destroyed){
+ acceptLines6(raw);
+ if(background74&&bubbleActive6())tick6(true,ready&&player!=null?player.getCurrentPosition():0,ready&&player!=null&&player.isPlaying(),null);
+}});}
+ @JavascriptInterface public void perfMeta(String raw){if(raw==null||raw.length()>40960)return;h.post(()->{if(!destroyed&&controls!=null){
+ controls.accept(raw);
+ if(background74&&bubbleActive6())tick6(true,0,controls.playing,controls.cover);
+}});}
  @JavascriptInterface public void perfState(String raw,boolean show){if(!"B".equals(perfEdition)||raw==null||raw.length()>6000000)return;h.post(()->{if(!destroyed)statePerf(raw,show);});}
  @JavascriptInterface public void exportPerf(String raw){if(raw==null||raw.length()>4000000){toastNova("Copia demasiado grande");return;}h.post(()->{if(destroyed)return;exportData=raw;try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(android.content.Intent.CATEGORY_OPENABLE).putExtra(android.content.Intent.EXTRA_TITLE,"HiKibi-Nova-4.json"),831);}catch(Exception ex){exportData=null;fail("No se pudo abrir el selector");}});}
 

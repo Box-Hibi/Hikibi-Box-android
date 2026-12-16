@@ -33,7 +33,7 @@ for(const [key,label,desc,path] of [['tiktok','TikTok','Sigue al creador y apoya
 let found=false;for(const b of $('futureSettings').querySelectorAll('button')){const label=b.querySelector('b');if(!label)continue;if(['Información de la app','Sobre el creador','Sobre el desarrollador','Ayuda'].includes(label.textContent)){if(found){b.remove();continue}found=true;label.textContent='Sobre el desarrollador';b.onclick=()=>{creator.hidden=false}}}const oldBack=window.hbBack;window.hbBack=()=>{if(!creator.hidden){creator.hidden=true;return true}return oldBack?.()};
 let failed=new Set(),timer=0,attempts=0,retried=new Set();
 const oldStart=start;start=function(t){clearTimeout(timer);return oldStart(t)};
-const oldPick=pick;pick=function(t,a){failed.clear();retried.clear();attempts=0;return oldPick(t,a)};
+const oldPick=pick;pick=function(t,a,genre){failed.clear();retried.clear();attempts=0;return oldPick(t,a,genre)};
 const oldReceive=window.receive;window.receive=(ev,d)=>{oldReceive(ev,d);if(ev==='network'||ev==='results'||ev==='searchError')searchState();if(ev==='started'){failed.clear();retried.clear();attempts=0}if(ev!=='audioError'||!current)return;
 const u=current.url,reason=String(d||''),blocked=/LOGIN_REQUIRED|not a bot|iniciar sesi[oó]n|rechaz[oó] el acceso|\b(?:401|403)\b/i.test(reason);
 if(reason.includes("Error de audio 1004")){clearTimeout(timer);return}
