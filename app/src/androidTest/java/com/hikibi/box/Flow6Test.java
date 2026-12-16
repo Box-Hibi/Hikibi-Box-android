@@ -28,6 +28,7 @@ public class Flow6Test {
   MainActivity a=(MainActivity)ins.startActivitySync(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
   try{
    for(int n=0;n<120&&!a.uiReady;n++)Thread.sleep(100);
+   Thread.sleep(6000);
    ins.waitForIdleSync();
    JSONObject song=new JSONObject().put("image","file:///android_asset/mix1.png").put("title","Luz de madrugada").put("artist","HiKibi").put("id","local:demo");
    JSONObject cfg=new JSONObject().put("skin","flow").put("inline6",true);
@@ -44,8 +45,8 @@ public class Flow6Test {
     boolean lab=route.equals("Ecualizador")||route.equals("Efectos de audio")||route.equals("Transición");
     if(lab)ins.runOnMainSync(()->a.setLab7(route));
     String json=m.put("route",lab?"Audio":style?"Reproductor":route).toString();
-    ins.runOnMainSync(()->a.statePerf(json,true));
-    Thread.sleep(1000);
+    ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
+    Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
     if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes"))capture(ins,route);
     if(route.equals("Reproductor")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
@@ -55,6 +56,11 @@ public class Flow6Test {
      Thread.sleep(850);
      capture(ins,"Estilos");
      assertTrue("Long press",a.getGallery8());
+     try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input swipe "+(w*8/10)+" "+h/2+" "+w/5+" "+h/2+" 430")){
+       new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
+     }
+     Thread.sleep(1100);
+     capture(ins,"Vinilo");
      ins.runOnMainSync(a::backPerf);
      Thread.sleep(350);
      assertFalse(a.getGallery8());
