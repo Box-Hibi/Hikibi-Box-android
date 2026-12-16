@@ -394,7 +394,7 @@ open class PerfHost: ComponentActivity() {
             item{Setting("Letras","Preferencias de visualización","lyrics"){auxiliary("AjustesLetras")}}
             item{Setting("Idioma",languageName(model.optString("language","es"))){auxiliary("Idioma")}}
 
-            item{Label("HiKibi Nova · 2.0 experimental",12,dim);Spacer(Modifier.height(12.dp))}
+            item{Label("HiKibi Nova · 3.0 experimental",12,dim);Spacer(Modifier.height(12.dp))}
         }
     }
     @Composable private fun Hero(){

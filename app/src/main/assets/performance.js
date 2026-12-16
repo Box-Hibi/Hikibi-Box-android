@@ -10,7 +10,7 @@ function trackImage(t){return imageRef(savedOffline[t?.url]?.track?.cachedImage|
 function mixInfo(){const sig=JSON.stringify([history.map(t=>[t.url,counts[t.url]||0]),favorites.map(t=>t.url),Object.entries(rec).map(([k,v])=>[k,v?.at])]);if(sig!==mixSignature){mixSignature=sig;mixLabels=planMixes86().map(x=>({name:x.name,count:x.items.length}))}return mixLabels}
 window.hbImportChanged86=()=>later();
 window.hbUiDormant=()=>mounted;
-document.querySelector('.versionLabel').textContent='HiKibi Nova · 2.0';
+document.querySelector('.versionLabel').textContent='HiKibi Nova · 3.0';
 const observe=()=>N.perfScreen(!$('lyricsPanel').hidden||!$('immersive').hidden||(!mounted&&!$('now').hidden));
 const screen=new MutationObserver(observe);
 for(const id of ['now','lyricsPanel','immersive'])screen.observe($(id),{attributes:true,attributeFilter:['hidden']});
@@ -22,7 +22,12 @@ function visibility(){root.classList.toggle('perfHidden',mounted||document.hidde
 document.addEventListener('visibilitychange',visibility);
 window.perfTrim=()=>window.perfTrimArt?.();
 let liked86=new Set();const row=t=>t&&({id:t.url,title:String(t.title||'').slice(0,240),artist:String(t.artist||'').slice(0,140),image:trackImage(t),liked:liked86.has(t.url),saved:availableOffline(t)});
-function groups(){return {results:tracks,history,favorites,queue,upNext:queue.slice(index+1),local,top:ranked(),downloads:unique([...local.filter(t=>t.download),...Object.values(savedOffline).map(x=>x.track).filter(Boolean)]),suggested:unique(Object.values(rec).filter(r=>r&&Date.now()-r.at<86400000).flatMap(r=>r.tracks||[]))}}
+function novaDownloads(localRows,index){
+ const saved=Object.values(index).filter(x=>x?.track?.url&&x.localUrl);
+ const files=new Set(saved.map(x=>x.localUrl));
+ return unique([...saved.map(x=>x.track),...localRows.filter(t=>t.download&&!files.has(t.url))]);
+}
+function groups(){return {results:tracks,history,favorites,queue,upNext:queue.slice(index+1),local,top:ranked(),downloads:novaDownloads(local,savedOffline),suggested:unique(Object.values(rec).filter(r=>r&&Date.now()-r.at<86400000).flatMap(r=>r.tracks||[]))}}
 function publishMeta86(t=current,source=t?offlineSource(t):''){if(!t)return;const meta=JSON.stringify({id:t.url,source,title:String(t.title||'HiKibi').slice(0,500),artist:String(t.artist||'').slice(0,500),image:/^https:\/\//.test(t.image||'')?t.image:'',duration:Number(t.duration)||0});if(meta!==lastMeta){N.perfMeta(meta);lastMeta=meta}}
 window.hbPublishMeta86=publishMeta86;
 function sync(force=false){

@@ -158,3 +158,11 @@ html.hbAhorroIntro85 body{background:#101512!important}html.hbAhorroIntro85[data
 
 /* Deck favorites: the filled symbol has its own solid geometry. */
 .deck79 #like.on{color:var(--acc)!important}.deck79 #like.on svg{fill:currentColor!important;stroke:currentColor!important}
+
+#now #hbPlayerTools79 #novaDownload.meterOn{font-size:0!important;gap:0!important;padding:2px!important}
+#novaDownload.meterOn svg,#novaDownload .novaMeter[hidden]{display:none!important}
+#novaDownload .novaMeter{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(currentColor var(--pct),var(--line) 0);flex:none}
+#novaDownload .novaMeter>span{display:grid;place-items:center;background:var(--bg,#15151c);color:var(--fg);width:32px;height:32px;border-radius:50%;font:700 11px sans-serif;letter-spacing:0}
+#novaDownload .novaMeter.hbUnknown63{background:conic-gradient(currentColor 27%,var(--line) 0);animation:novaPulse 1s ease-in-out infinite alternate}
+@keyframes novaPulse{to{opacity:.55}}
+@media(prefers-reduced-motion:reduce){#novaDownload .novaMeter{animation:none!important}}

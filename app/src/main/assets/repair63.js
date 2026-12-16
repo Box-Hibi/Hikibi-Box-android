@@ -19,7 +19,18 @@ const playerRing=ring('hbPlayerDl63'),homeRing=ring('hbHomeRing63'),homeWrap=doc
 const goDownloads=()=>{menu.hidden=true;now.hidden=true;full.hidden=true;openView('library');lib='downloads';library()};homeRing.onclick=goDownloads;playerRing.onclick=goDownloads;
 const active=new Map();let drawFrame=0;
 function paint(b,d,done=false){b.hidden=!d&&!done;if(b.hidden)return;const known=d?.total>0&&d.state!=='queued',pct=done?100:known?Math.max(0,Math.min(100,Math.round(d.bytes/d.total*100))):0;b.classList.toggle('hbDone63',done);b.classList.toggle('hbUnknown63',!done&&!known);b.style.setProperty('--pct',pct+'%');b.firstElementChild.textContent=done?'✓':d?.state==='paused'?'Ⅱ':known?pct+'%':'…';b.setAttribute('aria-label',done?'Canción descargada':known?'Descarga '+pct+'%':'Descarga en progreso')}
-function draw(){drawFrame=0;if(window.hbUiDormant?.())return;const list=[...active.values()].filter(d=>['queued','running','paused'].includes(d.state));const d=list.find(x=>x.state==='running')||list[0];homeWrap.hidden=view!=='home'||!d; $('homeView').classList.toggle('hbDownloading63',!homeWrap.hidden);paint(homeRing,d);const cur=current&&active.get(current.url);paint(playerRing,cur&&['queued','running','paused'].includes(cur.state)?cur:null,!!current&&availableOffline(current));}
+function draw(){drawFrame=0;if(window.hbUiDormant?.())return;const list=[...active.values()].filter(d=>['queued','running','paused'].includes(d.state));const d=list.find(x=>x.state==='running')||list[0];homeWrap.hidden=view!=='home'||!d; $('homeView').classList.toggle('hbDownloading63',!homeWrap.hidden);paint(homeRing,d);const cur=current&&active.get(current.url);const job=cur&&['queued','running','paused'].includes(cur.state)?cur:null;
+ const saved=!!current&&availableOffline(current);
+ const button=$('novaDownload');
+ if(!button){paint(playerRing,job,saved);return}
+ playerRing.hidden=true;
+ const meter=button.querySelector('.novaMeter');
+ if(!meter)return;
+ paint(meter,job,saved);
+ button.classList.toggle('meterOn',!meter.hidden);
+ button.setAttribute('aria-label',meter.hidden?'Descargar':meter.getAttribute('aria-label'));
+ button.onclick=job?goDownloads:()=>$('downloadAction').click();
+}
 function schedule(){if(!window.hbUiDormant?.()&&!drawFrame)drawFrame=requestAnimationFrame(draw)}
 window.hbSuspendDownloadPaint86=()=>{if(drawFrame)cancelAnimationFrame(drawFrame);drawFrame=0};window.hbResumeDownloadPaint86=schedule;
 const begin=beginDownload;beginDownload=function(t){const ok=begin(t);if(ok){active.set(t.url,{url:t.url,state:'queued',bytes:0,total:-1});schedule()}return ok};

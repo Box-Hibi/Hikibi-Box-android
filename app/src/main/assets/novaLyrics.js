@@ -10,6 +10,10 @@ style.textContent=`
  pointer-events:auto!important;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
  width:fit-content;max-width:calc(100% - 40px);right:auto;box-sizing:border-box;
 }
+#immersive #hbVideoLyrics57{--novaBase:clamp(24px,7vw,36px);max-height:calc(100% - 24px)!important}
+@media(orientation:landscape){#immersive #hbVideoLyrics57{--novaBase:clamp(23px,5.8vh,34px)}}
+#immersive #hbVideoLyrics57 .hbVideoNow{font-size:calc(var(--novaBase) * var(--hbLyricScale58,1) * var(--novaZoom,1))!important;flex:none}
+#immersive #hbVideoLyrics57 :is(.hbVideoOld,.hbVideoNext){font-size:calc(var(--novaBase) * .66 * var(--novaZoom,1))!important;min-height:0;overflow:hidden}
 #immersive #hbVideoLyrics57.novaHeld{background:#16112499;outline:2px solid #d6c0ff;border-radius:10px;transition:none}
 #immersive #hbVideoLyrics57.novaPlaced{bottom:auto!important;right:auto!important}
 `;
@@ -53,6 +57,66 @@ reset();
 
 const clamp=(n,max)=>Math.max(0,Math.min(max,n));
 let drag=null,held=false,ignoreUntil=0,frame=0,layoutKey='',pos=null;
+const fingers=new Map();
+let pinch=null,zoom=1,zoomKey='',badgeTimer,lastTap=null;
+const badge=document.createElement('output');
+badge.style.cssText='position:absolute;left:50%;top:8%;transform:translateX(-50%);padding:6px 14px;border-radius:24px;background:#101018dd;color:white;z-index:20;pointer-events:none;font:600 15px sans-serif';
+badge.hidden=true;video.append(badge);
+function setZoom(value,show){
+ zoom=Math.max(.6,Math.min(2.5,Number(value)||1));
+ box.style.setProperty('--novaZoom',String(zoom));
+ if(show){
+   badge.textContent=Math.round(zoom*100)+'%';badge.hidden=false;
+   clearTimeout(badgeTimer);badgeTimer=setTimeout(()=>badge.hidden=true,850);
+ }
+}
+function distance(){
+ const [a,b]=fingers.values();
+ return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+}
+box.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,time:performance.now()});
+ if(fingers.size<2)return;
+ e.stopImmediatePropagation();
+ box.setPointerCapture(e.pointerId);
+ if(fingers.size===2){
+   end(false);place();lastTap=null;
+   pinch={start:distance(),scale:zoom};
+ }
+},true);
+box.addEventListener('pointermove',e=>{
+ const f=fingers.get(e.pointerId);
+ if(!f)return;
+ if(Math.hypot(f.x-e.clientX,f.y-e.clientY)>4)f.moved=true;
+ f.x=e.clientX;f.y=e.clientY;
+ if(pinch&&fingers.size===2){
+   e.stopImmediatePropagation();
+   setZoom(pinch.scale*distance()/pinch.start,true);schedule();
+ }
+},true);
+function lift(e){
+ const f=fingers.get(e.pointerId);
+ if(!f)return;
+ fingers.delete(e.pointerId);
+ if(pinch){
+   ignoreUntil=performance.now()+450;
+   if(fingers.size<2){
+     if(e.type==='pointerup')put(zoomKey,zoom);else setZoom(pinch.scale,false);
+     pinch=null;schedule();
+   }
+   lastTap=null;return;
+ }
+ if(e.type!=='pointerup'||held||f.moved||performance.now()-f.time>260||performance.now()<ignoreUntil)return;
+ if(lastTap&&f.time-lastTap.time<330&&Math.hypot(f.x-lastTap.x,f.y-lastTap.y)<40){
+   clearTimeout(lastTap.timer);lastTap=null;setZoom(1,true);put(zoomKey,zoom);schedule();
+ }else{
+   lastTap=f;
+   f.timer=setTimeout(()=>{if(lastTap===f){lastTap=null;if(!video.hidden&&!pinch)window.hbVideoShowControls?.()}},335);
+ }
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(type,lift,true);
+
 function limits(){
  const w=video.clientWidth,h=video.clientHeight;
  return {x:Math.max(0,w-box.offsetWidth-24),y:Math.max(0,h-box.offsetHeight-24),
@@ -63,7 +127,7 @@ function place(){
  if(video.hidden||!video.classList.contains('hbQuiet'))return;
  const m=limits();
  if(m.key!==layoutKey){
-   layoutKey=m.key;pos=get(layoutKey,null);
+   layoutKey=m.key;zoomKey=m.key+'-zoom';setZoom(get(zoomKey,1),false);pos=get(layoutKey,null);
    if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))pos=null;
  }
  if(held&&drag){
@@ -105,12 +169,12 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])box.addEven
 });
 box.addEventListener('contextmenu',e=>e.preventDefault());
 video.addEventListener('click',e=>{
- if(held||performance.now()<ignoreUntil){e.preventDefault();e.stopImmediatePropagation()}
+ if(held||pinch||lastTap||performance.now()<ignoreUntil){e.preventDefault();e.stopImmediatePropagation()}
 },true);
 new MutationObserver(()=>{
- if(video.hidden||!video.classList.contains('hbQuiet'))end(true);
+ if(video.hidden||!video.classList.contains('hbQuiet')){end(true);pinch=null;fingers.clear();lastTap=null;badge.hidden=true;}
  else schedule();
 }).observe(video,{attributes:true,attributeFilter:['hidden','class']});
-window.addEventListener('resize',()=>{end(true);schedule()});
+window.addEventListener('resize',()=>{end(true);pinch=null;fingers.clear();schedule()});
 if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(box);ro.observe(video)}
 })();

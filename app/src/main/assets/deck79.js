@@ -41,6 +41,13 @@ for(const [label,icon,target] of [['Letras','Lyrics',$('lyricsHint')],['Video','
  const b=document.createElement('button');
  b.type='button';b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+paths(icon)+'</svg>';
  b.append(label);b.onclick=()=>target.click();actions.append(b);
+ if(icon==='Download'){
+   b.id='novaDownload';
+   const ring=document.createElement('span');
+   ring.className='novaMeter';ring.hidden=true;
+   ring.innerHTML='<span></span>';b.append(ring);
+   window.hbResumeDownloadPaint86?.();
+ }
 }
 $('nextPreview').before(actions);
 // Only the three direct controls remain below transport in every style.
