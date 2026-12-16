@@ -1,7 +1,7 @@
 // Run from the repository root with Playwright and Chrome installed: node tests/nova12.cjs
 const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=require('path');
 (async()=>{const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'});try{
-const p=await b.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});p.setDefaultTimeout(2500);p.on('pageerror',e=>{throw e});await p.route('https://**',r=>r.abort());await p.addInitScript(()=>{window.Native=new Proxy({edition:()=>'B',perfState:(s)=>window.m=s?JSON.parse(s):null,initialNetwork:()=>true,play:()=>{},officialVideo:(t,a,s,id)=>window.videoToken=id,readLocalState:()=>window.restorePrefs||'{}',writeLocalState:(k,v)=>{if(k==='nova-ui')window.nativePrefs=v}}, {get:(o,k)=>o[k]||(()=>undefined)});localStorage.setItem('hb-profile',JSON.stringify('Kibi'));if(!localStorage.getItem('hb-comic'))localStorage.setItem('hb-comic',JSON.stringify({deck:true}));localStorage.setItem('history',JSON.stringify([{url:'https://youtu.be/12345678901',title:'Luces de medianoche',artist:'Orbital Demo',image:'mix1.png',duration:203}]))});
+const p=await b.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});p.setDefaultTimeout(2500);p.on('pageerror',e=>{throw e});await p.route('https://**',r=>r.abort());await p.addInitScript(()=>{window.Native=new Proxy({catalog12:(n,i)=>window.catalogToken12=i,edition:()=>'B',perfState:(s)=>window.m=s?JSON.parse(s):null,initialNetwork:()=>true,play:()=>{},officialVideo:(t,a,s,id)=>window.videoToken=id,readLocalState:()=>window.restorePrefs||'{}',writeLocalState:(k,v)=>{if(k==='nova-ui')window.nativePrefs=v}}, {get:(o,k)=>o[k]||(()=>undefined)});localStorage.setItem('hb-profile',JSON.stringify('Kibi'));if(!localStorage.getItem('hb-comic'))localStorage.setItem('hb-comic',JSON.stringify({deck:true}));localStorage.setItem('history',JSON.stringify([{url:'https://youtu.be/12345678901',title:'Luces de medianoche',artist:'Orbital Demo',image:'mix1.png',duration:203}]))});
 await p.goto(pathToFileURL(path.resolve('app/src/main/assets/index.html')).href);await p.waitForTimeout(650);
 await p.evaluate(()=>networkState(true));const assert=require('assert');const click=async s=>{await p.locator(s).first().click();await p.waitForTimeout(270)};
 assert.equal(await p.evaluate(()=>window.m.style),'nova12');
@@ -100,4 +100,22 @@ assert.deepEqual(queued.one,queued.two);assert.deepEqual(queued.session.queue.sl
 assert.deepEqual(queued.three,['local:0','local:1','local:2','local:3','local:4']);
 assert.equal(queued.index,1);assert.equal(queued.id,'local:1');assert.equal(queued.position,35840);assert.equal(queued.plannedNext,-1);
 console.log('Nova 12.1 · editor persistence and queue guard OK');
+await p.evaluate(()=>{
+  window.hbp('artistName','HiKibi','Biblioteca');
+  receive('recommend',{key:artistKey,tracks:[{url:'local:demo',title:'Estrella',artist:'HiKibi'}]});
+  $('artistLoad12').click();
+  receive('catalog12:'+(window.catalogToken12-1),{releases:[{title:'Anterior'}]});
+});
+assert.equal(await p.locator('.artistLead12 button').count(),0);
+assert(await p.locator('#artistPlay12').isEnabled());
+await p.evaluate(()=>receive('catalog12:'+window.catalogToken12,{
+  releases:[{title:'Primavera',date:'2021-11-03',kind:'album'},{title:'Luces',date:'2026-05-04',kind:'single'}],
+  related:[{title:'Indigo'}]
+}));
+assert.equal(await p.locator('.artistLead12 b').innerText(),'Luces');
+assert.equal(await p.locator('.artistRail12').count(),3);
+await p.locator('.artistLead12 button').click();
+await p.waitForFunction(()=>window.m?.route==='Buscar');
+assert.equal(await p.evaluate(()=>window.m.searchText12),'HiKibi Luces');
+console.log('Nova 12.1 · artist cards, stale requests and album search OK');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

@@ -89,7 +89,18 @@ public class Flow6Test {
     String json=m.put("route",lab?"Audio":route).toString();
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
+    if(route.equals("Coleccion:all12")){
+     // Inject the synthetic rows after the WebView sends the on-demand library.
+     ins.runOnMainSync(()->a.statePerf(json,false));
+     Thread.sleep(650);
+    }
     capture(ins,route.replace("Coleccion:downloads","Descargas").replace("Coleccion:all12","Todas"));
+    if(route.equals("Coleccion:all12")){
+     int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
+     try(var in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand(
+          "input swipe "+w/5+" "+h*47/100+" "+w*4/5+" "+h*47/100+" 325"))){while(in.read()!=-1){}}
+     Thread.sleep(680);capture(ins,"Gesto");
+    }
     if(route.equals("Ajustes")){
      cfg.put("showMini12",false);
      String hidden=m.toString();

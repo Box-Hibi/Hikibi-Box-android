@@ -334,6 +334,7 @@ open class PerfHost: ComponentActivity() {
         model=next
         if(show) {
             val dest=next.optString("route","Inicio")
+            if(dest=="Buscar"&&next.has("searchText12"))query=next.optString("searchText12")
             if(page!=dest)go(dest)
             composeShown=true
             webLayer.visibility=View.GONE
@@ -909,7 +910,7 @@ open class PerfHost: ComponentActivity() {
             if(abs(offset)>1f){
                 Row(Modifier.align(if(left)Alignment.CenterStart else Alignment.CenterEnd).width(127.dp).height(55.dp)
                     .graphicsLayer{alpha=(abs(offset)/reveal).coerceIn(0f,1f);scaleX=.76f+.24f*alpha;scaleY=scaleX}
-                    .clip(CircleShape).background(if(left)Color(0xFFA076FF) else Color(0xFF148CFF))
+                    .clip(CircleShape).background(if(left)Color(0xFFAD88FF) else Color(0xFF31ABFF))
                     .clickable{
                         onReveal("")
                         when{
@@ -919,11 +920,11 @@ open class PerfHost: ComponentActivity() {
                             else->send("downloadTrack12",JSONArray().put("all12").put(id).toString())
                         }
                     },horizontalArrangement=Arrangement.spacedBy(7.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
-                    Glyph(if(left)"library" else "download",Color.White,18);Label(label,13,Color.White)
+                    Glyph(if(left)"library" else "download",contrast,18);Label(label,13,contrast)
                 }
             }
             Box(Modifier.fillMaxWidth().graphicsLayer{translationX=offset}
-                .clip(RoundedCornerShape(22.dp)).background(if(abs(offset)>1f)surface2 else dark)){
+                .clip(RoundedCornerShape(22.dp)).background(if(abs(offset)>1f)surface2 else Color.Transparent)){
                 Song(item,"all12")
                 if(abs(offset)>1f)Box(Modifier.matchParentSize().clickable{onReveal("")})
             }
@@ -1959,6 +1960,7 @@ open class PerfHost: ComponentActivity() {
                                 Range12("Esquinas","corner8",24,0..60)
                             }
                             if(style in 1..4||style==7)Toggle("Mandos verticales","Controles a la derecha",nova.optBoolean("rail"+style+"x12",style==1||style==3)){change12("rail"+style+"x12",it)}
+                            Toggle("Reproductor flotante","Barra dentro de HiKibi",nova.optBoolean("showMini12",true)){change12("showMini12",it)}
                             Toggle("Línea sincronizada","",nova.optBoolean("inline6",true)){change12("inline6",it)}
                             Toggle("Forma de onda","En la barra de progreso",nova.optBoolean("wave")){change12("wave",it)}
                             Toggle("Espectro","Frecuencias durante la reproducción",nova.optBoolean("bands12")){change12("bands12",it)}
