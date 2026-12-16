@@ -13,7 +13,7 @@ android {
  packagingOptions { jniLibs { useLegacyPackaging = true } }
  defaultConfig { testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
  ndk { if(novaTest) { abiFilters 'x86_64' } else { abiFilters 'arm64-v8a','armeabi-v7a' } }
- applicationId = "com.hikibi.box.nova4"; manifestPlaceholders = [perfName:"HiKibi Nova 7"]; minSdk 26; targetSdk 34; versionCode 94; versionName "7.0-nova.1" }
+ applicationId = "com.hikibi.box.nova4"; manifestPlaceholders = [perfName:"HiKibi Nova 8"]; minSdk 26; targetSdk 34; versionCode 95; versionName "8.0-nova.1" }
  def signingFile=System.getenv('HIBI_KEYSTORE_FILE')
  if(signingFile){
  signingConfigs { stable { storeFile file(signingFile); storePassword System.getenv('HIBI_STORE_PASSWORD'); keyAlias System.getenv('HIBI_KEY_ALIAS'); keyPassword System.getenv('HIBI_KEY_PASSWORD') } }

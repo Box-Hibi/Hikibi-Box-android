@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const variant=N.edition(), native=variant==='B', root=document.documentElement;
-const novaPrefs=Object.assign({preset7:null,hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,playerSkin:"",skin:"ahorro",amoled:false,dynamic:true,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080},get('nova-ui',{}));
+const novaPrefs=Object.assign({corner8:0,blur8:32,font8:17,preset7:null,hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,playerSkin:"",skin:"ahorro",amoled:false,dynamic:true,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080},get('nova-ui',{}));
 const skins7=['classic','comic','ahorro','flow'];
 if(!novaPrefs.seven||!skins7.includes(novaPrefs.skin)){
  novaPrefs.seven=true;novaPrefs.skin='classic';novaPrefs.playerSkin='';
@@ -167,7 +167,36 @@ window.hbBack=()=>{
  return scopedBack()
 };
 window.hbOpenUpdates87=()=>{const open=()=>mounted?window.hbp('bell'):$('bell').click();if($('hbIntro'))document.addEventListener('hbIntroDone85',open,{once:true});else open()};
+function mixPool8(groups,active,playable){
+ const known=new Set(groups.history.slice(0,12).map(t=>t.url)),seen=new Set([active?.url]);
+ const draw=items=>{
+   const pool=items.filter(t=>{if(!t?.url||seen.has(t.url)||!playable(t))return false;seen.add(t.url);return true});
+   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+   return pool
+ };
+ const fresh=draw(groups.suggested.filter(t=>!known.has(t.url)));
+ const more=draw([...groups.suggested,...groups.favorites,...groups.top,...groups.downloads,...groups.history,...groups.local]);
+ const result=[];
+ while(result.length<30&&(fresh.length||more.length)){
+   const source=fresh.length&&(result.length%4!==3||!more.length)?fresh:more;
+   let i=source.findIndex(t=>!result.length||t.artist!==result.at(-1).artist);
+   result.push(...source.splice(Math.max(i,0),1))
+ }
+ return result
+}
 window.hbp=(cmd,arg='',from=route)=>{
+ if(cmd==='player8'){
+   const change=JSON.parse(arg);
+   if(!['classic','vinyl','flow','clock','wheel','sleeve','ahorro'].includes(change.playerSkin))return;
+   for(const k of ['playerSkin','corner8','blur8','font8','inline6'])if(k in change)novaPrefs[k]=change[k];
+   put('nova-ui',novaPrefs);applyNova();sync();return
+ }
+ if(cmd==='mix8'){
+   const batch=mixPool8(groups(),current,canPlay);
+   if(batch.length){pick(batch[0],batch);showNative('Reproductor')}
+   else{if(window.hbConnected!==false)recommend();N?.notice4?.('Aún no hay recomendaciones disponibles. Prueba de nuevo en unos segundos.')}
+   return
+ }
  if(cmd==='requestLines6'){flowId='';if(current)flowTrack(current);return}
  if(cmd==='export4'){N?.exportPerf(JSON.stringify(novaCopy()));return}
  if(cmd==='import4'){N?.import4();return}

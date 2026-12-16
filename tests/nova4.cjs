@@ -28,6 +28,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  assert.deepEqual(errors,[]);
  await page.evaluate(()=>{current={url:"https://youtu.be/12345678901",title:"Error"};queue=[current,{url:"https://youtu.be/22222222222",title:"Next"}];index=0;window.playAttempts=0;start=()=>{playAttempts++};receive("audioError","Error de audio 1004 · prueba")});
  await page.waitForTimeout(1200);assert.equal(await page.evaluate(()=>window.playAttempts),0);assert.deepEqual(errors,[]);
+ const js=require('node:fs').readFileSync("app/src/main/assets/performance.js","utf8");
+ const pool=Function(js.slice(js.indexOf('function mixPool8'),js.indexOf('window.hbp=(cmd'))+';return mixPool8')();
+ const songs=Array.from({length:60},(_,i)=>({url:String(i),artist:String(i%4)}));
+ const picked=pool({suggested:songs,favorites:songs,top:[],local:[],downloads:[],history:songs.slice(0,10)},songs[10],t=>t.url!=="11");
+ assert.equal(picked.length,30);assert.equal(new Set(picked.map(t=>t.url)).size,30);
+ assert.ok(Number(picked[0].url)>11);assert.ok(!picked.some(t=>['10','11'].includes(t.url)));
  const switches=await page.evaluate(()=>{
    let interrupted=0;
    for(const k of ['launcherStyle84','play','pause','stop','toggle'])Native[k]=()=>interrupted++;
