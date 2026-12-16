@@ -25,6 +25,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.3'
+      - name: Test Nova lyrics gestures
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nova" --ignore-scripts playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/nova/node_modules" node tests/nova.cjs
       - name: Validate and assemble
         run: |
           set -eu
