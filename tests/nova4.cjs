@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'});
+ const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'})});
  try{
  const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -46,14 +46,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    hbp('nova',JSON.stringify(['intro',false]));
    for(const id of ['classic','comic','flow','ahorro']){
      hbp('skin',id);
-     if(current!==track)throw Error('Track changed '+id);
-     if(id==='comic'){
-       openView('settings');
-       if(!model4.shared)throw Error('Shared settings');
-       hbp('returnLegacy');
-     }
-     if(model4.style!==id||model4.nova.intro!==false)throw Error('Style '+id);
+     if(model4.style!=='nova12')throw Error('A previous UI was mounted');
    }
+   hbp('nova',JSON.stringify(['accent12','Iris']));
+   hbp('nova',JSON.stringify(['disc12',false]));
+   if(current!==track||model4.nova.accent12!=='Iris'||model4.nova.disc12!==false)throw Error('Appearance interrupted playback');
+   const whenPlaying=current;
+   hbp('saveTrack12',JSON.stringify(['favorites','https://youtu.be/12345678901','','Guardadas']));
+   hbp('export4');
+   if(!backup.playlists.some(p=>p.name==='Guardadas'&&p.tracks[0].title==='Prueba')||current!==whenPlaying)throw Error('Context action');
    return interrupted;
  });
  assert.equal(switches,0);assert.deepEqual(errors,[]);
@@ -75,6 +76,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  });
  assert.deepEqual(back10,['Opening 0','Opening 2']);
  assert.deepEqual(errors,[]);
- console.log('Nova 5 full WebView shell, audio options and backup merge OK');
+ console.log('Nova 12 controls, audio options and backup merge OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'});
+ const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'})});
  try{
  const page=await browser.newPage({hasTouch:true,viewport:{width:390,height:844}});
  await page.setContent(`<style>#immersive{position:fixed;inset:0}#hbVideoLyrics57{position:absolute;left:20px;bottom:30px}</style>

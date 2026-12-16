@@ -10,11 +10,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class Flow6Test {
+ static void tap(Instrumentation ins,int x,int y)throws Exception{
+   android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+x+" "+y);
+   try(java.io.InputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){in.read();}
+ }
  static void capture(Instrumentation ins,String title)throws Exception{
    android.graphics.Bitmap bmp=ins.getUiAutomation().takeScreenshot();
    assertNotNull(bmp);
    android.content.ContentValues values=new android.content.ContentValues();
-   values.put("_display_name","nova8-"+title+".png");
+   values.put("_display_name","nova12-"+title+".png");
    values.put("mime_type","image/png");
    android.content.ContentResolver resolver=ins.getTargetContext().getContentResolver();
    android.net.Uri uri=resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
@@ -64,36 +68,26 @@ public class Flow6Test {
    Thread.sleep(6000);
    ins.waitForIdleSync();
    JSONObject song=new JSONObject().put("image","file:///android_asset/mix1.png").put("title","Luz de madrugada").put("artist","HiKibi").put("id","local:demo");
-   JSONObject cfg=new JSONObject().put("skin","flow").put("inline6",true);
-   JSONObject m=new JSONObject().put("style","classic").put("current",song).put("nova",cfg);
+   JSONObject cfg=new JSONObject().put("accent12","Menta").put("inline6",true);
+   JSONObject m=new JSONObject().put("style","nova12").put("current",song).put("nova",cfg);
    org.json.JSONArray list=new org.json.JSONArray().put(song);
-   for(int n=2;n<=4;n++)list.put(new JSONObject().put("title","Canción "+n).put("artist","HiKibi").put("id","local:"+n).put("image","file:///android_asset/mix"+n+".png"));
-   m.put("history",list).put("suggested",list).put("name","Josua");
+   String[] titles={"","", "Otra dimensión", "Satélite", "Días de verano"};
+   for(int n=2;n<=4;n++)list.put(new JSONObject().put("title",titles[n]).put("artist","HiKibi").put("liked",n==2).put("id","local:"+n).put("image","file:///android_asset/mix"+n+".png"));
+   m.put("history",list).put("suggested",list).put("name","Nova").put("favorites",list).put("downloads",list).put("lists",new org.json.JSONArray().put(new JSONObject().put("id","fav").put("name","Mis favoritas").put("count",4))).put("artists",new org.json.JSONArray().put(new JSONObject().put("name","HiKibi").put("image","file:///android_asset/mix2.png")));
    String lyrics=new JSONObject().put("title","Cielo").put("raw","[00:01.00]Primera\n[00:04.00]Segunda").toString();
    ins.runOnMainSync(()->{a.acceptLines6(lyrics);a.tick6(false,1500,true,null);});
    assertEquals("Primera",a.getLine6());
-   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","Reproductor","wheel","vinyl"}){
-    boolean style=route.equals("wheel")||route.equals("vinyl");
-    cfg.put("playerSkin",style?route:"classic");
+   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Importar","Artistas","Coleccion:downloads","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","AjustesLetras","Temporizador","Cola","Reproductor"}){
     boolean lab=route.equals("Ecualizador")||route.equals("Efectos de audio")||route.equals("Transición");
     if(lab)ins.runOnMainSync(()->a.setLab7(route));
-    String json=m.put("route",lab?"Audio":style?"Reproductor":route).toString();
+    String json=m.put("route",lab?"Audio":route).toString();
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
-    if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes")||route.equals("Iconos"))capture(ins,route);
-    if(style)capture(ins,route+"-activo");
-    if(route.equals("Biblioteca"))capture(ins,"Biblioteca");
-    if(route.equals("vinyl")){
-     ins.runOnMainSync(()->a.showNotice11("No se pudo reproducir: Got HTML document expected JSON https://example.com"));
-     Thread.sleep(550);capture(ins,"Aviso");
-    }
-    if(route.equals("vinyl")){
-     ins.runOnMainSync(()->a.clockPerf(71000,205000,false));Thread.sleep(950);capture(ins,"vinyl-pausa");
-    }
+    capture(ins,route.replace("Coleccion:downloads","Descargas"));
     if(route.equals("Iconos")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      for(int x:new int[]{w*3/4,w/4}){
-      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+x+" "+(h*36/100))){
+      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+x+" "+(h*30/100))){
        new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
       }
       Thread.sleep(500);
@@ -109,20 +103,19 @@ public class Flow6Test {
        new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
      }
      Thread.sleep(850);
-     capture(ins,"Estilos");
-     assertTrue("Long press",a.getGallery8());
-     try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input swipe "+(w*8/10)+" "+h/2+" "+w/5+" "+h/2+" 430")){
-       new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
-     }
-     Thread.sleep(1100);
-     capture(ins,"Vinilo");
-     try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+w/2+" "+h/2)){
-       new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
-     }
-     Thread.sleep(600);
-     assertEquals("\"vinyl\"",js(ins,a,"return JSON.parse(localStorage.getItem('nova-ui')).playerSkin"));
-     Thread.sleep(350);
-     assertFalse(a.getGallery8());
+     capture(ins,"Personalizar");
+     assertTrue("Long press",a.getEditorOpen());
+     ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+     Thread.sleep(700);
+     assertFalse(a.getEditorOpen());
+     tap(ins,w-43*(int)Math.round(c.getResources().getDisplayMetrics().density), (int)(h*.09));
+     Thread.sleep(850);
+     capture(ins,"Opciones");
+     assertTrue("Track actions",a.getMenuVisible12());
+     ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+     Thread.sleep(650);
+     ins.runOnMainSync(()->a.showNotice11("No se pudo reproducir: Got HTML document expected JSON https://example.com"));
+     Thread.sleep(550);capture(ins,"Aviso");
     }
     ins.runOnMainSync(()->{
      assertFalse(a.isFinishing());assertFalse(a.isDestroyed());

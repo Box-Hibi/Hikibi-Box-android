@@ -53,6 +53,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.json.JSONArray
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 open class PerfHost: ComponentActivity() {
     companion object {
         @Volatile private var sharedHttp:okhttp3.OkHttpClient?=null
@@ -67,8 +68,8 @@ open class PerfHost: ComponentActivity() {
     private val artCache = object:android.util.LruCache<String,Bitmap>(8*1024*1024){
         override fun sizeOf(key:String,value:Bitmap):Int = value.allocationByteCount
     }
-    @Composable private fun AsyncImage(url:String,description:String?,mod:Modifier,contentScale:ContentScale) {
-        val target=if(skin=="ahorro"&&page!="Reproductor")160 else if(page=="Reproductor"||page=="Inicio"&&(classic7||skin=="flow")&&url==song?.optString("image")) resources.displayMetrics.widthPixels.coerceIn(720,1440) else 384
+    @Composable private fun AsyncImage(url:String,description:String?,mod:Modifier,contentScale:ContentScale,large:Boolean=false) {
+        val target=if(large) resources.displayMetrics.widthPixels.coerceIn(640,1280) else 320
         val cacheId=target.toString()+url
         if(url.isEmpty())return
         key(cacheId) {
@@ -99,12 +100,12 @@ open class PerfHost: ComponentActivity() {
                 }
             }
             bitmap?.let{art->
-                if(skin!="ahorro"&&(page=="Reproductor"||page=="Inicio")&&url==song?.optString("image")){
+                if(large){
                     val reveal=remember(art){Animatable(0f)}
                     LaunchedEffect(art){
                         val mini=withContext(Dispatchers.Default){Bitmap.createScaledBitmap(art,1,1,true).getPixel(0,0)}
-                        artTone=androidx.compose.ui.graphics.lerp(Color(mini),Color.White,.54f)
-                        reveal.animateTo(1f,tween(220))
+                        if(url==song?.optString("image"))artTone=androidx.compose.ui.graphics.lerp(Color(mini),Color.White,.53f)
+                        if(motion)reveal.animateTo(1f,tween(225)) else reveal.snapTo(1f)
                     }
                     Image(art.asImageBitmap(),description,mod.graphicsLayer{this.alpha=reveal.value},contentScale=contentScale)
                 }else Image(art.asImageBitmap(),description,mod,contentScale=contentScale)
@@ -115,31 +116,24 @@ open class PerfHost: ComponentActivity() {
     private lateinit var layer: ComposeView
     private var model by mutableStateOf(JSONObject())
     private var page by mutableStateOf("Inicio")
-    private var origin by mutableStateOf("Inicio")
-    private var collectionOrigin by mutableStateOf("Inicio")
     private var query by mutableStateOf("")
-    private var section by mutableStateOf("favorites")
-    private var auxOrigin by mutableStateOf("Inicio")
-    private var menuOpen by mutableStateOf(false)
-    private var addOpen by mutableStateOf(false)
     private var newOpen by mutableStateOf(false)
+    private var addOpen by mutableStateOf(false)
     private var newForSong by mutableStateOf(false)
     private var removeId by mutableStateOf<String?>(null)
     private val clock = mutableIntStateOf(0)
     private val length = mutableIntStateOf(0)
     private var running by mutableStateOf(false)
     private var composeShown by mutableStateOf(false)
-    private val deck get()=false
     private val nova get()=model.optJSONObject("nova")?:JSONObject()
-    private var artTone by mutableStateOf(Color(0xFFC8B2FF))
-    private val black get()=!light&&(style5 in listOf("classic","pure","flow","wheel")||nova.optBoolean("amoled"))
+    private var artTone by mutableStateOf(Color(0xFF9BF4D7))
     private fun option(key:String,v:Any){send("nova",JSONArray().put(key).put(v).toString())}
     open fun spectrum10(enabled:Boolean):FloatArray=FloatArray(0)
     @Composable private fun Bands10(){
         var levels by remember{mutableStateOf(FloatArray(0))}
-        LaunchedEffect(running,composeShown,gallery8){
+        LaunchedEffect(running,composeShown,editorOpen){
             try{
-                if(running&&composeShown&&!gallery8)while(true){levels=spectrum10(true);kotlinx.coroutines.delay(55)}
+                if(running&&composeShown&&!editorOpen)while(true){levels=spectrum10(true);kotlinx.coroutines.delay(55)}
             }finally{spectrum10(false);levels=FloatArray(0)}
         }
         Canvas(Modifier.fillMaxWidth().height(40.dp)){
@@ -156,38 +150,84 @@ open class PerfHost: ComponentActivity() {
         super.onTrimMemory(level)
         if(level>=20)artCache.evictAll() else if(level>=10)artCache.trimToSize(2*1024*1024)
     }
-    private val names5=mapOf("sleeve" to "Arco","clock" to "Tiempo","classic" to "Clásica","comic" to "Cómic","ahorro" to "Ahorro","flow" to "Flow","wheel" to "Rueda","vinyl" to "Vinilo")
-    private val classic7 get()=skin=="classic"
-    private val skin get()=model.optString("style","ahorro")
-    private val style5 get()=if(page=="Reproductor")nova.optString("playerSkin").ifBlank{skin}.let{if(it=="flow")"classic" else it} else skin
-    private val title5 get()=names5[skin]?:"Nova"
-    private fun color5(key:String)=when(key){
-        "sakura"->Color(0xFFFFA3CA)
-        "studio"->Color(0xFF7CF7B6)
-        "vinyl"->Color(0xFFF6B476)
-        "classic","pure","flow","wheel"->Color.White
-        "aurora"->Color(0xFF76E0F6)
-        else->Color(0xFFC8B2FF)
+    // A single presentation. These are visual preferences, independent of the audio state.
+    private val swatches = linkedMapOf(
+        "Menta" to Color(0xFF94F3D5), "Glaciar" to Color(0xFF97D6FF),
+        "Iris" to Color(0xFFC2ABFF), "Sakura" to Color(0xFFFFA9CF),
+        "Ámbar" to Color(0xFFFFC183), "Plata" to Color(0xFFE7EDF9)
+    )
+    private val motion get()=nova.optBoolean("motion12",true)&&android.animation.ValueAnimator.areAnimatorsEnabled()
+    private val accent get()=if(nova.optBoolean("dynamic",false)&&song?.optString("image").orEmpty().isNotEmpty())artTone
+        else swatches[nova.optString("accent12")]?:swatches.values.first()
+    private val panel=Color(0xFF191C23)
+    private val surface2 get()=androidx.compose.ui.graphics.lerp(panel,accent,.13f)
+    private val ink=Color(0xFFF7F9FF)
+    private val dim=Color(0xFFB0B6C3)
+    private val line=Color(0xFF383D47)
+    private val contrast=Color(0xFF0D1517)
+    private val dark get()=if(nova.optBoolean("amoled"))Color.Black else Color(0xFF090B10)
+    private val corner get()=nova.optInt("round6",24).coerceIn(8,36)
+    private val shape get()=RoundedCornerShape(corner.dp)
+    private val glass get()=nova.optInt("glass12",72).coerceIn(0,100)*.01f
+    private fun Modifier.card(bg:Color,round:Int=12):Modifier {
+        val r=RoundedCornerShape((corner*round/12f).coerceIn(6f,34f).dp)
+        val g=glass
+        if(g==0f)return clip(r).background(bg)
+        return clip(r).background(Brush.linearGradient(listOf(
+            androidx.compose.ui.graphics.lerp(bg,Color.White,.075f*g),
+            bg.copy(1f-.11f*g),androidx.compose.ui.graphics.lerp(bg,dark,.30f*g))))
+            .border(1.dp,Brush.linearGradient(listOf(ink.copy(.27f*g),ink.copy(.046f*g),ink.copy(.105f*g))),r)
     }
-    private val light get()=false
-    private val accent get()=if(light)Color(0xFF5931B3) else if(style5 in listOf("classic","flow","wheel","studio","vinyl","sakura","pure"))color5(style5) else if(nova.optBoolean("dynamic",true))artTone else Color(0xFFC8B2FF)
-    private val panel get()=if(light)Color(0xFFFFFFFF) else if(style5 in listOf("classic","pure","flow","wheel"))Color(0xFF111111) else if(style5=="ahorro")Color(0xFF1C1B28) else androidx.compose.ui.graphics.lerp(Color.Black,color5(style5),.14f)
-    private val surface2 get()=if(light)Color(0xFFEBE5FA) else androidx.compose.ui.graphics.lerp(panel,accent,.13f)
-    private val ink get()=if(light)Color(0xFF201B33) else Color(0xFFFAF7FF)
-    private val dark get()=if(light)Color(0xFFF6F3FC) else if(black&&!classic7)Color.Black else if(classic7)Color(0xff0c0c10) else if(style5=="ahorro")Color(0xFF0E0D15) else androidx.compose.ui.graphics.lerp(Color.Black,color5(style5),.06f)
-    private val dim get()=if(light)Color(0xFF645D75) else Color(0xFFC0BCC5)
-    private val line get()=if(light)Color(0xFFDDD7ED) else Color(0xFF383348)
-    private val contrast get()=if(light)Color.White else Color(0xFF21133C)
-    private val shape get()=RoundedCornerShape(when(skin){"comic"->18.dp;"ahorro"->15.dp;"flow"->32.dp;else->23.dp})
-    private fun Modifier.card(bg:Color,round:Int=8):Modifier {
-        val r=RoundedCornerShape((round+7).dp)
-        return when(skin){
-            "classic"->clip(shape).background(Brush.linearGradient(listOf(Color(0xff292930),bg,Color(0xff16161a)))).border(1.dp,Color.White.copy(.12f),shape)
-            "comic"->clip(shape).background(Color(0xff291a35)).border(2.dp,Color(0xffffba45),shape)
-            "flow"->clip(shape).background(Brush.horizontalGradient(listOf(Color(0xff28213d),Color(0xff13121d))))
-            else->clip(r).background(bg)
+    private fun Modifier.pill(filled:Boolean=false):Modifier {
+        val base=if(filled)accent else panel
+        val g=glass
+        return clip(CircleShape).background(Brush.verticalGradient(listOf(
+            androidx.compose.ui.graphics.lerp(base,Color.White,if(filled).38f*g else .11f*g),
+            base.copy(if(filled)1f else 1f-.14f*g))))
+            .border(1.dp,Color.White.copy(.15f*g),CircleShape)
+    }
+    private val tabs=linkedMapOf("Inicio" to "home","Buscar" to "search","Biblioteca" to "library","Ajustes" to "settings")
+    private val trail=mutableListOf<String>()
+    val menuVisible12 get()=selected!=null
+    var editorOpen by mutableStateOf(false)
+    private data class Selection(val source:String,val track:JSONObject)
+    private var selected by mutableStateOf<Selection?>(null)
+    private var playlistTarget by mutableStateOf<Selection?>(null)
+    private fun go(to:String){
+        if(to==page)return
+        if(to in tabs){trail.clear();if(to!="Inicio")trail.add("Inicio")}
+        else if(to in trail){while(trail.isNotEmpty()&&trail.removeAt(trail.lastIndex)!=to){}}
+        else trail.add(page)
+        page=to
+    }
+    private fun auxiliary(target:String){if(target=="Audio")lab7="Hibi Audio";go(target)}
+    private fun openCollection(kind:String)=go("Coleccion:"+kind)
+    private fun player()=go("Reproductor")
+    fun backPerf():Boolean {
+        if(!composeShown)return false
+        when {
+            editorOpen -> editorOpen=false
+            newOpen -> newOpen=false
+            addOpen -> addOpen=false
+            selected!=null -> selected=null
+            removeId!=null -> removeId=null
+            info6 -> info6=false
+            page=="Audio"&&lab7!="Hibi Audio" -> lab7="Hibi Audio"
+            trail.isNotEmpty()->page=trail.removeAt(trail.lastIndex)
+            page!="Inicio" ->page="Inicio"
+            else ->moveTaskToBack(true)
         }
+        return true
     }
+    private fun select(kind:String,t:JSONObject){
+        if(!model.optBoolean("online",true)&&!t.optBoolean("saved")&&!t.optString("id").startsWith("local:")){
+            showNotice11("Esta canción no está disponible sin conexión");return
+        }
+        send("select",JSONArray().put(kind).put(t.optString("id")).toString())
+        player()
+    }
+    private fun more(t:JSONObject,kind:String=""){selected=Selection(kind,t)}
+
     private var notice11 by mutableStateOf("")
     private var retry11 by mutableStateOf(false)
     private var serial11 by mutableIntStateOf(0)
@@ -222,12 +262,12 @@ open class PerfHost: ComponentActivity() {
             var text by remember{mutableStateOf(message)};SideEffect{if(message.isNotBlank())text=message}
             Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal=12.dp,vertical=9.dp),contentAlignment=Alignment.TopCenter){
                 Row(Modifier.widthIn(max=460.dp).shadow(14.dp,CircleShape).clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(Color(0xff352a27),Color(0xff1b1b21))))
+                    .background(Brush.horizontalGradient(listOf(surface2,panel)))
                     .border(1.dp,Color.White.copy(.16f),CircleShape).clickable{notice11=""}.padding(horizontal=13.dp,vertical=9.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
-                    Glyph(if(retry11)"audio" else "brand",orange9,23)
+                    Glyph(if(retry11)"audio" else "brand",accent,23)
                     Box(Modifier.weight(1f,false)){Label(text,13,Color.White,2,translate=false)}
-                    if(retry11)Box(Modifier.clip(CircleShape).background(orange9).clickable{notice11="";send("play","resume")}.padding(11.dp)){
+                    if(retry11)Box(Modifier.clip(CircleShape).background(accent).clickable{notice11="";send("play","resume")}.padding(11.dp)){
                         Label("Reintentar",12,Color.Black)
                     }
                 }
@@ -253,7 +293,7 @@ open class PerfHost: ComponentActivity() {
     fun statePerf(raw:String,show:Boolean) {
         if (raw.isEmpty()) {
             composeShown=false
-            artCache.evictAll()
+
             layer.visibility=View.GONE
             webLayer.visibility=View.VISIBLE
             return
@@ -266,10 +306,8 @@ open class PerfHost: ComponentActivity() {
         rowCache.clear()
         model=next
         if(show) {
-            if(next.optBoolean("shared")&&next.optString("route")=="Audio"&&page!="Audio")auxOrigin="Inicio"
-            page=next.optString("route","Inicio")
-            if(page=="Reproductor"&&origin=="Reproductor")origin="Inicio"
-            if(next.optBoolean("showStyles9")&&page=="Reproductor")openGallery8()
+            val dest=next.optString("route","Inicio")
+            if(page!=dest)go(dest)
             composeShown=true
             webLayer.visibility=View.GONE
             layer.visibility=View.VISIBLE
@@ -278,31 +316,6 @@ open class PerfHost: ComponentActivity() {
     private fun send(action:String,value:String=""){
         if(action in setOf("play","next","prev","like","shuffle","repeat","downloadAction")&&nova.optBoolean("haptic",true))layer.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         webLayer.evaluateJavascript("window.hbp("+JSONObject.quote(action)+","+JSONObject.quote(if(action=="play"&&value.isBlank())(if(running)"pause" else "resume") else value)+","+JSONObject.quote(page)+")",null)
-    }
-    fun backPerf():Boolean {
-        if(!composeShown)return false
-        if(gallery8){closeGallery8();return true}
-        if(page=="Audio"&&lab7!="Hibi Audio"){lab7="Hibi Audio";return true}
-        if(menuOpen){menuOpen=false;return true};if(addOpen){addOpen=false;return true};if(newOpen){newOpen=false;return true};if(removeId!=null){removeId=null;return true}
-        if(page=="Reproductor"&&model.optBoolean("comicPlayer9")){send("returnLegacy");return true}
-        if(page in sub9){page="Ajustes";return true}
-        if(page.startsWith("Coleccion:")){page=collectionOrigin;return true}
-        if(model.optBoolean("shared")&&page=="Audio"&&auxOrigin=="Inicio"){send("returnLegacy");return true}
-        if(model.optBoolean("shared")&&page=="Ajustes"){send("returnLegacy");return true}
-        when(page){
-            "Reproductor" -> page=origin
-            "Inicio" -> moveTaskToBack(true)
-            "Interfaz" -> page="Ajustes"
-            "Audio","Temporizador","Importar","Cola","AjustesLetras","Idioma" -> page=auxOrigin
-            else -> page="Inicio"
-        }
-        return true
-    }
-    private fun openCollection(kind:String){collectionOrigin=page;page="Coleccion:"+kind}
-    private fun auxiliary(target:String){if(target=="Audio")lab7="Hibi Audio";auxOrigin=page;page=target}
-    private fun player(){
-        if(page!="Reproductor")origin=page
-        page="Reproductor"
     }
     private val rowCache=mutableMapOf<String,List<JSONObject>>()
     private fun list(key:String):List<JSONObject>{
@@ -318,46 +331,10 @@ open class PerfHost: ComponentActivity() {
         return s
     }
     @Composable private fun Label(s:String,size:Int=14,color:Color=ink,lines:Int=1,mono:Boolean=false,translate:Boolean=true){
-        Text(if(translate)translated86(s) else s,color=color,fontSize=size.sp,fontWeight=if(size>=23)FontWeight.ExtraBold else if(size>=15)FontWeight.SemiBold else FontWeight.Medium,
-            fontFamily=FontFamily.SansSerif,letterSpacing=if(size>=28)(-1).sp else 0.sp,maxLines=lines,overflow=TextOverflow.Ellipsis)
+        Text(if(translate)translated86(s) else s,color=color,lineHeight=(size*1.21f).sp,fontSize=size.sp,fontWeight=if(size>=23)FontWeight.ExtraBold else if(size>=15)FontWeight.SemiBold else FontWeight.Medium,
+            fontFamily=if(mono)FontFamily.Monospace else FontFamily.SansSerif,letterSpacing=if(size>=28)(-1).sp else 0.sp,maxLines=lines,overflow=TextOverflow.Ellipsis)
     }
     @Composable private fun Tag(s:String,color:Color=accent){Text(translated86(s),fontSize=10.sp,fontWeight=FontWeight.Bold,color=color,letterSpacing=1.4.sp)}
-    @Composable private fun Chip(s:String,selected:Boolean=false,onClick:()->Unit){
-        Box(Modifier.card(if(selected)surface2 else panel,18).clickable(onClick=onClick)
-            .heightIn(min=44.dp).padding(horizontal=11.dp,vertical=8.dp),contentAlignment=Alignment.Center){
-            Label(s,12,if(selected)accent else dim)
-        }
-    }
-    @Composable private fun RowBar(content:@Composable RowScope.()->Unit){
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically,content=content)
-    }
-    @Composable private fun Cover(item:JSONObject,mod:Modifier){
-        Box(mod.aspectRatio(1f).clip(shape).background(Color(0xff222229)),contentAlignment=Alignment.Center){
-            Spacer(Modifier.size(2.dp))
-            AsyncImage(item.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)
-        }
-    }
-    @Composable private fun Song(item:JSONObject,kind:String,mini:Boolean=false){
-        Row(Modifier.fillMaxWidth().then(if(mini)Modifier.padding(vertical=5.dp) else Modifier.padding(vertical=8.dp)),
-            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-            Row(Modifier.weight(1f).clickable{
-                if(!mini)send("select",JSONArray().put(kind).put(item.optString("id")).toString())
-                player()
-            },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                Cover(item,Modifier.size(if(mini)46.dp else 54.dp).clip(RoundedCornerShape(15.dp)))
-                Column(Modifier.weight(1f)){
-                    Label(item.optString("title"),14,if(item.optString("id")==song?.optString("id"))accent else ink,translate=false)
-                    Label(item.optString("artist"),12,dim,translate=false)
-                }
-            }
-            if(mini){
-                if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=390)KeyButton("prev","Anterior",false,38){send("prev")}
-                KeyButton(if(running)"pause" else "play","Reproducir o pausar",true,40){send("play")}
-                KeyButton("next","Siguiente",false,36){send("next")}
-            }else if(kind=="downloads"){KeyButton("trash","Eliminar descarga",false,38){removeId=item.optString("id")}}else Box(Modifier.size(34.dp).clickable{send("favoriteTrack",JSONArray().put(kind).put(item.optString("id")).toString())},contentAlignment=Alignment.Center){Glyph(if(item.optBoolean("liked"))"heartFilled" else "heart",if(item.optBoolean("liked"))accent else dim,20,if(item.optBoolean("liked"))"Quitar de favoritos" else "Favorito")}
-        }
-        if(!mini&&!classic7)HorizontalDivider(color=line)
-    }
     @Composable private fun Glyph(id:String,tint:Color,dp:Int=24,desc:String?=null) {
         val res=when(id){
             "video"->R.drawable.ah_video
@@ -372,116 +349,29 @@ open class PerfHost: ComponentActivity() {
             "back"->R.drawable.ah_back
             "link"->R.drawable.ah_link
             "trash"->R.drawable.ah_trash
-            "home" -> if(deck) R.drawable.c2_deck_home else R.drawable.c2_classic_home
-"search" -> if(deck) R.drawable.c2_deck_search else R.drawable.c2_classic_search
-"library" -> if(deck) R.drawable.c2_deck_library else R.drawable.c2_classic_library
-"user" -> if(deck) R.drawable.c2_deck_user else R.drawable.c2_classic_user
-"lyrics" -> if(deck) R.drawable.c2_deck_lyrics else R.drawable.c2_classic_lyrics
-"settings" -> if(deck) R.drawable.c2_deck_settings else R.drawable.c2_classic_settings
-"heart" -> if(deck) R.drawable.c2_deck_heart else R.drawable.c2_classic_heart
+            "home" -> R.drawable.c2_classic_home
+"search" -> R.drawable.c2_classic_search
+"library" -> R.drawable.c2_classic_library
+"user" -> R.drawable.c2_classic_user
+"lyrics" -> R.drawable.c2_classic_lyrics
+"settings" -> R.drawable.c2_classic_settings
+"heart" -> R.drawable.c2_classic_heart
 "heartFilled" -> R.drawable.ah_heart_filled87
-"prev" -> if(deck) R.drawable.c2_deck_prev else R.drawable.c2_classic_prev
-"play" -> if(deck) R.drawable.c2_deck_play else R.drawable.c2_classic_play
-"pause" -> if(deck) R.drawable.c2_deck_pause else R.drawable.c2_classic_pause
-"next" -> if(deck) R.drawable.c2_deck_next else R.drawable.c2_classic_next
-"more" -> if(deck) R.drawable.c2_deck_more else R.drawable.c2_classic_more
-"shuffle" -> if(deck) R.drawable.c2_deck_shuffle else R.drawable.c2_classic_shuffle
-"repeat" -> if(deck) R.drawable.c2_deck_repeat else R.drawable.c2_classic_repeat
-"grab" -> if(deck) R.drawable.c2_deck_grab else R.drawable.c2_classic_grab
-"bell" -> if(deck) R.drawable.c2_deck_bell else R.drawable.c2_classic_bell
+"prev" -> R.drawable.c2_classic_prev
+"play" -> R.drawable.c2_classic_play
+"pause" -> R.drawable.c2_classic_pause
+"next" -> R.drawable.c2_classic_next
+"more" -> R.drawable.c2_classic_more
+"shuffle" -> R.drawable.c2_classic_shuffle
+"repeat" -> R.drawable.c2_classic_repeat
+"grab" -> R.drawable.c2_classic_grab
+"bell" -> R.drawable.c2_classic_bell
             else->R.drawable.c2_brand
         }
         Icon(painterResource(res),desc,Modifier.size(dp.dp),tint=tint)
     }
-    @Composable private fun KeyButton(id:String,label:String,selected:Boolean=false,sz:Int=40,fn:()->Unit){
-        Box(Modifier.size(sz.dp).clip(if(selected)CircleShape else shape)
-            .background(if(selected)accent else Color.Transparent).clickable(onClick=fn),contentAlignment=Alignment.Center){
-            Glyph(id,if(selected)contrast else ink,if(sz>50)30 else 22,label)
-        }
-    }
-    @Composable private fun Navigation(){
-        if(!classic7)HorizontalDivider(color=line)
-        Row(Modifier.fillMaxWidth().padding(vertical=5.dp).then(if(classic7||skin=="flow")Modifier.card(panel,24).padding(4.dp) else Modifier),verticalAlignment=Alignment.CenterVertically){
-            listOf("Inicio" to "home","Buscar" to "search","Biblioteca" to "library","Ajustes" to "settings").forEach{(tab,id)->
-                val sel=page==tab||classic7&&page=="Audio"&&tab=="Ajustes"
-                val target by animateColorAsState(if(sel&&classic7)orange9 else if(sel)surface2 else Color.Transparent,tween(260),label="Destino")
-                Column(Modifier.weight(1f).height(if(classic7)48.dp else 54.dp).clip(if(classic7)CircleShape else shape).background(target).clickable{
-                    page=tab
-                },verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-                    Glyph(id,if(sel&&classic7)Color.Black else if(sel)accent else dim,21,tab)
-                    if(!classic7||sel){Spacer(Modifier.height(2.dp));Label(tab,10,if(classic7)Color.Black else if(sel)accent else dim)}
-                }
-            }
-        }
-    }
-    @Composable private fun PerfApp(){
-        BackHandler{backPerf()}
-        LaunchedEffect(page){if(page!="Reproductor")gallery8=false;send("route",page)}
-        MaterialTheme(colorScheme=if(light)lightColorScheme(primary=accent,background=dark,surface=panel,onSurface=ink) else darkColorScheme(primary=accent,background=dark,surface=panel,onSurface=ink)){
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(if(classic7&&page!="Reproductor")Color(0xff221b1b) else if(black)Color.Black else if(page=="Reproductor"&&!light)androidx.compose.ui.graphics.lerp(dark,accent,.23f) else panel,dark,dark))).windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal=if(classic7&&(page=="Inicio"||page=="Reproductor"))0.dp else 16.dp)){
-                ImportProgress86()
-                if(page in sub9){Section9()}else if(page in listOf("Interfaz","Temporizador","Importar","Cola","AjustesLetras","Idioma")||page.startsWith("Coleccion:")){
-                    when(page){
-                        "Interfaz"->StyleScreen()
-                        "Audio"->AudioScreen()
-                        "Temporizador"->TimerScreen()
-                        "Importar"->ImportScreen()
-                        "AjustesLetras"->LyricsSettings()
-                        "Idioma"->LanguageScreen()
-                        "Cola"->CollectionScreen("upNext","A continuación")
-                        else->CollectionScreen(page.substringAfter(":"),collectionTitle(page.substringAfter(":")))
-                    }
-                }else if(page=="Reproductor"){
-                    val t=song
-                    if(t==null){Label(clean11(model.optString("status")).ifBlank{"Elige una canción"},18,dim);Chip("Volver"){backPerf()}}
-                    else {
-                        val expansion=remember{Animatable(0f)}
-                        LaunchedEffect(Unit){expansion.animateTo(1f,tween(235))}
-                        Box(Modifier.fillMaxSize().graphicsLayer{alpha=expansion.value;translationY=(1f-expansion.value)*size.height*.12f}){Stage8(t)}
-                    }
-                }else{
-                    if(page=="Audio"||skin=="flow"&&page=="Inicio"&&nova.optBoolean("hero6",true)){}else if(classic7||page=="Ajustes"){
-                        if(page!="Inicio")Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
-                            if(page=="Ajustes"&&model.optBoolean("shared"))KeyButton("back","Volver"){backPerf()}
-                            Label(page,30);Spacer(Modifier.weight(1f))
-                            KeyButton("user","Perfil"){send("account")}
-                        }
-                    }else Row(Modifier.fillMaxWidth().padding(vertical=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                        if(model.optBoolean("shared"))KeyButton("back","Volver"){send("returnLegacy")} else Glyph("brand",accent,34,"HiKibi")
-                        Label(title5,23)
-                        Spacer(Modifier.weight(1f))
-                        
-                        KeyButton("bell","Notificaciones",false,44){send("bell")}
-                        KeyButton("social","Social",false,44){page="Social"}
-                        KeyButton("settings","Ajustes",page=="Ajustes",44){page="Ajustes"}
-                    }
-                    if(!model.optBoolean("online",true))Label("Sin conexión · Solo música guardada",12,dim)
-                    val saved=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-                    val fade8=remember(page,skin){Animatable(if(skin=="ahorro")1f else .05f)}
-                    LaunchedEffect(page,skin){if(skin!="ahorro")fade8.animateTo(1f,tween(410))}
-                    Box(Modifier.weight(1f).graphicsLayer{alpha=fade8.value;translationY=(1f-fade8.value)*36.dp.toPx();scaleX=.975f+.025f*fade8.value;scaleY=scaleX}){saved.SaveableStateProvider(page){
-                        when(page){"Audio"->AudioScreen();"Ajustes"->Preferences();"Artistas"->Artists();"Social"->Social();else->Browse()}
-                    }}
-                    song?.let{
-                        Column(Modifier.fillMaxWidth().padding(horizontal=if(classic7&&page=="Inicio")14.dp else 0.dp).clip(shape).background(Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.lerp(panel,artTone,.19f),panel))).border(1.dp,Color.White.copy(.12f),shape)){
-                        LinearProgressIndicator(progress={if(length.intValue>0)(clock.intValue.toFloat()/length.intValue).coerceIn(0f,1f) else 0f},modifier=Modifier.fillMaxWidth().height(3.dp),color=if(classic7)orange9 else accent,trackColor=panel)
-                        Box(Modifier.padding(horizontal=9.dp).pointerInput(Unit){
-                          var dx=0f;var dy=0f
-                          detectDragGestures(onDragStart={dx=0f;dy=0f},onDragEnd={
-                            if(abs(dx)>abs(dy)&&abs(dx)>52.dp.toPx())send(if(dx<0)"next" else "prev")
-                            else if(dy< -40.dp.toPx())player()
-                          }){_,d->dx+=d.x;dy+=d.y}
-                        }){Song(it,"",true)}
-                        }
-                    }
-                    if(!model.optBoolean("shared"))Box(Modifier.padding(horizontal=if(classic7&&page=="Inicio")14.dp else 0.dp)){Navigation()}
-                }
-                Details6();if(menuOpen)PlayerMenu()
-                if(addOpen)AddDialog()
-                if(newOpen)NewDialog()
-                removeId?.let{id->AlertDialog(onDismissRequest={removeId=null},title={Label("Eliminar descarga",22)},text={Label("Se eliminará la copia sin conexión, no la canción de tus playlists.",14,dim,3)},confirmButton={TextButton(onClick={send("removeDownload",id);removeId=null}){Label("Eliminar",14,accent)}},dismissButton={TextButton(onClick={removeId=null}){Label("Cancelar",14,dim)}})}
-            }
-        }
+    @Composable private fun RowBar(content:@Composable RowScope.()->Unit){
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically,content=content)
     }
     @Composable private fun ImportProgress86(){
         val state=model.optJSONObject("importState")?:return
@@ -496,29 +386,779 @@ open class PerfHost: ComponentActivity() {
             if(done>0)Label(if(total>0&&active) "$done / $total" else "$done canciones",12,dim)
         }
     }
-    @Composable private fun Title(title:String,sub:String){
-        Label(title,37,ink,2);Label(sub,13,dim,2)
-    }
     @Composable private fun Heading(s:String,action:String="",fn:()->Unit={}){
         Row(Modifier.fillMaxWidth().padding(top=13.dp,bottom=2.dp),verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.weight(1f)){Label(s,20)}
             if(action.isNotEmpty())TextButton(onClick=fn){Label(action,12,accent)}
         }
     }
+    @Composable private fun KeyButton(id:String,label:String,selected:Boolean=false,sz:Int=46,fn:()->Unit){
+        val source=remember{androidx.compose.foundation.interaction.MutableInteractionSource()}
+        val pressed by source.collectIsPressedAsState()
+        val scale by animateFloatAsState(if(pressed && motion).89f else 1f,spring(stiffness=640f),label="Pulsación")
+        Box(Modifier.size(sz.dp).graphicsLayer{scaleX=scale;scaleY=scale}
+            .then(if(selected)Modifier.pill(true) else Modifier.clip(CircleShape))
+            .clickable(interactionSource=source,indication=LocalIndication.current,onClick=fn),contentAlignment=Alignment.Center){
+            Glyph(id,if(selected)contrast else ink,if(sz>54)31 else if(sz>=48)25 else 22,label)
+        }
+    }
+    @Composable private fun Chip(s:String,selected:Boolean=false,onClick:()->Unit){
+        Box(Modifier.pill(selected).clickable(onClick=onClick).heightIn(min=43.dp)
+            .padding(horizontal=16.dp,vertical=9.dp),contentAlignment=Alignment.Center){
+            Label(s,13,if(selected)contrast else ink)
+        }
+    }
     @Composable private fun Setting(name:String,detail:String,icon:String="settings",fn:()->Unit){
-        Row(Modifier.fillMaxWidth().then(if(classic7||skin=="flow")Modifier.card(panel,12) else Modifier).clickable(onClick=fn).heightIn(min=56.dp).padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-            Glyph(icon,accent,21)
-            Column(Modifier.weight(1f)){Label(name,14);Label(detail,12,dim,2)}
-            Label("›",22,dim)
-        };if(!classic7)HorizontalDivider(color=line)
+        Row(Modifier.fillMaxWidth().card(panel,10).clickable(onClick=fn).heightIn(min=62.dp).padding(12.dp),
+            horizontalArrangement=Arrangement.spacedBy(13.dp),verticalAlignment=Alignment.CenterVertically){
+            Box(Modifier.size(39.dp).background(accent.copy(.09f),CircleShape),contentAlignment=Alignment.Center){Glyph(icon,accent,21)}
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                Label(name,15);if(detail.isNotBlank())Label(detail,12,dim,3)
+            }
+            Box(Modifier.rotate(180f)){Glyph("back",dim,17)}
+        }
     }
     @Composable private fun Toggle(name:String,detail:String,checked:Boolean,fn:(Boolean)->Unit){
-        Row(Modifier.fillMaxWidth().then(if(classic7||skin=="flow")Modifier.card(panel,12) else Modifier).heightIn(min=56.dp).padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-            Glyph("settings",accent,21)
-            Column(Modifier.weight(1f)){Label(name,14);Label(detail,12,dim,2)}
+        Row(Modifier.fillMaxWidth().card(panel,10).clickable{fn(!checked)}.padding(horizontal=15.dp,vertical=9.dp),
+            horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                Label(name,15,ink,2);if(detail.isNotBlank())Label(detail,12,dim,4)
+            }
             Switch(checked=checked,onCheckedChange=fn,colors=SwitchDefaults.colors(checkedThumbColor=contrast,checkedTrackColor=accent,uncheckedTrackColor=surface2,uncheckedBorderColor=line))
-        };if(!classic7)HorizontalDivider(color=line)
+        }
     }
+    @Composable private fun Cover(item:JSONObject,mod:Modifier,round:Dp=(corner*.58f).dp){
+        Box(mod.aspectRatio(1f).clip(RoundedCornerShape(round)).background(surface2),contentAlignment=Alignment.Center){
+            Glyph("brand",accent,24)
+            AsyncImage(item.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)
+        }
+    }
+    @Composable private fun Song(item:JSONObject,kind:String){
+        val active=item.optString("id")==song?.optString("id")
+        val dense=nova.optBoolean("compact12")
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).combinedClickable(
+            onLongClick={more(item,kind)},onClick={select(kind,item)}).padding(vertical=if(dense)4.dp else 8.dp),
+            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            Cover(item,Modifier.size(if(dense)44.dp else 54.dp))
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                Label(item.optString("title"),15,if(active)accent else ink,translate=false)
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    if(item.optBoolean("saved")){Glyph("download",accent,13,"Descargada");Spacer(Modifier.width(5.dp))}
+                    Label(item.optString("artist"),13,dim,translate=false)
+                }
+            }
+            if(item.optBoolean("liked"))Glyph("heartFilled",accent,16,"Favorita")
+            KeyButton("more","Opciones de "+item.optString("title")){more(item,kind)}
+        }
+    }
+    @Composable private fun Navigation(wide:Boolean){
+        val buttons:@Composable ()->Unit={
+            tabs.forEach{(label,id)->
+                val on=page==label
+                val mix by animateFloatAsState(if(on)1f else 0f,tween(if(motion)180 else 0),label="Pestaña")
+                val hue=androidx.compose.ui.graphics.lerp(dim,accent,mix)
+                Column(Modifier.width(if(wide)80.dp else 68.dp).height(52.dp).clip(CircleShape)
+                    .background(accent.copy(.13f*mix)).clickable{go(label)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                    Glyph(id,hue,21)
+                    Spacer(Modifier.height(2.dp));Label(label,10,hue)
+                }
+            }
+        }
+        if(wide)Column(Modifier.padding(start=8.dp).card(panel,16).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
+            Spacer(Modifier.height(2.dp));Glyph("brand",accent,36,"HiKibi");buttons()
+        }else Row(Modifier.fillMaxWidth().pill().padding(5.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){buttons()}
+    }
+    @Composable private fun Mini(t:JSONObject){
+        val tint=accent
+        val tight=nova.optBoolean("mini12")
+        Box(Modifier.fillMaxWidth().card(surface2,13).pointerInput(Unit){
+            var dx=0f;var dy=0f
+            detectDragGestures(onDragStart={dx=0f;dy=0f},onDragEnd={
+                if(abs(dx)>abs(dy)&&abs(dx)>48.dp.toPx())send(if(dx<0)"next" else "prev")
+                else if(dy< -36.dp.toPx())player()
+            }){_,d->dx+=d.x;dy+=d.y}
+        }.combinedClickable(onClick={player()},onLongClick={more(t)})){
+            Row(Modifier.fillMaxWidth().padding(horizontal=9.dp,vertical=if(tight)4.dp else 9.dp),verticalAlignment=Alignment.CenterVertically){
+                Cover(t,Modifier.size(if(tight)36.dp else 45.dp))
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)){
+                    Label(t.optString("title"),14,translate=false)
+                    Label(t.optString("artist"),12,dim,translate=false)
+                }
+                if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=380)KeyButton("prev","Anterior",false,40){send("prev")}
+                KeyButton(if(running)"pause" else "play",if(running)"Pausar" else "Reproducir",true,42){send("play")}
+                KeyButton("next","Siguiente",false,40){send("next")}
+            }
+            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.86f).height(2.dp)){
+                val fraction=(clock.intValue.toFloat()/length.intValue.coerceAtLeast(1)).coerceIn(0f,1f)
+                drawRect(Color.White.copy(.13f));drawRect(tint,size=Size(size.width*fraction,size.height))
+            }
+        }
+    }
+    @Composable private fun PerfApp(){
+        BackHandler{backPerf()}
+        val saved=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        LaunchedEffect(page){send("route",page)}
+        val hz=nova.optBoolean("hz12",true)&&motion
+        DisposableEffect(hz){
+            val attrs=window.attributes
+            val original=attrs.preferredRefreshRate
+            val display=window.decorView.display
+            val mode=display?.mode
+            if(hz&&mode!=null){
+                val rate=display.supportedModes.filter{it.physicalWidth==mode.physicalWidth&&it.physicalHeight==mode.physicalHeight&&it.refreshRate<=121f}.maxOfOrNull{it.refreshRate}
+                if(rate!=null&&rate>60f){attrs.preferredRefreshRate=rate;window.attributes=attrs}
+            }
+            onDispose{val old=window.attributes;old.preferredRefreshRate=original;window.attributes=old}
+        }
+        MaterialTheme(colorScheme=darkColorScheme(primary=accent,onPrimary=contrast,background=dark,surface=panel,onSurface=ink,surfaceVariant=surface2,onSurfaceVariant=dim,outline=line)){
+            val tint=accent
+            val bg=dark
+            val player=page=="Reproductor"
+            val intensity=if(nova.optBoolean("amoled"))0f else if(player).23f else .10f
+            BoxWithConstraints(Modifier.fillMaxSize().background(bg).drawBehind{
+                if(intensity>0f)drawRect(Brush.radialGradient(listOf(tint.copy(intensity),Color.Transparent),
+                    Offset(size.width*.78f,0f),size.width.coerceAtLeast(size.height*.61f)))
+            }.windowInsetsPadding(WindowInsets.safeDrawing).imePadding()){
+                val wide=maxWidth>=720.dp&&maxHeight>=440.dp
+                val margin=if(wide)28.dp else if(maxWidth<355.dp)12.dp else 18.dp
+                val main=page in tabs
+                Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){
+                    if(wide&&main)Navigation(true)
+                    Column(Modifier.weight(1f).fillMaxHeight().widthIn(max=1120.dp).padding(horizontal=if(player)0.dp else margin),
+                        horizontalAlignment=Alignment.CenterHorizontally){
+                        ImportProgress86()
+                        if(!model.optBoolean("online",true)&&!player)Label("Sin conexión · Música guardada",12,accent)
+                        val enter=remember(page){Animatable(if(motion)0f else 1f)}
+                        LaunchedEffect(enter){if(motion)enter.animateTo(1f,tween(if(player)320 else 215,easing=LinearOutSlowInEasing))}
+                        Column(Modifier.weight(1f).fillMaxWidth().graphicsLayer{
+                            alpha=enter.value;translationY=(1f-enter.value)*(if(player)72.dp else 14.dp).toPx()
+                        }){
+                            saved.SaveableStateProvider(page){
+                                when {
+                                    page=="Inicio"->Home()
+                                    page=="Buscar"->Search()
+                                    page=="Biblioteca"->Library()
+                                    page=="Ajustes"->Preferences()
+                                    page=="Reproductor"->Player()
+                                    page=="Artistas"->Artists()
+                                    page=="Audio"->AudioScreen()
+                                    page=="Importar"->ImportScreen()
+                                    page=="Temporizador"->TimerScreen()
+                                    page=="AjustesLetras"->LyricsSettings()
+                                    page=="Idioma"->LanguageScreen()
+                                    page=="Cola"->Collection("upNext")
+                                    page.startsWith("Coleccion:")->Collection(page.substringAfter(":"))
+                                    page in sub9->Section9()
+                                    else->Home()
+                                }
+                            }
+                        }
+                        if(!player&&maxHeight>=385.dp&&song!=null&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
+                            Box(Modifier.widthIn(max=670.dp).padding(vertical=6.dp)){song?.let{Mini(it)}}
+                        }
+                        if(main&&!wide&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
+                            Box(Modifier.widthIn(max=540.dp).padding(bottom=7.dp,top=2.dp)){Navigation(false)}
+                        }
+                    }
+                }
+                Details6()
+                Overlays()
+            }
+        }
+    }
+
+    @Composable private fun Masthead(title:String){
+        Row(Modifier.fillMaxWidth().padding(top=13.dp,bottom=14.dp),verticalAlignment=Alignment.CenterVertically){
+            if(title=="Inicio"){
+                Glyph("brand",accent,39,"HiKibi Box")
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)){
+                    Label("HiKibi",24)
+                    val name=model.optString("name").trim()
+                    if(name.isNotEmpty())Label("Hola, "+name,12,dim)
+                }
+            }else Box(Modifier.weight(1f)){Label(title,31)}
+            if(title=="Biblioteca")KeyButton("add","Importar música"){auxiliary("Importar")}
+            else KeyButton("bell","Notificaciones"){send("bell")}
+            Box(Modifier.size(44.dp).pill().clickable{send("account")},contentAlignment=Alignment.Center){
+                AsyncImage(model.optString("avatar").ifBlank{"file:///android_asset/chibi.png"},"Mi perfil",Modifier.fillMaxSize(),ContentScale.Crop)
+            }
+        }
+    }
+    // A vinyl surface drawn at the view's resolution, without a bitmap or a blur pass.
+    @Composable private fun Record(t:JSONObject?,mod:Modifier){
+        val tint=accent
+        Box(mod.aspectRatio(1f).clip(CircleShape).background(Color(0xFF080A10)),contentAlignment=Alignment.Center){
+            Canvas(Modifier.fillMaxSize()){
+                val r=size.minDimension*.495f
+                val gleam=listOf(Color(0xff101116),Color(0xff464850),Color(0xff181920),Color(0xff060609),
+                    Color(0xff272934),Color(0xff646874),Color(0xff15161b),Color(0xff101116))
+                drawCircle(Brush.sweepGradient(gleam),r)
+                for(i in 0..39)drawCircle(Color.Black.copy(if(i%6==0).5f else .25f),r*(.98f-i*.014f),style=Stroke(.66.dp.toPx()))
+                drawCircle(tint.copy(.35f),r,style=Stroke(1.dp.toPx()))
+            }
+            Box(Modifier.fillMaxWidth(.405f).aspectRatio(1f).clip(CircleShape).background(tint),contentAlignment=Alignment.Center){
+                if(t!=null)AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)
+                else Glyph("brand",contrast,46)
+                Box(Modifier.size(9.dp).background(Color.Black,CircleShape).border(1.dp,ink.copy(.4f),CircleShape))
+            }
+        }
+    }
+    @Composable private fun Spotlight(){
+        val track=song?:list("history").firstOrNull()?:list("suggested").firstOrNull()
+        val tint=accent
+        val online=model.optBoolean("online",true)
+        val empty=track==null
+        val start:()->Unit={
+            when{
+                song!=null -> send("play")
+                track!=null -> select(if(list("history").isNotEmpty())"history" else "suggested",track)
+                online -> go("Buscar")
+                else -> auxiliary("Importar")
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().height(if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600)288.dp else 236.dp)
+            .clip(shape).background(Brush.linearGradient(listOf(surface2,panel,Color(0xFF292838))))
+            .border(1.dp,ink.copy(.19f),shape).clickable{if(song!=null)player() else start()}){
+            val height=maxHeight
+            Box(Modifier.align(Alignment.CenterEnd).offset(x=height*.29f).size(height*1.16f)){
+                Record(track,Modifier.fillMaxSize())
+            }
+            val url=track?.optString("image").orEmpty().ifBlank{"file:///android_asset/wave.png"}
+            Box(Modifier.align(Alignment.CenterEnd).offset(x=(-26).dp,y=(-6).dp).size(height*.79f)
+                .rotate(9f).shadow(12.dp,shape).clip(shape).background(surface2)){
+                AsyncImage(url,null,Modifier.fillMaxSize(),ContentScale.Crop,true)
+                Box(Modifier.fillMaxSize().border(1.dp,ink.copy(.22f),shape))
+            }
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+                0f to Color(0xFF11141A),.28f to Color(0xEF11141A),.73f to Color(0x2411141A),1f to Color.Transparent))
+                .background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(.45f)))))
+            Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.SpaceBetween){
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
+                    Glyph("audio",tint,18)
+                    Tag(if(song==null)"PARA TI" else if(running)"SONANDO" else "EN PAUSA",tint)
+                }
+                Column(Modifier.fillMaxWidth(.74f),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                    Label(track?.optString("title")?:if(online)"Descubre música" else "Tu música local",if(maxWidth<360.dp)26 else 31,ink,2,translate=false)
+                    if(track!=null)Label(track.optString("artist"),14,Color(0xffd1d5df),translate=false)
+                }
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    KeyButton(if(empty)if(online)"search" else "folder" else if(running)"pause" else "play",
+                        if(empty)if(online)"Buscar" else "Importar" else if(running)"Pausar" else "Reproducir",true,48,start)
+                    Row(Modifier.pill().clickable{send("mix8")}.height(46.dp).padding(horizontal=14.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        Glyph("shuffle",ink,18);Label("Mi mix",14)
+                    }
+                }
+            }
+        }
+    }
+    @Composable private fun Quick(){
+        Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            listOf(Triple("heartFilled","Favoritas","favorites"),Triple("history","Recientes","history"),Triple("download","Descargas","downloads")).forEachIndexed{i,(icon,title,key)->
+                val tone=listOf(Color(0xFFFFAAC6),Color(0xFFC0B7FF),accent)[i]
+                Column(Modifier.weight(1f).card(androidx.compose.ui.graphics.lerp(panel,tone,.075f),9)
+                    .clickable{openCollection(key)}.padding(horizontal=10.dp,vertical=13.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                        Glyph(icon,tone,20);Label(list(key).size.toString(),12,tone)
+                    }
+                    Label(title,12)
+                }
+            }
+        }
+    }
+    @Composable private fun Shelf(title:String,kind:String){
+        val rows=list(kind)
+        if(rows.isEmpty())return
+        Heading(title,"Ver todo"){openCollection(kind)}
+        LazyRow(horizontalArrangement=Arrangement.spacedBy(13.dp)){
+            items(rows.take(12)){t->
+                Column(Modifier.width(if(nova.optBoolean("compact12"))116.dp else 144.dp)
+                    .combinedClickable(onClick={select(kind,t)},onLongClick={more(t,kind)}),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                    Cover(t,Modifier.fillMaxWidth(),(corner*.8f).dp)
+                    Spacer(Modifier.height(3.dp))
+                    Label(t.optString("title"),15,translate=false)
+                    Label(t.optString("artist"),12,dim,translate=false)
+                }
+            }
+        }
+    }
+    @Composable private fun Mixes(){
+        Heading("Tus mixes")
+        LazyRow(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            items(4){i->
+                val name=list("mixes").getOrNull(i)?.optString("name").orEmpty()
+                Box(Modifier.size(151.dp).clip(shape).background(panel).clickable{send("mix",i.toString())}){
+                    AsyncImage("file:///android_asset/mix"+(i+1)+".png",null,Modifier.fillMaxSize(),ContentScale.Crop)
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(.8f)))))
+                    Column(Modifier.align(Alignment.BottomStart).padding(13.dp)){
+                        Label("Mix 0"+(i+1),20)
+                        if(name.isNotBlank())Label(name,12,ink,translate=false)
+                    }
+                }
+            }
+        }
+    }
+    @Composable private fun Home(){
+        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+            item{Masthead("Inicio")}
+            if(nova.optBoolean("hero6",true))item{Spotlight()}
+            else item{RowBar{Chip("Mi mix",true){send("mix8")};Chip("Importar música"){auxiliary("Importar")}}}
+            if(nova.optBoolean("quick6",true))item{Quick()}
+            item{Shelf("Vuelve a escuchar","history")}
+            if(list("history").isEmpty())item{Setting("Importar música","Archivos, carpetas y enlaces de playlists","folder"){auxiliary("Importar")}}
+            item{Shelf("Elegidas para ti","suggested")}
+            if(nova.optBoolean("radio6",true))item{Mixes()}
+            item{Shelf("Más escuchadas","top")}
+            items(model.keys().asSequence().filter{it.startsWith("radio10:")}.toList()){key->Shelf(key.substringAfter(":"),key)}
+        }
+    }
+    @Composable private fun FilterField(value:String,hint:String,onText:(String)->Unit,submit:(()->Unit)?=null){
+        val focus=androidx.compose.ui.platform.LocalFocusManager.current
+        val find={focus.clearFocus();submit?.invoke();Unit}
+        TextField(value,onText,Modifier.fillMaxWidth(),shape=CircleShape,singleLine=true,
+            colors=TextFieldDefaults.colors(focusedContainerColor=surface2,unfocusedContainerColor=panel,
+                focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent),
+            placeholder={Label(hint,14,dim)},
+            leadingIcon={KeyButton("search","Buscar",fn=find)},
+            trailingIcon={if(value.isNotEmpty())TextButton(onClick={onText("");focus.clearFocus()}){Label("×",25)}},
+            keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={find()}))
+    }
+    @Composable private fun DiscoverGrid(){
+        val groups=listOf("Para entrenar","Concentración","En vivo","Anime","Románticas","Fiesta","Viaje","Para dormir","Relajación","Salsa")
+        val genres=listOf("Rock","Electrónica","Bachata","Latina","Blues","Dance","Clásica","Country","Bollywood","Africana","Brasileña","Árabe")
+        val shades=listOf(0xFFFF9079,0xFF95B8FF,0xFF93F0CA,0xFFE8A0FF,0xFFFF9AC5,0xFFFFCA74)
+        val count=(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp/176).coerceIn(2,5)
+        for((title,values) in listOf("Para cada momento" to groups,"Géneros" to genres)){
+            Heading(title)
+            values.chunked(count).forEachIndexed{n,row->
+                Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    row.forEachIndexed{i,label->
+                        val k=n*count+i
+                        val tint=Color(shades[k%shades.size])
+                        Box(Modifier.weight(1f).height(105.dp).clip(shape)
+                            .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(panel,tint,.37f),panel)))
+                            .clickable{query=label;send("find",label)}){
+                            Canvas(Modifier.matchParentSize()){
+                                for(b in 0..13){
+                                    val center=Offset(size.width*.91f-b*size.width*.014f,size.height*.16f+b*size.height*.016f)
+                                    if(k%2==0)drawCircle(tint.copy(.58f),size.height*(.13f+.046f*b),center,style=Stroke(1.2.dp.toPx()))
+                                    else {
+                                        val d=size.height*(.17f+.085f*b)
+                                        drawRoundRect(tint.copy(.47f),Offset(center.x-d*.39f,center.y-d/2),Size(d*.77f,d),
+                                            androidx.compose.ui.geometry.CornerRadius(d*.19f),style=Stroke(1.2.dp.toPx()))
+                                    }
+                                }
+                            }
+                            Box(Modifier.align(Alignment.BottomStart).padding(13.dp)){Label(label,15,ink,2)}
+                        }
+                    }
+                    repeat(count-row.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+        }
+    }
+    @Composable private fun Search(){
+        Masthead("Buscar")
+        FilterField(query,"Canción, artista o álbum",{query=it;if(it.isBlank())send("clearSearch")}){if(query.isNotBlank())send("find",query.trim())}
+        val rows=list("results")
+        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(vertical=10.dp)){
+            if(query.isBlank())item{DiscoverGrid()}
+            else {
+                val message=clean11(model.optString("search"))
+                if(message.isNotBlank())item{Label(message,13,dim,2)}
+                if(rows.isNotEmpty())item{Heading("Canciones")}
+                items(rows){Song(it,"results")}
+            }
+        }
+    }
+    @Composable private fun Library(){
+        var filter by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf("")}
+        val results=list("lists").filter{it.optString("name").contains(filter,true)}
+        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
+            item{Masthead("Biblioteca")}
+            item{FilterField(filter,"Buscar en tu biblioteca",{filter=it})}
+            if(filter.isBlank()){
+                item{Quick()}
+                item{RowBar{
+                    Chip("Artistas"){go("Artistas")};Chip("Locales"){openCollection("local")}
+                    Chip("Cola"){openCollection("queue")};Chip("Más escuchadas"){openCollection("top")}
+                    Chip("Recomendadas"){openCollection("suggested")}
+                }}
+                item{Setting("Importar música","Desde tu dispositivo o una playlist","folder"){auxiliary("Importar")}}
+            }
+            item{Heading("Playlists","+ Nueva"){newForSong=false;newOpen=true}}
+            items(results){p->
+                val fav=p.optString("id")=="fav"
+                Row(Modifier.fillMaxWidth().card(panel,10).clickable{send("playlist",p.optString("id"))}.padding(9.dp),
+                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                    if(fav)Box(Modifier.size(58.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(Color(0xFF6D4166),Color(0xFF271E3A)))),contentAlignment=Alignment.Center){Glyph("heartFilled",Color(0xFFFFB6D9),27)}
+                    else Cover(p,Modifier.size(58.dp))
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Label(p.optString("name"),16,translate=fav);Label(p.optString("count")+" canciones",13,dim)
+                    }
+                    Box(Modifier.padding(end=9.dp).rotate(180f)){Glyph("back",dim,18)}
+                }
+            }
+            if(filter.isNotBlank()){
+                val found=listOf("favorites","downloads","local","history","top","queue").flatMap{k->list(k).map{k to it}}
+                    .distinctBy{it.second.optString("id")}.filter{(_,t)->(t.optString("title")+" "+t.optString("artist")).contains(filter,true)}
+                item{Heading(if(found.isEmpty())"Sin canciones coincidentes" else "Canciones")}
+                items(found){(k,t)->Song(t,k)}
+            }else{
+                item{Heading("Historial","Ver todo"){openCollection("history")}}
+                items(list("history").take(6)){Song(it,"history")}
+            }
+        }
+    }
+    @Composable private fun Artists(){
+        val count=(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp/155).coerceIn(2,6)
+        AuxHead("Artistas","Siguiendo")
+        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(14.dp)){
+            if(list("artists").isEmpty())item{Setting("Descubrir artistas","Busca una canción y abre el menú del artista","search"){go("Buscar")}}
+            items(list("artists").chunked(count)){row->
+                Row(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                    row.forEach{artist->
+                        Column(Modifier.weight(1f).clip(shape).clickable{send("artistName",artist.optString("name"))}.padding(8.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
+                            Cover(artist,Modifier.size(105.dp),60.dp)
+                            Label(artist.optString("name"),15,translate=false)
+                        }
+                    }
+                    repeat(count-row.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+        }
+    }
+    @Composable private fun Collection(kind:String){
+        val rows=list(kind)
+        val jobs=if(kind=="downloads")list("jobs") else emptyList()
+        var q by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf("")}
+        AuxHead(collectionTitle(kind),rows.size.toString()+" canciones")
+        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(5.dp),contentPadding=PaddingValues(vertical=12.dp)){
+            if(kind=="upNext")song?.let{t->item{Tag("SONANDO AHORA");Song(t,"queue");Heading("Después")}}
+            if(rows.size>6)item{FilterField(q,"Filtrar canciones",{q=it})}
+            if(kind=="local")item{Chip("Importar música",true){auxiliary("Importar")}}
+            if(jobs.isNotEmpty()){item{Heading("En curso")};items(jobs){DownloadJob(it)};item{Heading("Guardadas")}}
+            if(rows.isEmpty()&&jobs.isEmpty())item{
+                Setting(if(kind=="suggested")"Buscando música para ti…" else "Aún no hay canciones",
+                    if(kind=="downloads")"Usa los tres puntos para descargar música" else "Explorar canciones","search"){go("Buscar")}
+            }
+            items(rows.filter{q.isBlank()||(it.optString("title")+" "+it.optString("artist")).contains(q,true)}){Song(it,kind)}
+        }
+    }
+
+    @Composable private fun ArtStage(t:JSONObject,mod:Modifier){
+        val tilt=remember{Animatable(0f)}
+        val scope=rememberCoroutineScope()
+        val showDisc=nova.optBoolean("disc12",true)
+        val r=RoundedCornerShape(nova.optInt("corner8",24).coerceIn(0,60).dp)
+        val zoom by animateFloatAsState(if(running||!motion)1f else .91f,spring(dampingRatio=.78f,stiffness=260f),label="Portada")
+        BoxWithConstraints(mod.pointerInput(t.optString("id")){
+            var x=0f;var y=0f
+            detectDragGestures(onDragStart={x=0f;y=0f},onDragCancel={scope.launch{tilt.animateTo(0f)}},onDragEnd={
+                if(abs(x)>abs(y)&&abs(x)>57.dp.toPx())send(if(x<0)"next" else "prev")
+                else if(y< -62.dp.toPx())send("lyricsHint")
+                else if(y>62.dp.toPx())backPerf()
+                scope.launch{tilt.animateTo(0f,spring(stiffness=360f))}
+            }){change,d->change.consume();x+=d.x;y+=d.y
+                if(motion){val v=x.coerceIn(-95.dp.toPx(),95.dp.toPx());scope.launch{tilt.snapTo(v)}}}
+        }.combinedClickable(onLongClick={editorOpen=true},onLongClickLabel="Personalizar reproductor",onClick={send("lyricsHint")}),
+            contentAlignment=Alignment.Center){
+            val side=minOf(maxWidth*if(showDisc).79f else .96f,maxHeight*.94f,520.dp)
+            val slide=if(showDisc)side*.12f else 0.dp
+            Box(Modifier.size(side).graphicsLayer{translationX=tilt.value*.63f;rotationZ=tilt.value*.012f;scaleX=zoom;scaleY=zoom}){
+                if(showDisc){
+                    val spin=remember{Animatable(0f)}
+                    LaunchedEffect(running,motion,composeShown){
+                        if(running&&motion&&composeShown){
+                            while(true){
+                                spin.animateTo(360f,tween(((360f-spin.value)*66f).toInt().coerceAtLeast(1),easing=LinearEasing))
+                                spin.snapTo(0f)
+                            }
+                        }
+                    }
+                    Record(t,Modifier.align(Alignment.Center).offset(x=slide*1.57f).fillMaxSize(.93f)
+                        .graphicsLayer{rotationZ=spin.value})
+                }
+                Box(Modifier.offset(x= -slide).fillMaxSize().shadow(if(glass>0f)16.dp else 0.dp,r).clip(r)
+                    .background(surface2),contentAlignment=Alignment.Center){
+                    Glyph("brand",accent,80)
+                    AsyncImage(t.optString("image"),t.optString("title"),Modifier.fillMaxSize(),ContentScale.Crop,true)
+                    Box(Modifier.matchParentSize().border(1.dp,Brush.linearGradient(
+                        listOf(Color.White.copy(.48f),Color.Transparent,Color.White.copy(.18f))),r))
+                }
+            }
+        }
+    }
+    @Composable private fun Controls(t:JSONObject,compact:Boolean){
+        val liked=t.optBoolean("liked")
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 12.dp)){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    Label(t.optString("title"),nova.optInt("font8",25).coerceIn(17,32),ink,if(compact)1 else 2,translate=false)
+                    Box(Modifier.clickable{send("artist")}.padding(vertical=3.dp)){Label(t.optString("artist"),16,dim,translate=false)}
+                }
+                IconButton(onClick={send("like")}){Glyph(if(liked)"heartFilled" else "heart",if(liked)accent else ink,26,"Favorito")}
+            }
+            if(nova.optBoolean("inline6",true)&&line6.isNotBlank()){
+                Row(Modifier.fillMaxWidth().card(panel,9).clickable{send("lyricsHint")}.padding(13.dp),
+                    horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
+                    Glyph("lyrics",accent,18)
+                    Box(Modifier.weight(1f)){Label(line6,14,ink,1,translate=false)}
+                }
+            }
+            if(nova.optBoolean("bands12"))Bands10()
+            Seek()
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                val loop=model.optInt("repeat")
+                KeyButton("shuffle","Aleatorio",model.optBoolean("shuffle"),42){send("shuffle")}
+                KeyButton("prev","Anterior",false,51){send("prev")}
+                KeyButton(if(running)"pause" else "play",if(running)"Pausar" else "Reproducir",true,if(compact)60 else 69){send("play")}
+                KeyButton("next","Siguiente",false,51){send("next")}
+                Box{
+                    KeyButton("repeat",if(loop==2)"Repetir una" else "Repetir",loop!=0,42){send("repeat")}
+                    if(loop==2)Box(Modifier.align(Alignment.TopEnd).background(panel,CircleShape).padding(horizontal=4.dp)){Label("1",12,accent)}
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top=6.dp).card(panel,15).padding(horizontal=5.dp,vertical=4.dp),
+                horizontalArrangement=Arrangement.SpaceEvenly){
+                listOf(Triple("lyrics","Letras","lyricsHint"),Triple("video","Video","fullAction"),
+                    Triple("audio","Audio","Audio"),Triple("queue","Cola","Cola")).forEach{(id,title,action)->
+                    Column(Modifier.weight(1f).clip(shape).clickable{
+                        if(action=="Audio"||action=="Cola")auxiliary(action) else send(action)
+                    }.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Glyph(id,ink,21);Label(title,11,dim)
+                    }
+                }
+            }
+        }
+    }
+    @Composable private fun Player(){
+        val t=song
+        if(t==null){
+            AuxHead("Reproductor")
+            Setting(clean11(model.optString("status")).ifBlank{"Elige una canción"},"Buscar música","search"){go("Buscar")}
+            return
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=20.dp,vertical=8.dp)){
+            val landscape=maxWidth>=620.dp||maxWidth>maxHeight
+            val compact=maxHeight<735.dp||landscape
+            val head:@Composable ()->Unit={
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                    KeyButton("grab","Minimizar"){backPerf()}
+                    Row(Modifier.pill().clickable{editorOpen=true}.padding(horizontal=15.dp,vertical=10.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
+                        Glyph("brand",accent,18);Tag("HIKIBI",ink)
+                    }
+                    Box(Modifier.pill()){KeyButton("more","Opciones de canción"){more(t)}}
+                }
+            }
+            if(landscape){
+                Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(20.dp)){
+                    ArtStage(t,Modifier.fillMaxHeight().weight(1f))
+                    Column(Modifier.weight(1.07f).widthIn(max=560.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement=Arrangement.spacedBy(13.dp)){head();Controls(t,true)}
+                }
+            }else{
+                val stageHeight=(maxHeight-(if(compact)360.dp else 426.dp)-
+                    (if(nova.optBoolean("bands12"))50.dp else 0.dp)).coerceIn(175.dp,maxOf(180.dp,maxWidth*1.2f))
+                Column(Modifier.fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()),
+                    verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 10.dp,Alignment.CenterVertically)){
+                    head()
+                    ArtStage(t,Modifier.fillMaxWidth().height(stageHeight))
+                    Controls(t,compact)
+                    Spacer(Modifier.height(3.dp))
+                }
+            }
+        }
+    }
+    @Composable private fun TrackMenu(choice:Selection){
+        val t=choice.track
+        val id=t.optString("id")
+        val kind=choice.source
+        val now=id==song?.optString("id")
+        val liked=if(now)song?.optBoolean("liked")==true else t.optBoolean("liked")
+        val saved=t.optBoolean("saved")
+        val job=list("jobs").firstOrNull{it.optString("id")==id}
+        val args=JSONArray().put(kind).put(id).toString()
+        Row(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)){
+            Cover(t,Modifier.size(65.dp))
+            Column(Modifier.weight(1f)){Label(t.optString("title"),18,ink,2,translate=false);Label(t.optString("artist"),14,dim,translate=false)}
+            KeyButton(if(now&&running)"pause" else "play","Reproducir o pausar",true,49){
+                selected=null;if(now)send("play") else select(kind,t)
+            }
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            val actions=listOf("heart" to if(liked)"Quitar" else "Favorita","add" to "Añadir",
+                "download" to if(saved)"Guardada" else if(job!=null)"Descargas" else "Descargar")
+            actions.forEach{(icon,title)->
+                val on=icon=="heart"&&liked||icon=="download"&&saved
+                Column(Modifier.weight(1f).card(if(on)surface2 else panel,9).clickable{
+                    selected=null
+                    when(icon){
+                        "heart"->if(now)send("like") else send("favoriteTrack",args)
+                        "add"->{playlistTarget=choice;addOpen=true}
+                        else->when{
+                            id.startsWith("local:")&&kind!="downloads"->showNotice11("Ya está en tu dispositivo")
+                            saved->removeId=id
+                            job!=null->openCollection("downloads")
+                            now->send("downloadAction")
+                            else->send("downloadTrack12",args)
+                        }
+                    }
+                }.padding(vertical=14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Glyph(if(icon=="heart"&&liked)"heartFilled" else icon,if(on)accent else ink,23);Label(title,12)
+                }
+            }
+        }
+        Setting("Ir al artista",t.optString("artist"),"user"){selected=null;if(now)send("artist") else send("artistName",t.optString("artist"))}
+        if(now){
+            Setting("A continuación","Abrir cola de reproducción","queue"){selected=null;auxiliary("Cola")}
+            Setting("Personalizar reproductor","Portada, movimiento y controles","brand"){selected=null;editorOpen=true}
+            Setting("Hibi Audio","Ecualizador y efectos","audio"){selected=null;auxiliary("Audio")}
+            Setting("Temporizador","Programar una pausa","timer"){selected=null;auxiliary("Temporizador")}
+            Toggle("Letras flotantes","Sobre otras aplicaciones",floatOn){enable6(it)}
+            Setting("Información de transmisión","Origen y formato","link"){selected=null;info6=true}
+        }
+    }
+    @Composable private fun Sheet(close:()->Unit,content:@Composable ColumnScope.()->Unit){
+        ModalBottomSheet(onDismissRequest=close,containerColor=dark,scrimColor=Color.Black.copy(.62f),
+            shape=RoundedCornerShape(topStart=32.dp,topEnd=32.dp),sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)){
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start=18.dp,end=18.dp,bottom=24.dp),
+                verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
+        }
+    }
+    @Composable private fun Overlays(){
+        selected?.let{choice->Sheet({selected=null}){TrackMenu(choice)}}
+        if(editorOpen)Sheet({editorOpen=false}){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Box(Modifier.weight(1f)){Label("Personalizar",24)}
+                Chip("Listo",true){editorOpen=false}
+            }
+            Customization(true)
+        }
+        if(addOpen)Sheet({addOpen=false}){
+            Label("Añadir a playlist",23)
+            Setting("Nueva playlist","Crear una lista","add"){addOpen=false;newForSong=true;newOpen=true}
+            list("lists").forEach{p->Setting(p.optString("name"),p.optInt("count").toString()+" canciones","library"){
+                val target=playlistTarget?:return@Setting
+                send("saveTrack12",JSONArray().put(target.source).put(target.track.optString("id")).put(p.optString("id")).put("").toString())
+                addOpen=false
+            }}
+        }
+        if(newOpen){
+            var name by remember{mutableStateOf("")}
+            AlertDialog(onDismissRequest={newOpen=false},containerColor=panel,title={Label("Nueva playlist",22)},text={
+                OutlinedTextField(name,{name=it.take(140)},singleLine=true,shape=shape,placeholder={Label("Nombre",14,dim)})
+            },confirmButton={TextButton(enabled=name.isNotBlank(),onClick={
+                val target=playlistTarget
+                if(newForSong&&target!=null)send("saveTrack12",JSONArray().put(target.source).put(target.track.optString("id")).put("").put(name.trim()).toString())
+                else send("newPlaylist",JSONArray().put(name.trim()).put(false).toString())
+                newOpen=false;newForSong=false
+            }){Label("Crear",14,accent)}},dismissButton={TextButton(onClick={newOpen=false}){Label("Cancelar",14,dim)}})
+        }
+        removeId?.let{id->AlertDialog(onDismissRequest={removeId=null},containerColor=panel,title={Label("Eliminar descarga",22)},text={
+            Label("La canción seguirá en tus playlists. Se eliminará la copia sin conexión.",14,dim,4)
+        },confirmButton={TextButton(onClick={send("removeDownload",id);removeId=null}){Label("Eliminar",14,Color(0xffff9aab))}},
+            dismissButton={TextButton(onClick={removeId=null}){Label("Cancelar",14,dim)}})}
+    }
+
+    @Composable private fun Customization(playerOnly:Boolean=false){
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            val chosen=nova.optString("accent12","Menta")
+            val dynamic=nova.optBoolean("dynamic",false)
+            Column(Modifier.fillMaxWidth().card(surface2).padding(17.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    Glyph("brand",accent,38,"HiKibi");Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)){
+                        Label(if(dynamic)"Color de portada" else chosen,19)
+                        Label("Color de acento",12,dim)
+                    }
+                    Box(Modifier.size(44.dp).pill(true),contentAlignment=Alignment.Center){Glyph("play",contrast,24)}
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    swatches.forEach{(key,tint)->
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(tint).clickable(onClickLabel=key){
+                            option("accent12",key)
+                        },contentAlignment=Alignment.Center){
+                            if(chosen==key&&!dynamic)Label("✓",19,contrast)
+                        }
+                    }
+                }
+            }
+            Toggle("Color de portada","Adaptar el acento a la música",dynamic){option("dynamic",it)}
+            if(!playerOnly){
+                Toggle("Negro OLED","Fondo negro sin iluminación",nova.optBoolean("amoled")){option("amoled",it)}
+                AudioSlider("Reflejos del cristal",nova.optInt("glass12",72).toFloat(),0f..100f,{it.toInt().toString()+"%"}){option("glass12",it.roundToInt())}
+                AudioSlider("Redondez",corner.toFloat(),8f..36f,{it.toInt().toString()}){option("round6",it.roundToInt())}
+                Toggle("Listas compactas","Más canciones por pantalla",nova.optBoolean("compact12")){option("compact12",it)}
+                Heading("Inicio")
+                Toggle("Portada destacada","Mostrar el disco principal",nova.optBoolean("hero6",true)){option("hero6",it)}
+                Toggle("Accesos rápidos","Favoritas, historial y descargas",nova.optBoolean("quick6",true)){option("quick6",it)}
+                Toggle("Tus mixes","Mostrar tus mezclas",nova.optBoolean("radio6",true)){option("radio6",it)}
+            }
+            Heading("Reproductor")
+            Toggle("Disco de vinilo","Junto a la portada",nova.optBoolean("disc12",true)){option("disc12",it)}
+            Toggle("Línea sincronizada","Mostrar la letra actual",nova.optBoolean("inline6",true)){option("inline6",it)}
+            Toggle("Espectro","Visualización de frecuencias",nova.optBoolean("bands12")){option("bands12",it)}
+            Toggle("Minirreproductor compacto","Reducir su altura",nova.optBoolean("mini12")){option("mini12",it)}
+            AudioSlider("Bordes de portada",nova.optInt("corner8",24).toFloat(),0f..60f,{it.toInt().toString()}){option("corner8",it.roundToInt())}
+            AudioSlider("Tamaño del título",nova.optInt("font8",25).toFloat(),17f..32f,{it.toInt().toString()}){option("font8",it.roundToInt())}
+            Heading("Movimiento y tacto")
+            Toggle("Animaciones","Transiciones y rotación del disco",nova.optBoolean("motion12",true)){option("motion12",it)}
+            Toggle("Alta frecuencia","Solicitar hasta 120 Hz en pantallas compatibles",nova.optBoolean("hz12",true)){option("hz12",it)}
+            Toggle("Animación de inicio","Toca la espiral para saltarla",nova.optBoolean("intro",true)){option("intro",it)}
+            Toggle("Respuesta háptica","Vibrar al controlar la música",nova.optBoolean("haptic",true)){option("haptic",it)}
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+    @Composable private fun Preferences(){
+        val chosen=selectedIcon9?:remember{selected9()}
+        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=20.dp)){
+            item{Masthead("Ajustes")}
+            item{Row(Modifier.fillMaxWidth().card(surface2).clickable{go("Perfil y actividad")}.padding(17.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(15.dp)){
+                Image(painterResource(chosen.art),null,Modifier.size(58.dp))
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    Label(model.optString("name").ifBlank{"Mi perfil"},21,translate=false)
+                    Label("Perfil y tiempo de escucha",13,dim)
+                }
+                Glyph("user",accent,23)
+            }}
+            item{Heading("Personalización")}
+            item{Setting("Apariencia","Color, cristal, reproductor y movimiento","brand"){go("Apariencia")}}
+            item{Setting("Iconos",chosen.title+" · Pantalla de inicio","home"){go("Iconos")}}
+            item{Heading("Música")}
+            item{Setting("Hibi Audio","Ecualizador, efectos, calidad y transiciones","audio"){auxiliary("Audio")}}
+            item{Setting("Reproducción","Precarga, temporizador y onda de audio","play"){go("Escucha")}}
+            item{Setting("Letras y video","Karaoke, traducción y letras flotantes","lyrics"){auxiliary("AjustesLetras")}}
+            item{Setting("Biblioteca y datos","Descargas, caché y copias","folder"){go("Biblioteca y datos")}}
+            item{Setting("Preferencias","Idioma, avisos y actualizaciones","settings"){go("Preferencias")}}
+            item{Label("HiKibi Nova 12",12,dim)}
+        }
+    }
+    @Composable private fun ImportScreen(){
+        AuxHead("Importar música")
+        LazyColumn(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=12.dp)){
+            item{Row(Modifier.fillMaxWidth().card(surface2).clickable{send("playlistImport")}.padding(18.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+                Box(Modifier.size(52.dp).pill(true),contentAlignment=Alignment.Center){Glyph("link",contrast,26)}
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Label("Importar playlist",20);Label("Pega un enlace público de Spotify, Deezer o YouTube Music.",13,dim,3)
+                }
+            }}
+            item{Heading("En este dispositivo")}
+            item{Setting("Seleccionar archivos","Elegir una o varias canciones","add"){send("importFiles")}}
+            item{Setting("Seleccionar carpeta","Importar el audio de una carpeta","folder"){send("importFolder")}}
+            item{Setting("Música local",list("local").size.toString()+" canciones","library"){openCollection("local")}}
+            item{Heading("Copia de seguridad")}
+            item{Setting("Importar copia","Combinar favoritas y playlists de HiKibi","history"){send("import4")}}
+        }
+    }
+
     private data class Icon9(val alias:String,val title:String,val art:Int)
     private val icons9=listOf(
         Icon9("DarkLauncher","Mandarina",R.drawable.icon84_classic_light),
@@ -549,86 +1189,33 @@ open class PerfHost: ComponentActivity() {
             selectedIcon9=icon
         }.onFailure{showNotice11("Android no pudo cambiar el icono")}
     }
-    private val orange9=Color(0xFFFFA26C)
     @Composable private fun IconGrid9(){
         val selected=selectedIcon9?:remember{selected9()}
         Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
             for(pair in icons9.chunked(2))Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 for(icon in pair){
                     val active=selected==icon
-                    Column(Modifier.weight(1f).clip(shape).background(if(active)Color(0xFF39251C) else panel)
-                        .border(1.dp,if(active)orange9 else Color.Transparent,shape).clickable{choose9(icon)}.padding(14.dp),
+                    Column(Modifier.weight(1f).clip(shape).background(if(active)surface2 else panel)
+                        .border(1.dp,if(active)accent else Color.Transparent,shape).clickable{choose9(icon)}.padding(14.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
                         Image(painterResource(icon.art),icon.title,Modifier.size(64.dp))
-                        Label(icon.title,14,if(active)orange9 else ink)
-                        Label(if(active)"Seleccionado" else "Elegir",11,if(active)orange9 else dim)
+                        Label(icon.title,14,if(active)accent else ink)
+                        Label(if(active)"Seleccionado" else "Elegir",11,if(active)accent else dim)
                     }
                 }
             }
         }
     }
-    @Composable private fun Category9(name:String,detail:String,icon:String,action:()->Unit){
-        if(skin=="ahorro"){
-            Row(Modifier.fillMaxWidth().clickable(onClick=action).padding(vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                Glyph(icon,accent,20);Label(name,15);Spacer(Modifier.weight(1f));Label("›",18,dim)
-            }
-            HorizontalDivider(color=line);return
-        }
-        if(skin=="flow"){
-            Column(Modifier.fillMaxWidth().card(panel).clickable(onClick=action).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                Glyph(icon,Color(0xffceafff),23);Label(name,17);Label(detail,12,dim,2)
-            }
-            return
-        }
-        Row(Modifier.fillMaxWidth().card(panel,12).clickable(onClick=action).padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)){
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(orange9.copy(.11f)),contentAlignment=Alignment.Center){Glyph(icon,orange9,23)}
-            Column(Modifier.weight(1f)){Label(name,16);Label(detail,12,dim,2)}
-            Label("›",23,dim)
-        }
-    }
     private val sub9=listOf("Apariencia","Iconos","Escucha","Biblioteca y datos","Perfil y actividad","Preferencias")
-    @Composable private fun Preferences(){
-        val chosen=selectedIcon9?:remember{selected9()}
-        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(9.dp)){
-            item{Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(Color(0xff472719),Color(0xff201b1a)))).clickable{page="Perfil y actividad"}.padding(18.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
-                Image(painterResource(chosen.art),null,Modifier.size(56.dp))
-                Column(Modifier.weight(1f)){Label(model.optString("name").ifBlank{"Mi perfil"},21);Label("Perfil y tiempo de escucha",13,Color(0xffffcdb3))}
-                Label("›",24,orange9)
-            }}
-            item{Heading("Personalización")}
-            item{Category9("Interfaz",title5+" · Cambiar diseño","library"){page="Interfaz"}}
-            item{Category9("Apariencia","Inicio, animaciones y respuesta táctil","brand"){page="Apariencia"}}
-            item{Category9("Iconos",chosen.title+" · Pantalla de inicio de Android","home"){page="Iconos"}}
-            item{Heading("Música")}
-            item{Category9("Hibi Audio","Ecualizador, efectos, calidad y transiciones","audio"){auxiliary("Audio")}}
-            item{Category9("Reproducción","Precarga, temporizador y onda de audio","play"){page="Escucha"}}
-            item{Category9("Letras y video","Sincronización, traducción y letras flotantes","lyrics"){auxiliary("AjustesLetras")}}
-            item{Category9("Biblioteca y datos","Importar, descargas, caché y copias","folder"){page="Biblioteca y datos"}}
-            item{Category9("Preferencias","Idioma, avisos y actualizaciones","settings"){page="Preferencias"}}
-            item{Label("HiKibi Nova 11",12,dim);Spacer(Modifier.height(12.dp))}
-        }
-    }
     @Composable private fun Section9(){
         AuxHead(if(page=="Escucha")"Reproducción" else page)
         LazyColumn(Modifier.fillMaxSize().padding(top=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             when(page){
                 "Iconos"->{
-                    item{Label("El icono se conserva al cambiar de interfaz. Android puede tardar en mostrarlo.",14,dim,3)}
+                    item{Label("Elige el icono que verás en tu pantalla de inicio.",14,dim,3)}
                     item{IconGrid9()}
                 }
-                "Apariencia"->{
-                    if(nova.optString("playerSkin").isNotBlank())item{Setting("Usar reproductor original","Volver al diseño de "+title5,"play"){option("playerSkin","")}}
-                    if(skin!="comic")item{Heading("Pantalla de inicio")}
-                    if(skin!="comic")item{Toggle("Portada destacada","Imagen completa y mix aleatorio",nova.optBoolean("hero6",true)){option("hero6",it)}}
-                    if(skin!="comic")item{Toggle("Accesos rápidos","Canciones al alcance de un toque",nova.optBoolean("quick6",true)){option("quick6",it)}}
-                    if(skin!="comic")item{Toggle("Tus mixes","Mostrar en el inicio",nova.optBoolean("radio6",true)){option("radio6",it)}}
-                    item{Heading("Movimiento y tacto")}
-                    item{Toggle("Animación de inicio","Toca la espiral para saltarla",nova.optBoolean("intro",true)){option("intro",it)}}
-                    item{Toggle("Respuesta háptica","Vibrar al controlar la música",nova.optBoolean("haptic",true)){option("haptic",it)}}
-                    if(skin=="ahorro")item{Toggle("Color de portada","Usar como acento",nova.optBoolean("dynamic",true)){option("dynamic",it)}}
-                    if(skin=="comic")item{Setting("Personalizar Cómic","Paleta, tipografía y contornos","brand"){send("comicPalette9")}}
-                    item{Setting("Estilo del reproductor","También puedes mantener pulsada la pantalla de reproducción","play"){if(song!=null){player();openGallery8()}else showNotice11("Primero elige una canción")}}
-                }
+                "Apariencia"-> item{Customization()}
                 "Escucha"->{
                     item{Toggle("Precarga inteligente","Preparar próximas canciones",model.optBoolean("preload",true)){send("preload",it.toString())}}
                     item{Toggle("Onda de audio","Se activa en la próxima canción",nova.optBoolean("wave")){option("wave",it)}}
@@ -639,7 +1226,7 @@ open class PerfHost: ComponentActivity() {
                 "Perfil y actividad"->{
                     item{Setting("Perfil local",model.optString("name"),"user"){send("account")}}
                     item{Column(Modifier.fillMaxWidth().card(panel,10).padding(18.dp)){
-                        Tag("TIEMPO DE ESCUCHA",orange9);Label(model.optString("listenTotal").ifBlank{"0 min"},36)
+                        Tag("TIEMPO DE ESCUCHA",accent);Label(model.optString("listenTotal").ifBlank{"0 min"},36)
                         Label("Hoy · "+model.optString("listenToday").ifBlank{"0 min"}+"     Últimos 7 días · "+model.optString("listenWeek").ifBlank{"0 min"},13,dim,2)
                     }}
                     for((name,key) in listOf("Favoritas" to "favorites","Descargas" to "downloads","Historial" to "history"))item{Setting(name,list(key).size.toString()+" canciones","history"){openCollection(key)}}
@@ -663,411 +1250,14 @@ open class PerfHost: ComponentActivity() {
             }
         }
     }
-    @Composable private fun Hero(){
-        val colors=when(skin){
-            "pure"->listOf(Color.Black,Color(0xFF171717))
-            "sakura"->listOf(Color(0xFF72284F),Color(0xFFCB7096),Color(0xFFFFC2D1))
-            "studio"->listOf(Color(0xFF091B20),Color(0xFF116252))
-            "vinyl"->listOf(Color(0xFF452319),Color(0xFFAD6037))
-            "aurora"->listOf(Color(0xFF121D45),Color(0xFF394CA4),accent,color5(skin))
-            else->listOf(Color(0xFF35246C),Color(0xFF6943BD),Color(0xFFE184A8))
-        }
-        Box(Modifier.fillMaxWidth().height(if(skin=="pure")154.dp else 182.dp).clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(colors))
-            .clickable{send("mix8")}){
-            Canvas(Modifier.matchParentSize()){
-                val c=Offset(size.width*.86f,size.height*.42f)
-                if(skin=="pure"||skin=="sakura")return@Canvas
-                if(skin=="studio"){
-                    for(i in 0..19){
-                        val x=size.width*(.65f+i*.018f);val h=size.height*(.05f+(i*7%13)*.023f)
-                        drawLine(color5("studio"),Offset(x,center.y-h),Offset(x,center.y+h),size.width*.009f)
-                    }
-                    return@Canvas
-                }
-                if(skin=="vinyl")drawCircle(Color.Black,size.height*.65f,c)
-                for(i in 0..18){
-                    drawCircle(Color.White.copy(alpha=.34f),size.height*(.10f+i*.028f),
-                        c-Offset(i*size.width*.009f,0f),style=Stroke(1.3.dp.toPx()))
-                }
-                drawCircle(Color(0xFFFFD5C1),size.height*.078f,c)
-            }
-            if(skin=="sakura")AsyncImage("file:///android_asset/chibi.png",null,Modifier.align(Alignment.CenterEnd).fillMaxWidth(.41f),ContentScale.Fit)
-            Column(Modifier.fillMaxHeight().padding(20.dp),verticalArrangement=Arrangement.SpaceBetween){
-                Tag(title5.uppercase()+"  /  RADIO",Color.White)
-                Label("Sorpréndeme",28,Color.White)
-                Row(Modifier.clip(CircleShape).background(Color.White).padding(horizontal=16.dp,vertical=12.dp),
-                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Glyph("shuffle",Color.Black,18);Label("Escuchar al azar",13,Color.Black)
-                }
-            }
-        }
-    }
-    @Composable private fun Quick(){
-        Row(Modifier.fillMaxWidth().padding(vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)){
-            listOf(Triple("heart","Favoritas","favorites"),Triple("history","Recientes","history"),Triple("download","Descargas","downloads")).forEachIndexed{i,(icon,title,key)->
-                val tone=listOf(Color(0xffffa7b6),Color(0xffc1b8ff),Color(0xff96e5cc))[i]
-                Column(Modifier.weight(1f).clip(shape).background(tone.copy(.11f)).clickable{openCollection(key)}.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                    Glyph(icon,tone,21);Label(title,12);Label(list(key).size.toString(),13,tone)
-                }
-            }
-        }
-    }
-    @Composable private fun Mixes(){
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
-            (1..4).forEach{n->
-                Column(Modifier.weight(1f).clickable{send("mix",(n-1).toString())}){
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(listOf(Color(0xFF374B35),Color(0xFF263E40),Color(0xFF4D3851),Color(0xFF544636))[n-1]),contentAlignment=Alignment.Center){
-                        AsyncImage("file:///android_asset/mix"+n+".png","Mix "+n,Modifier.fillMaxSize(),ContentScale.Crop)
-                    }
-                    Spacer(Modifier.height(5.dp));Label("Mix "+n,12);Label(model.optJSONArray("mixes")?.optJSONObject(n-1)?.optString("name").orEmpty().ifBlank{"Mix "+n},10,dim,2,translate=false)
-                }
-            }
-        }
-    }
-    @Composable private fun Quick10(){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Label("Modo ahorro",16,dim);Spacer(Modifier.weight(1f));Chip("Mix aleatorio"){send("mix8")}
-        }
-    }
-    @Composable private fun Shelf(title:String,kind:String){
-        val rows=list(kind)
-        if(rows.isEmpty())return
-        if(skin=="ahorro"){
-            Heading(title,"Ver todo"){openCollection(kind)}
-            rows.take(3).forEach{Song(it,kind)}
-            return
-        }
-        Heading(title,"Ver todo"){openCollection(kind)}
-        if(classic7&&kind=="history"){
-            val screen=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-            val cols=if(screen>=760)3 else if(screen>=345)2 else 1
-            Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                rows.take(cols*2).chunked(cols).forEach{group->
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        group.forEach{track->
-                            Row(Modifier.weight(1f).height(66.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.075f)).clickable{
-                                send("select",JSONArray().put(kind).put(track.optString("id")).toString());player()
-                            }.padding(7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                Cover(track,Modifier.size(50.dp).clip(RoundedCornerShape(15.dp)))
-                                Column(Modifier.weight(1f)){
-                                    Label(track.optString("title"),13,if(song?.optString("id")==track.optString("id"))orange9 else ink,translate=false)
-                                    Label(track.optString("artist"),11,dim,translate=false)
-                                }
-                            }
-                        }
-                        repeat(cols-group.size){Spacer(Modifier.weight(1f))}
-                    }
-                }
-            }
-            return
-        }
-        LazyRow(horizontalArrangement=Arrangement.spacedBy(if(classic7)9.dp else 14.dp)){
-            items(rows.take(12)){t->
-                Column(Modifier.width(if(classic7)151.dp else 146.dp).clickable{
-                    send("select",JSONArray().put(kind).put(t.optString("id")).toString())
-                    player()
-                }){
-                    Cover(t,Modifier.size(if(classic7)151.dp else 146.dp))
-                    Spacer(Modifier.height(7.dp))
-                    Label(t.optString("title"),15,translate=false)
-                    Label(t.optString("artist"),12,dim,translate=false)
-                }
-            }
-        }
-    }
-    @Composable private fun Browse(){
-        val home=page=="Inicio";val search=page=="Buscar"
-        val kind=if(search)"results" else section
-        val rows=list(kind)
-        var libQuery by remember{mutableStateOf("")}
-        val width10=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(9.dp)){
-            if(home){
-                if(!classic7&&skin!="flow")item{Label("Hola, "+model.optString("name").ifBlank{"oyente"},26)}
-                if(classic7)item{ClassicHero7()} else if(nova.optBoolean("hero6",true))item{if(skin=="flow")Hero() else Quick10()}
-                if(classic7)item{Column(Modifier.padding(horizontal=16.dp)){Shelf("Vuelve a escuchar","history")}}
-                if(nova.optBoolean("quick6",true))item{Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Quick()}}
-                if(!classic7)item{Shelf("Volver a escuchar","history")}
-                if(skin!="ahorro"&&nova.optBoolean("radio6",true))item{Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Heading("Tus mixes");Mixes()}}
-                item{Column(Modifier.padding(horizontal=if(classic7)16.dp else 0.dp)){Shelf("Elegidas para ti","suggested")}}
-                item{Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Shelf("Más escuchadas","top")}}
-                val radios=model.keys().asSequence().filter{it.startsWith("radio10:")}.toList()
-                items(if(skin=="ahorro")radios.take(2) else radios){key10->Column(Modifier.padding(horizontal=if(classic7)15.dp else 0.dp)){Shelf(key10.substringAfter(":"),key10)}}
-            }else if(search){
-                if(!classic7)item{Title("Explora","Canciones y artistas")}
-                if(classic7)item{
-                    TextField(query,{query=it},Modifier.fillMaxWidth(),shape=CircleShape,singleLine=true,
-                        colors=TextFieldDefaults.colors(focusedContainerColor=panel,unfocusedContainerColor=panel,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent),
-                        placeholder={Label("Canciones, álbumes, artistas…",14,dim)},
-                        leadingIcon={KeyButton("search","Buscar"){if(query.isNotBlank())send("find",query.trim())}},
-                        trailingIcon={if(query.isNotBlank()||rows.isNotEmpty())TextButton(onClick={query="";send("clearSearch")}){Label("×",22)}},
-                        keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
-                        keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={if(query.isNotBlank())send("find",query.trim())}))
-                }else item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedTextField(query,{query=it},Modifier.weight(1f),shape=shape,placeholder={Label("Canción o artista",13,dim)},singleLine=true,trailingIcon={if(query.isNotEmpty()||rows.isNotEmpty())IconButton(onClick={query="";send("clearSearch")}){Label("×",26,dim)}},
-                      keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
-                      keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={if(query.isNotBlank())send("find",query.trim())}))
-                    Button(onClick={if(query.isNotBlank())send("find",query.trim())},shape=shape){Label("Buscar",13,contrast)}
-                }}
-                if(query.isBlank())item{
-                    if(skin=="ahorro"){
-                        Heading("Explora")
-                        for(m in listOf("Anime","Salsa","Bachata","Rock","Pop","Concentración","Electrónica","Románticas","Para dormir")){
-                            Setting(m,"","search"){query=m;send("find",m)}
-                        }
-                    }else if(skin=="flow"){MoodGrid(true);MoodGrid()}else{MoodGrid();MoodGrid(true)}
-                }
-                item{Label(clean11(model.optString("search")),12,dim,2)}
-                items(rows){Song(it,kind)}
-            }else{
-                if(!classic7)item{Title("Biblioteca","Playlists, favoritos y descargas")}
-                item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                    OutlinedTextField(libQuery,{libQuery=it},Modifier.weight(1f),shape=shape,placeholder={Label("Buscar en tu biblioteca",13,dim)},singleLine=true)
-                    Chip("Importar"){auxiliary("Importar")}
-                }}
-                item{Quick()}
-                item{RowBar{Chip("Artistas"){page="Artistas"};Chip("Archivos locales"){openCollection("local")};Chip("Más escuchadas"){openCollection("top")}}}
-                item{Heading("Playlists","Ver todas"){send("library")}}
-                val playlists=list("lists").filter{libQuery.isBlank()||it.optString("name").contains(libQuery,true)}
-                val count10=if(skin=="ahorro")1 else (width10/174).coerceIn(2,6)
-                items(playlists.chunked(count10)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                    pair.forEach{p->Column(Modifier.weight(1f).clickable{send("playlist",p.optString("id"))}){
-                        Box(Modifier.fillMaxWidth().then(if(skin=="ahorro")Modifier.height(56.dp) else Modifier.aspectRatio(1f)).clip(shape).background(Color(0xff222229)),contentAlignment=Alignment.Center){Glyph(if(p.optString("id")=="fav")"heart" else "library",accent,34);AsyncImage(p.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop)}
-                        Label(p.optString("name"),14,translate=p.optString("id")=="fav");Label(p.optString("count")+" canciones",12,dim)
-                    }}
-                    repeat(count10-pair.size){Spacer(Modifier.weight(1f))}
-                }}
-                item{Chip("+ Nueva playlist"){newForSong=false;newOpen=true}}
-                item{Heading("Colección");RowBar{
-                    listOf("favorites" to "Favoritas","history" to "Historial","top" to "Más escuchadas","local" to "Locales","downloads" to "Descargas","queue" to "Cola","suggested" to "Recomendadas").forEach{(key,title)->Chip(title,key==kind){section=key}}
-                }}
-                if(kind=="local")item{Chip("Importar audio"){auxiliary("Importar")}}
-                val filtered=rows.filter{libQuery.isBlank()|| (it.optString("title")+" "+it.optString("artist")).contains(libQuery,true)}
-                if(kind=="downloads")items(list("jobs")){DownloadJob(it)}
-                if(filtered.isEmpty()&&(kind!="downloads"||list("jobs").isEmpty()))item{Column(Modifier.fillMaxWidth().card(panel).padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    Glyph(if(kind=="favorites")"heart" else "library",orange9,26)
-                    Label(if(libQuery.isNotBlank())"Sin coincidencias" else if(kind=="favorites")"Guarda tus favoritas con el corazón" else "Todavía no hay canciones aquí",16,ink,2)
-                    Chip("Explorar música"){page="Buscar"}
-                }}
-                items(filtered){Song(it,kind)}
-
-            }
-            item{Spacer(Modifier.height(12.dp))}
-        }
-    }
-    @Composable private fun Artists(){
-        val rows=list("artists")
-        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            item{Heading("Tus artistas")}
-            items(rows.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                pair.forEach{artist->Column(Modifier.weight(1f).card(panel,9).clickable{send("artistName",artist.optString("name"))}.padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    Box(Modifier.size(100.dp).clip(CircleShape).background(surface2),contentAlignment=Alignment.Center){
-                        Glyph("user",accent,30);AsyncImage(artist.optString("image"),artist.optString("name"),Modifier.fillMaxSize(),ContentScale.Crop)
-                    }
-                    Label(artist.optString("name"),15,translate=false)
-                }}
-                if(pair.size==1)Spacer(Modifier.weight(1f))
-            }}
-        }
-    }
-    @Composable private fun Social(){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){Label("Social",30);Label("No disponible por el momento.",14,dim,2)}}
-    @Composable private fun StyledCover(t:JSONObject,mod:Modifier,design:String=style5){
-        when(design){
-            "vinyl"->BoxWithConstraints(mod,contentAlignment=Alignment.Center){
-                val edge=minOf(maxWidth*.655f,maxHeight*.94f)
-                val slide by animateFloatAsState(if(running)1f else 0f,tween(if(running)850 else 680,easing=FastOutSlowInEasing),label="Funda")
-                var angle by remember{mutableFloatStateOf(0f)}
-                LaunchedEffect(running,composeShown){
-                    if(running&&composeShown){
-                        var last=withFrameNanos{it}
-                        while(true)withFrameNanos{now->angle=(angle+(now-last).coerceAtMost(100000000L)*.000000042f)%360f;last=now}
-                    }
-                }
-                Box(Modifier.size(edge*.95f).graphicsLayer{translationX=edge.toPx()*.26f*slide;rotationZ=angle}.clip(CircleShape).background(Brush.sweepGradient(listOf(Color(0xff101013),Color(0xff47474c),Color.Black,Color(0xff343438),Color(0xff101013)))),contentAlignment=Alignment.Center){
-                    Canvas(Modifier.matchParentSize()){
-                        for(i in 0..30)drawCircle(Color.Black.copy(.52f),size.minDimension*(.20f+.0096f*i),style=Stroke(1.2.dp.toPx()))
-                        drawCircle(Color.White.copy(.32f),size.minDimension*.496f,style=Stroke(1.dp.toPx()))
-                    }
-                    Cover(t,Modifier.fillMaxSize(.39f).clip(CircleShape))
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(Color.Black))
-                }
-                Box(Modifier.size(edge).graphicsLayer{translationX=-edge.toPx()*.26f*slide;shadowElevation=12.dp.toPx();shape=RoundedCornerShape(22.dp);clip=true}.background(Color(0xff212127))){
-                    AnimatedContent(targetState=t.optString("image"),transitionSpec={fadeIn(tween(440)) togetherWith fadeOut(tween(320))},label="Funda del álbum"){url->
-                        AsyncImage(url,null,Modifier.fillMaxSize(),ContentScale.Crop)
-                    }
-                }
-            }
-            "sakura","aurora"->Box(mod.background(Brush.linearGradient(listOf(accent,Color.White.copy(alpha=.2f),color5(style5)))).padding(6.dp)){
-                Cover(t,Modifier.fillMaxSize().clip(RoundedCornerShape(if(style5=="sakura")44.dp else 24.dp)))
-                if(style5=="sakura")Canvas(Modifier.matchParentSize()){
-                    for(i in 0..4){
-                        val a=i*1.256637
-                        drawCircle(color5("sakura"),size.width*.028f,Offset(size.width*(.09f+.04f*cos(a).toFloat()),size.height*(.91f+.04f*sin(a).toFloat())))
-                    }
-                }
-            }
-            else->Cover(t,mod)
-        }
-    }
-    @Composable private fun Player(t:JSONObject,id:String=style5){
-        if(id in listOf("classic","vinyl","sleeve","clock")){Immersive8(t,id);return}
-        if(id=="flow"){FlowPlayer(t);return}
-        if(id=="wheel"){Wheel6(t);return}
-        BoxWithConstraints(Modifier.fillMaxSize()){
-            val wide=maxWidth>maxHeight
-            val w=minOf(maxWidth,maxHeight*.46f,460.dp)
-            val landscapeCoverSize=minOf(maxWidth*.37f,maxHeight*.78f)
-            if(wide)Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(18.dp)){
-                Column(Modifier.weight(.42f),horizontalAlignment=Alignment.CenterHorizontally){
-                    PlayerHead();StyledCover(t,Modifier.size(landscapeCoverSize).then(coverGestures()),id)
-                }
-                Column(Modifier.weight(.58f).verticalScroll(rememberScrollState())){Controls(t)}
-            }else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
-                PlayerHead()
-                Spacer(Modifier.height(8.dp));StyledCover(t,Modifier.size(w).clip(RoundedCornerShape(26.dp)).then(coverGestures()),id)
-                Spacer(Modifier.height(14.dp));Controls(t)
-            }
-        }
-    }
-    private fun coverGestures():Modifier=Modifier.pointerInput(Unit){
-        var x=0f;var y=0f
-        detectDragGestures(onDragStart={x=0f;y=0f},onDragEnd={
-            if(abs(x)>abs(y)&&abs(x)>70.dp.toPx())send(if(x<0)"next" else "prev")
-            else if(y< -65.dp.toPx())send("lyricsHint")
-            else if(y>65.dp.toPx())backPerf()
-        }){_,delta->x+=delta.x;y+=delta.y}
-    }
-    @Composable private fun PlayerHead(){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-            KeyButton("grab","Minimizar"){backPerf()}
-            Tag("HIKIBI  /  AHORA")
-            KeyButton("queue","Opciones"){menuOpen=true}
-        }
-    }
-    @Composable private fun ActionTile(label:String,icon:String,fn:()->Unit){
-        Column(Modifier.card(panel,7).clickable(onClick=fn).padding(vertical=9.dp,horizontal=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Glyph(icon,ink,20);Label(label,11,dim)
-        }
-    }
-    @Composable private fun ActionButtons6(t:JSONObject){
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
-                listOf(Triple("Letras","lyrics","lyricsHint"),Triple("Video","video","fullAction"),Triple("Descarga","download","downloadAction")).forEach{(label,icon,action)->
-                    Column(Modifier.weight(1f).card(panel,7).clickable{menuOpen=false;if(action=="downloadAction"&&t.optBoolean("saved"))removeId=t.optString("id") else send(action)}.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-                        if(action=="downloadAction"){val job=list("jobs").firstOrNull{it.optString("id")==t.optString("id")};if(!t.optBoolean("saved")&&job!=null&&job.optString("state") in listOf("running","queued","paused")){ProgressRing(job);Label(if(job.optString("state")=="paused")"Pausa" else if(job.optString("state")=="queued")"En cola" else if(job.optLong("total")>0)"%d%%".format((100*job.optLong("bytes")/job.optLong("total")).coerceIn(0L,100L)) else "Descargando",11,accent)}else{Glyph(if(t.optBoolean("saved"))"download" else icon,if(t.optBoolean("saved"))accent else ink,21);Label(if(t.optBoolean("saved"))"Descargada" else label,11,dim)}}else{Glyph(icon,ink,21);Label(label,12,dim)}
-                    }
-                }
-            }
-    }
-    @Composable private fun Controls(t:JSONObject){
-        Column(Modifier.fillMaxWidth()){
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                Column(Modifier.weight(1f).clickable{send("artist")}){
-                    Label(t.optString("title"),29,ink,2,translate=false);Label(t.optString("artist")+" ›",15,dim,2,translate=false)
-                }
-                Box(Modifier.size(40.dp).clickable{send("like")},contentAlignment=Alignment.Center){Glyph(if(t.optBoolean("liked"))"heartFilled" else "heart",if(t.optBoolean("liked"))accent else ink,23,if(t.optBoolean("liked"))"Quitar de favoritos" else "Favorito")}
-            }
-            if(style5=="studio")Chip("Ecualizador"){auxiliary("Audio")}
-            Seek()
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-                Box(Modifier.size(40.dp).clickable{send("shuffle")},contentAlignment=Alignment.Center){Glyph("shuffle",if(model.optBoolean("shuffle"))accent else ink,24,"Aleatorio")}
-                KeyButton("prev","Anterior"){send("prev")}
-                KeyButton(if(running)"pause" else "play","Reproducir o pausar",true,70){send("play")}
-                KeyButton("next","Siguiente"){send("next")}
-                Box(Modifier.size(40.dp).clickable{send("repeat")},contentAlignment=Alignment.Center){
-                    Glyph("repeat",if(model.optInt("repeat")>0)accent else ink,24,"Repetir")
-                    if(model.optInt("repeat")==2)Label("1",10,accent)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            ActionButtons6(t)
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color=line)
-            val next=model.optJSONObject("upcoming")
-            if(next!=null){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Tag("A CONTINUACIÓN");Spacer(Modifier.weight(1f));}
-                Row(Modifier.fillMaxWidth().clickable{send("next")}.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                    Cover(next,Modifier.size(44.dp));Column(Modifier.weight(1f)){Label(next.optString("title"),14,translate=false);Label(next.optString("artist"),12,dim,translate=false)};Glyph("next",ink,22)
-                }
-            }
-            Label(clean11(model.optString("status")),12,dim,2);Spacer(Modifier.height(14.dp))
-        }
-    }
     private fun collectionTitle(kind:String)=when(kind){
-        "suggested"->"Recomendaciones";"history"->"Escuchadas recientemente";"top"->"Más escuchadas";"favorites"->"Favoritas";"downloads"->"Descargas";else->if(kind.startsWith("radio10:"))kind.substringAfter(":") else "Canciones"
+        "local"->"Archivos locales";"queue"->"Cola";"upNext"->"A continuación";"suggested"->"Recomendaciones";"history"->"Escuchadas recientemente";"top"->"Más escuchadas";"favorites"->"Favoritas";"downloads"->"Descargas";else->if(kind.startsWith("radio10:"))kind.substringAfter(":") else "Canciones"
     }
     @Composable private fun AuxHead(title:String,sub:String=""){
         Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
             KeyButton("back","Volver"){backPerf()};Spacer(Modifier.width(6.dp));Column(Modifier.weight(1f)){Label(title,26);if(sub.isNotBlank())Label(sub,12,dim,2)}
         }
         HorizontalDivider(color=line)
-    }
-    @Composable private fun CollectionScreen(kind:String,title:String){
-        AuxHead(title,list(kind).size.toString()+" canciones")
-        LazyColumn(Modifier.fillMaxWidth().weightInColumnSafe(),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            if(kind=="downloads")items(list("jobs")){DownloadJob(it)}
-            if(list(kind).isEmpty()&&(kind!="downloads"||list("jobs").isEmpty()))item{Label(if(kind=="suggested")"Buscando música para ti…" else "Todavía no hay canciones aquí.",14,dim,2)}
-            items(list(kind)){Song(it,kind)}
-            item{Spacer(Modifier.height(12.dp))}
-        }
-    }
-    private fun Modifier.weightInColumnSafe()=fillMaxHeight()
-    @Composable private fun StyleScreen(){
-        AuxHead("Interfaz","Elige cómo quieres ver HiKibi.")
-        val styles=listOf(Triple("classic","Clásica","Portadas y Hibi Audio"),Triple("ahorro","Ahorro","Diseño ligero"),Triple("comic","Cómic","Colores y viñetas"),Triple("flow","Flow","Portadas inmersivas"))
-        LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            items(styles.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                pair.forEach{(key,title,desc)->
-                    val swatch=when(key){"comic"->Color(0xFFFFD400);"deck"->Color(0xFFFFB32B);"classic"->Color.Gray;else->color5(key)}
-                    Column(Modifier.weight(1f).heightIn(min=150.dp).card(panel,10).clickable{if(key!=skin)send("skin",key) else page="Ajustes"}.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
-                        Box(Modifier.size(42.dp).clip(shape).background(swatch),contentAlignment=Alignment.Center){Glyph("brand",Color.Black,27)}
-                        Label(title,16);Label(desc,11,dim,2)
-                        if(key==skin)Label("Actual",11,accent)
-                    }
-                }
-            }}
-        }
-    }
-    @OptIn(ExperimentalMaterial3Api::class)
-    @Composable private fun PlayerMenu(){
-        ModalBottomSheet(onDismissRequest={menuOpen=false},containerColor=Color(0xff151517),sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)){
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=6.dp)){
-                song?.let{Song(it,"",true)}
-                song?.let{ActionButtons6(it)}
-                RowBar{Chip("Aleatorio",model.optBoolean("shuffle")){send("shuffle")};Chip(if(model.optInt("repeat")==2)"Repetir una" else "Repetir",model.optInt("repeat")>0){send("repeat")}}
-                Setting("Artista",song?.optString("artist").orEmpty(),"user"){menuOpen=false;send("artist")}
-                Setting("Información de transmisión","Origen y formato de audio","audio"){menuOpen=false;info6=true}
-
-                Toggle("Letras flotantes","Sobre otras aplicaciones",floatOn){enable6(it)}
-                Setting("A continuación","Cola de reproducción","queue"){menuOpen=false;auxiliary("Cola")}
-                Setting("Añadir a playlist","Guardar esta canción","add"){menuOpen=false;addOpen=true}
-                Setting("Temporizador","Detener reproducción","timer"){menuOpen=false;auxiliary("Temporizador")}
-                Setting("Hibi Audio","Ecualización y efectos","audio"){menuOpen=false;auxiliary("Audio")}
-            }
-        }
-    }
-    @Composable private fun AddDialog(){
-        AlertDialog(onDismissRequest={addOpen=false},containerColor=panel,title={Label("Añadir a playlist",22)},text={
-            Column(Modifier.heightIn(max=350.dp).verticalScroll(rememberScrollState())){
-                list("lists").forEach{p->Setting(p.optString("name"),p.optInt("count").toString()+" canciones","library"){send("addToPlaylist",p.optString("id"));addOpen=false}}
-                Setting("Nueva playlist","Crear una lista","add"){addOpen=false;newForSong=true;newOpen=true}
-            }
-        },confirmButton={TextButton(onClick={addOpen=false}){Label("Cerrar",14,accent)}})
-    }
-    @Composable private fun NewDialog(){
-        var name by remember{mutableStateOf("")}
-        AlertDialog(onDismissRequest={newOpen=false},containerColor=panel,title={Label("Nueva playlist",22)},text={OutlinedTextField(name,{name=it},singleLine=true,placeholder={Label("Nombre",14,dim)})},confirmButton={TextButton(onClick={if(name.isNotBlank()){send("newPlaylist",JSONArray().put(name).put(newForSong).toString());newOpen=false;newForSong=false}}){Label("Crear",14,accent)}},dismissButton={TextButton(onClick={newOpen=false}){Label("Cancelar",14,dim)}})
-    }
-    @Composable private fun ImportScreen(){
-        AuxHead("Importar música","Trae tu música a HiKibi.")
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Tag("01 / DESDE TU DISPOSITIVO")
-            Setting("Seleccionar archivos","Archivos de audio","download"){send("importFiles")}
-            Setting("Seleccionar carpeta","Importar canciones de una carpeta","folder"){send("importFolder")}
-            Spacer(Modifier.height(8.dp));Tag("02 / DESDE OTRAS PLATAFORMAS")
-            Setting("Importar playlist","Spotify, Deezer, YouTube Music y más","link"){send("playlistImport")}
-            Label("Los enlaces públicos utilizan el importador existente de HiKibi.",12,dim,3)
-        }
     }
     @Composable private fun TimerScreen(){
         AuxHead("Temporizador","La música se detiene cuando tú decidas.")
@@ -1104,251 +1294,8 @@ open class PerfHost: ComponentActivity() {
     }
     var lab7 by mutableStateOf("Hibi Audio")
     private var eqTab7 by mutableStateOf("Gráfico")
-    @Composable private fun ClassicHero7(){
-        val recent=list("history")
-        val kind=if(recent.isEmpty())"suggested" else "history"
-        val t=song?:list(kind).firstOrNull()
-        val url=t?.optString("image").orEmpty()
-        val h=if(nova.optBoolean("hero6",true))(androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp*.47f).coerceIn(302.dp,490.dp) else 68.dp
-        Box(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=6.dp).height(h).clip(RoundedCornerShape(34.dp)).border(1.dp,Color.White.copy(.15f),RoundedCornerShape(34.dp))){
-            if(h>70.dp){
-                Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xff743e30),Color(0xff231e2c),Color(0xff17161c)))).clickable{
-                    if(t==null)send("mix8") else {
-                        if(song==null)send("select",JSONArray().put(kind).put(t.optString("id")).toString())
-                        player()
-                    }
-                }){
-                    AnimatedContent(targetState=url,transitionSpec={fadeIn(tween(550)) togetherWith fadeOut(tween(480))},label="Portada"){src->
-                        AsyncImage(src,null,Modifier.fillMaxSize(),ContentScale.Crop)
-                    }
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(.62f),.28f to Color.Transparent,.42f to Color.Black.copy(.17f),.66f to Color.Black.copy(.64f),1f to Color(0xff16151a))))
-                }
-                Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=20.dp,vertical=15.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                        Tag(if(song==null)"PARA DESCUBRIR" else if(running)"AHORA SUENA" else "CONTINUAR",orange9)
-                        Label(t?.optString("title")?:"Descubre tu música",29,Color.White,2,translate=false)
-                        if(t!=null)Label(t.optString("artist"),14,Color.White.copy(.93f),translate=false)
-                        Spacer(Modifier.height(6.dp))
-                        Row(Modifier.clip(CircleShape).background(orange9).clickable{send("mix8")}.padding(horizontal=15.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically){
-                            Glyph("shuffle",Color.Black,18);Label("  Mix aleatorio",14,Color.Black)
-                        }
-                    }
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(Color.White).clickable{
-                        if(song!=null)send("play") else if(t!=null)send("select",JSONArray().put(kind).put(t.optString("id")).toString()) else send("mix8")
-                    },contentAlignment=Alignment.Center){Glyph(if(running)"pause" else "play",Color.Black,27,"Reproducir o pausar")}
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-                Row(Modifier.clip(CircleShape).background(Color.Black.copy(.46f)).padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
-                    Glyph("brand",orange9,24,"HiKibi");Spacer(Modifier.width(6.dp));Label("HiKibi",16,Color.White)
-                }
-                Spacer(Modifier.weight(1f))
-                KeyButton("download","Descargas"){openCollection("downloads")}
-                KeyButton("user","Perfil"){page="Perfil y actividad"}
-            }
-        }
-    }
-    private val players8=listOf("classic","vinyl","sleeve","wheel","clock","ahorro")
-    var gallery8 by mutableStateOf(false)
-    private var editing8 by mutableStateOf(false)
-    private var corners8 by mutableIntStateOf(0)
-    private var blur8 by mutableIntStateOf(32)
-    private var words8 by mutableStateOf(true)
-    private var font8 by mutableIntStateOf(17)
-    private fun openGallery8(){
-        if(gallery8||page!="Reproductor")return
-        corners8=nova.optInt("corner8",0);blur8=nova.optInt("blur8",32)
-        words8=nova.optBoolean("inline6",true);font8=nova.optInt("font8",17)
-        editing8=false;gallery8=true
-        if(nova.optBoolean("haptic",true))layer.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-    }
-    private fun closeGallery8(){if(editing8)editing8=false else gallery8=false}
-    @Composable private fun Stage8(t:JSONObject){
-        val zoom by animateFloatAsState(if(gallery8).82f else 1f,tween(310),label="Escala")
-        Box(Modifier.fillMaxSize()){
-            Box(Modifier.fillMaxSize().graphicsLayer{scaleX=zoom;scaleY=zoom;alpha=((zoom-.82f)/.18f).coerceIn(0f,1f)}
-                .pointerInput(Unit){
-                    awaitEachGesture{
-                        val down=awaitFirstDown(requireUnconsumed=false)
-                        val start=down.position
-                        val pressed=withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis){
-                            var still=true
-                            while(still){
-                                val e=awaitPointerEvent(PointerEventPass.Initial)
-                                still=e.changes.size==1&&e.changes[0].pressed&&(e.changes[0].position-start).getDistance()<viewConfiguration.touchSlop
-                            }
-                            false
-                        }
-                        if(pressed==null){
-                            openGallery8()
-                            do{val e=awaitPointerEvent(PointerEventPass.Initial);e.changes.forEach{it.consume()}}while(e.changes.any{it.pressed})
-                        }
-                    }
-                }){
-                Player(t)
-
-            }
-            androidx.compose.animation.AnimatedVisibility(visible=gallery8,enter=fadeIn(tween(270))+scaleIn(initialScale=1.11f,animationSpec=tween(320)),exit=fadeOut(tween(190))+scaleOut(targetScale=1.09f)){
-                Gallery8(t)
-            }
-        }
-    }
-    @Composable private fun Gallery8(t:JSONObject){
-        val pager=rememberPagerState(initialPage=players8.indexOf(style5).coerceAtLeast(0),pageCount={players8.size})
-        val selected=players8[pager.currentPage]
-        fun apply9(selected:String){
-                                send("player8",JSONObject().put("playerSkin",selected).put("corner8",corners8).put("blur8",blur8).put("inline6",words8).put("font8",font8).toString())
-                                editing8=false;gallery8=false
-        }
-        val scope=rememberCoroutineScope()
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)){
-            val fullW=maxWidth;val fullH=maxHeight
-            val wide=fullW>fullH
-            Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
-                Box(Modifier.fillMaxWidth().height(52.dp)){
-                    Box(Modifier.align(Alignment.CenterStart).padding(start=10.dp)){KeyButton("back","Atrás"){closeGallery8()}}
-                    Column(Modifier.align(Alignment.Center),horizontalAlignment=Alignment.CenterHorizontally){
-                        Label(if(editing8)"Editar" else "Toca para aplicar",17,Color.White)
-                        Label(names5[selected].orEmpty(),12,Color.LightGray)
-                    }
-                }
-                HorizontalPager(state=pager,modifier=Modifier.fillMaxWidth().weight(1f),contentPadding=PaddingValues(horizontal=fullW*.086f),pageSpacing=12.dp,userScrollEnabled=!editing8){i->
-                    val id=players8[i]
-                    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer{
-                        val distance=abs(pager.currentPage-i+pager.currentPageOffsetFraction).coerceIn(0f,1f)
-                        scaleY=1f-.07f*distance;alpha=1f-.52f*distance
-                    }.clip(RoundedCornerShape(30.dp)).background(Color(0xff161618))){
-                        val density=LocalDensity.current
-                        val ratio=minOf(maxWidth/fullW,maxHeight/fullH).coerceIn(.22f,1f)
-                        CompositionLocalProvider(LocalDensity provides Density(density.density*ratio,density.fontScale)){
-                            Player(t,id)
-                        }
-                        Box(Modifier.matchParentSize().clickable{apply9(id)})
-                    }
-                }
-                Row(Modifier.height(26.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    players8.indices.forEach{i->Box(Modifier.size(if(i==pager.currentPage)7.dp else 5.dp).background(if(i==pager.currentPage)Color.White else Color.DarkGray,CircleShape).clickable{scope.launch{pager.animateScrollToPage(i)}})}
-                }
-                if(editing8){
-                    Column(Modifier.heightIn(max=fullH*.32f).verticalScroll(rememberScrollState()).padding(horizontal=22.dp)){
-                        AudioSlider("Desenfoque",blur8.toFloat(),0f..48f,{it.roundToInt().toString()+" dp"}){blur8=it.roundToInt()}
-                        AudioSlider("Esquinas",corners8.toFloat(),0f..42f,{it.roundToInt().toString()+" dp"}){corners8=it.roundToInt()}
-                        Toggle("Letra en pantalla","Durante la reproducción",words8){words8=it}
-                        if(words8)AudioSlider("Letra",font8.toFloat(),13f..29f,{it.roundToInt().toString()+" sp"}){font8=it.roundToInt()}
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=if(wide)3.dp else 12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                    for(action in listOf(if(editing8)"Volver" else "Editar","Establecer")){
-                        Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).background(Color(0xff222225)).clickable{
-                            if(action=="Establecer"){
-                                apply9(selected)
-                            }else editing8=!editing8
-                        },contentAlignment=Alignment.Center){Label(action,14,Color.White)}
-                    }
-                }
-            }
-        }
-    }
-    private val radius8 get()=(if(gallery8)corners8 else nova.optInt("corner8",0)).dp
-    private val shade8 get()=(if(gallery8)blur8 else nova.optInt("blur8",32)).dp
-    private val showWords8 get()=if(gallery8)words8 else nova.optBoolean("inline6",true)
-    private val text8 get()=if(gallery8)font8 else nova.optInt("font8",17)
-    @Composable private fun Backdrop8(t:JSONObject){
-        val image=t.optString("image")
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(artTone,Color(0xff191820))))){
-            AnimatedContent(targetState=image,transitionSpec={fadeIn(tween(550)) togetherWith fadeOut(tween(480))},label="Ambiente"){src->
-                AsyncImage(src,null,Modifier.fillMaxSize().then(if(shade8>0.dp)Modifier.blur(shade8) else Modifier),ContentScale.Crop)
-            }
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.27f),Color.Black.copy(.55f),Color.Black.copy(.8f)))))
-        }
-    }
-    @Composable private fun Transport8(vertical:Boolean=false){
-        val content:@Composable ()->Unit={
-            for((id,action,name) in listOf(Triple("prev","prev","Anterior"),Triple(if(running)"pause" else "play","play","Reproducir o pausar"),Triple("next","next","Siguiente"))){
-                val pressed=remember{androidx.compose.foundation.interaction.MutableInteractionSource()}
-                val held by pressed.collectIsPressedAsState()
-                val scale by animateFloatAsState(if(held).8f else 1f,spring(stiffness=550f),label="Pulsación")
-                Box(Modifier.size(if(vertical)46.dp else if(action=="play")68.dp else 52.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(CircleShape).background(if(action=="play")Color.White else Color.White.copy(.10f)).clickable(interactionSource=pressed,indication=null){send(action)},contentAlignment=Alignment.Center){
-                    AnimatedContent(targetState=id,transitionSpec={fadeIn()+scaleIn(initialScale=.78f) togetherWith fadeOut()},label="Control"){icon->Glyph(icon,if(action=="play")Color.Black else Color.White,if(vertical)24 else if(action=="play")36 else 29,name)}
-                }
-            }
-        }
-        if(vertical)Column(verticalArrangement=Arrangement.spacedBy(8.dp)){content()} else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){content()}
-    }
-    @Composable private fun Words8(){
-        if(showWords8)Box(Modifier.fillMaxWidth().heightIn(min=46.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.095f)).clickable{send("lyricsHint")}.padding(horizontal=14.dp,vertical=7.dp),contentAlignment=Alignment.CenterStart){
-            AnimatedContent(targetState=line6,transitionSpec={(slideInVertically(tween(320)){it}+fadeIn(tween(320))) togetherWith (slideOutVertically(tween(270)){-it}+fadeOut(tween(230)))},label="Estrofa"){l->
-                Label(l.ifBlank{"Ver letra  ›"},text8,Color.White,2,translate=false)
-            }
-        }
-    }
-    @Composable private fun Track8(t:JSONObject){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Column(Modifier.weight(1f).clickable{send("artist")}){
-                Label(t.optString("title"),23,Color.White,2,translate=false)
-                Label(t.optString("artist"),13,Color.White.copy(.78f),translate=false)
-            }
-            KeyButton(if(t.optBoolean("liked"))"heartFilled" else "heart","Favorita"){send("like")}
-            Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(.14f)).clickable{menuOpen=true},contentAlignment=Alignment.Center){Canvas(Modifier.size(16.dp)){drawLine(Color.White,Offset(size.width*.15f,size.height*.36f),Offset(center.x,size.height*.66f),2.dp.toPx());drawLine(Color.White,Offset(center.x,size.height*.66f),Offset(size.width*.85f,size.height*.36f),2.dp.toPx())}}
-        }
-    }
-    @Composable private fun Immersive8(t:JSONObject,id:String){
-        BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(radius8)).background(Color.Black)){
-            val h=maxHeight;val w=maxWidth
-            Backdrop8(t)
-            if((w>h||w>=720.dp||h<490.dp)&&id!="clock"){
-                Row(Modifier.fillMaxSize().padding(16.dp),horizontalArrangement=Arrangement.spacedBy(18.dp),verticalAlignment=Alignment.CenterVertically){
-                    Box(Modifier.weight(1f).aspectRatio(1f).then(coverGestures())){StyledCover(t,Modifier.fillMaxSize(),id)}
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){Track8(t);Seek();Transport8();Words8()}
-                }
-            }else if(id=="clock"){
-                val tone=androidx.compose.ui.graphics.lerp(artTone,Color.Black,.48f)
-                Column(Modifier.fillMaxSize().background(tone).then(if(h<450.dp)Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(22.dp).then(coverGestures())){
-                    Track8(t);Spacer(Modifier.weight(1f))
-                    fun stamp(ms:Int)="%d:%02d".format(ms/60000,ms/1000%60)
-                    var instant by remember{mutableLongStateOf(System.currentTimeMillis())}
-                    LaunchedEffect(Unit){while(true){instant=System.currentTimeMillis();kotlinx.coroutines.delay(60000L-instant%60000L)}}
-                    Label(android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current).format(java.util.Date(instant)),if(h<480.dp)32 else 58,Color.White)
-                    HorizontalDivider(color=Color.White.copy(.52f))
-                    Label(stamp(clock.intValue)+"   /   "+stamp(length.intValue),24,Color.White.copy(.72f))
-                    Spacer(Modifier.weight(1f));Words8();Transport8()
-                }
-            }else{
-                val disc=id=="vinyl";val sleeve=id=="sleeve"
-                val height=if(disc)minOf(w*.78f,h*.49f) else if(sleeve)h*.414f else h*.635f
-                Box(Modifier.fillMaxWidth().height(height).then(coverGestures()).graphicsLayer{compositingStrategy=androidx.compose.ui.graphics.CompositingStrategy.Offscreen}.drawWithContent{
-                    drawContent()
-                    if(!disc&&!sleeve)drawRect(Brush.verticalGradient(0f to Color.Black,.7f to Color.Black,1f to Color.Transparent),blendMode=androidx.compose.ui.graphics.BlendMode.DstIn)
-                }){
-                    if(disc){
-                        StyledCover(t,Modifier.fillMaxSize().align(Alignment.Center),"vinyl")
-                    }else{
-                        Box(Modifier.matchParentSize().clip(RoundedCornerShape(bottomEnd=if(sleeve)170.dp else radius8))){
-                            AnimatedContent(targetState=t.optString("image"),transitionSpec={fadeIn(tween(520)) togetherWith fadeOut(tween(380))},label="Arte"){url->
-                                AsyncImage(url,null,Modifier.fillMaxSize(),ContentScale.Crop)
-                            }
-                            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.12f),Color.Transparent,Color.Transparent,Color.Transparent,Color.Black.copy(.24f),Color.Black.copy(if(sleeve).35f else .77f)))))
-                        }
-                    }
-                }
-                if(sleeve)Box(Modifier.fillMaxWidth().offset(y=h*.416f).padding(horizontal=24.dp)){Bands10()}
-                Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(if(disc||sleeve)h*.5f else h*.48f).padding(horizontal=22.dp,vertical=10.dp),verticalArrangement=Arrangement.SpaceBetween){
-                    Track8(t)
-                    if(disc||sleeve){
-                        Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically){
-                            Column(Modifier.weight(1f).padding(end=14.dp)){Words8();Seek()};Transport8(true)
-                        }
-                    }else{
-                        Seek()
-                        Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Transport8()}
-                        Words8()
-                    }
-                }
-            }
-        }
-    }
     @Composable private fun Diagram7(kind:String,on:Boolean,level:Float=.6f,mod:Modifier=Modifier.fillMaxWidth().height(116.dp)){
-        val phase=if(on){
+        val phase=if(on&&motion&&kind=="8D"){
             val loop=rememberInfiniteTransition(label="Efecto")
             loop.animateFloat(0f,6.2831855f,infiniteRepeatable(tween(if(kind=="8D")((1f-level)*12000+2300).toInt() else 4100,easing=LinearEasing)),label="Movimiento")
         }else remember{mutableFloatStateOf(.65f)}
@@ -1439,7 +1386,7 @@ open class PerfHost: ComponentActivity() {
                 LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     when(lab7){
                         "Hibi Audio"->{
-                            item{Column(Modifier.padding(start=8.dp,bottom=10.dp)){Label("Hibi",32,orange9);Label("Audio",46)}}
+                            item{Column(Modifier.padding(start=8.dp,bottom=10.dp)){Label("Hibi",32,accent);Label("Audio",46)}}
                             for((name,kind) in listOf("Ecualizador" to "EQ","Efectos de audio" to "3D","Calidad de audio" to "Velocidad","Transición" to "Transición")){
                                 item{Box(Modifier.fillMaxWidth().card(panel,16).clickable{if(name=="Calidad de audio")send("settingsItem",name) else lab7=name}.padding(12.dp)){
                                     Box(Modifier.align(Alignment.CenterEnd)){Diagram7(kind,true,.6f,Modifier.width(122.dp).height(90.dp))}
@@ -1512,7 +1459,7 @@ open class PerfHost: ComponentActivity() {
         AuxHead("Letras","Personaliza la lectura y sincronización.")
         fun change(key:String,value:Any){send("lyricsChange",JSONArray().put(key).put(value).toString())}
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Toggle("Letras flotantes","Toca la letra para ver controles, la portada para plegar o arrastra para mover.",floatOn){enable6(it)}
+            Toggle("Letras flotantes","Un toque muestra los controles. Dos toques muestran la letra. Arrastra para mover.",floatOn){enable6(it)}
             Heading("Visualización")
             AudioSlider("Tamaño",model.optInt("lyricsSize",125).toFloat(),75f..180f,{"${it.toInt()}%"}){change("size",(it/5).roundToInt()*5)}
             Toggle("Karaoke por palabra","Usar letras sincronizadas cuando existan",model.optBoolean("lyricsWord",true)){change("word",it)}
@@ -1557,12 +1504,12 @@ open class PerfHost: ComponentActivity() {
     }
     @Composable private fun DownloadJob(job:JSONObject){
         val state=job.optString("state");val total=job.optLong("total",-1)
-        Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+        Row(Modifier.fillMaxWidth().card(panel).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
             if(state=="failed")Glyph("download",dim,24) else ProgressRing(job)
             Column(Modifier.weight(1f)){Label(job.optString("title"),14,translate=false);Label(when(state){"paused"->"En pausa";"failed"->"Error";"queued"->"En cola";else->if(total>0)"Descargando · "+(job.optLong("bytes")*100/total).coerceIn(0,100).toString()+"%" else "Descargando"},12,dim);if(state=="running"&&job.optString("rate").isNotEmpty())Label(job.optString("rate"),11,accent,2)}
             if(state=="failed")KeyButton("download","Reintentar"){send("retryDownload",job.optString("id"))}
             if(state in listOf("queued","running","paused"))KeyButton(if(state=="paused")"play" else "pause",if(state=="paused")"Reanudar" else "Pausar"){send(if(state=="paused")"resumeDownload" else "pauseDownload",job.optString("id"))}
-        };if(!classic7)HorizontalDivider(color=line)
+        }
     }
     open fun stream6():String="Audio"
     private val floatingPrefs by lazy {getSharedPreferences("flow-overlay",0)}
@@ -1621,88 +1568,6 @@ open class PerfHost: ComponentActivity() {
         val bubble=floating?:FloatingLyrics(this){cmd->if(cmd=="play")webLayer.evaluateJavascript("window.hbp(\"play\",\"toggle\")",null) else send(cmd)}.also{floating=it}
         bubble.show(current.ifEmpty{title6},times6.getOrNull(n+1)?.second?:artist6,playing,art)
     }
-    @Composable private fun MoodGrid(genres:Boolean=false){
-        val moods=if(genres)listOf("Africana","Árabe","Bachata","Blues","Bollywood","Brasileña","Clásica","Country","Dance","Electrónica","Latina","Rock") else listOf("Para entrenar","Concentración","Fiesta","Románticas","Viaje","Relajación","Salsa","En vivo","Anime","Para dormir")
-        val colors=listOf(0xFF793455,0xFF254565,0xFF764219,0xFF503E75,0xFF175348)
-        val columns=when(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp){in 0..319->1;in 320..599->2;in 600..839->3;else->4}
-        Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
-            Heading(if(genres)"Géneros" else "Para cada momento")
-            moods.chunked(columns).forEachIndexed{i,pair->
-                Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
-                    pair.forEachIndexed{j,m->
-                        val idx=i*columns+j
-                        val tone=Color(colors[(idx+(if(genres)2 else 0))%5])
-                        Box(Modifier.weight(1f).height(96.dp).clip(shape).background(Brush.linearGradient(listOf(tone,androidx.compose.ui.graphics.lerp(tone,Color.Black,.58f)))).clickable{
-                            query=if(m=="Anime")"Anime openings" else "Música "+m;send("find",query)
-                        }){
-                            Canvas(Modifier.matchParentSize()){
-                                val c=Offset(size.width*.86f,size.height*.2f)
-                                val radius=size.height*.57f
-                                for(n in 0..9){
-                                    val a=n*.37f+idx
-                                    val point=c+Offset(kotlin.math.cos(a),kotlin.math.sin(a))*n.toFloat()*2.dp.toPx()
-                                    drawCircle(Color.White.copy(.25f),radius*(1f-n*.07f),point,style=Stroke(1.dp.toPx()))
-                                }
-                                drawCircle(Color.White.copy(.5f),4.dp.toPx(),c)
-                            }
-                            Box(Modifier.align(Alignment.BottomStart).padding(12.dp)){Label(m,15,Color.White,2)}
-                        }
-                    }
-                }
-            }
-        }
-    }
-    @Composable private fun LabelBox6(m:String){
-        Box(Modifier.fillMaxSize().padding(start=10.dp,end=33.dp),contentAlignment=Alignment.CenterStart){Label(m,14,Color.White,2)}
-    }
-    @Composable private fun FlowPlayer(t:JSONObject){
-        val image=t.optString("image")
-        BoxWithConstraints(Modifier.fillMaxSize()){
-            val wide=maxWidth>maxHeight
-            val h=maxHeight
-            AsyncImage(image,null,Modifier.matchParentSize().blur(shade8),ContentScale.Crop)
-            Box(Modifier.matchParentSize().background(Color.Black.copy(.57f)))
-            if(wide){
-                Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
-                    Column(Modifier.weight(1f).padding(10.dp)){PlayerHead();Cover(t,Modifier.fillMaxWidth().heightIn(max=h*.78f).then(coverGestures()))}
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(10.dp)){FlowControls(t)}
-                }
-            }else{
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())){
-                    Box(Modifier.fillMaxWidth().height(h*.52f).clip(RoundedCornerShape(nova.optInt("round6",24).dp)).then(coverGestures())){
-                        AsyncImage(image,null,Modifier.matchParentSize(),ContentScale.Crop)
-                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.5f),Color.Transparent,Color.Transparent,Color.Black.copy(.76f)))))
-                        PlayerHead()
-                        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)){
-                            Label(t.optString("title"),25,Color.White,2,translate=false)
-                            Label(t.optString("artist"),15,Color.White,translate=false)
-                        }
-                    }
-                    Column(Modifier.padding(horizontal=14.dp,vertical=8.dp)){FlowControls(t)}
-                }
-            }
-        }
-    }
-    @Composable private fun FlowControls(t:JSONObject){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            KeyButton(if(t.optBoolean("liked"))"heartFilled" else "heart","Favorito"){send("like")}
-            Spacer(Modifier.weight(1f));Chip("Audio"){info6=true};Spacer(Modifier.width(4.dp))
-            KeyButton("shuffle","Aleatorio",model.optBoolean("shuffle")){send("shuffle")}
-            KeyButton("repeat","Repetir",model.optInt("repeat")>0){send("repeat")}
-        }
-        Seek()
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-            KeyButton("prev","Anterior",false,62){send("prev")}
-            KeyButton(if(running)"pause" else "play","Reproducir o pausar",false,72){send("play")}
-            KeyButton("next","Siguiente",false,62){send("next")}
-        }
-        if(showWords8)Box(Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(.09f)).clickable{send("lyricsHint")}.padding(14.dp)){
-            Label(line6.ifBlank{"Ver letra completa  ›"},16,Color.White,2,translate=false)
-        }
-        Spacer(Modifier.height(10.dp))
-        ActionButtons6(t)
-        RowBar{Chip("Cola"){auxiliary("Cola")};Chip("Hibi Audio"){auxiliary("Audio")}}
-    }
     @Composable private fun Details6(){
         if(info6)AlertDialog(onDismissRequest={info6=false},containerColor=panel,title={Label("Información de transmisión",21)},text={
             Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
@@ -1713,25 +1578,6 @@ open class PerfHost: ComponentActivity() {
                 Tag("FORMATO DE AUDIO");Label(stream6(),16,ink,3)
             }
         },confirmButton={TextButton(onClick={info6=false}){Label("Cerrar")}})
-    }
-    @Composable private fun Wheel6(t:JSONObject){
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
-            PlayerHead()
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Color(0xFFEAE9E5)).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-                Row(Modifier.fillMaxWidth().clip(shape).background(Color.White).padding(14.dp).then(coverGestures()),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                    Cover(t,Modifier.size(82.dp))
-                    Column(Modifier.weight(1f)){Label(t.optString("title"),17,Color.Black,3,translate=false);Label(t.optString("artist"),12,Color.DarkGray,2,translate=false)}
-                }
-                Box(Modifier.widthIn(max=355.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape).background(Color.White),contentAlignment=Alignment.Center){
-                    Box(Modifier.align(Alignment.TopCenter).padding(top=20.dp).clickable{send("fullAction")}){Label("VIDEO",14,Color.DarkGray)}
-                    Box(Modifier.align(Alignment.CenterStart).padding(16.dp).clickable{send("prev")}){Glyph("prev",Color.DarkGray,32,"Anterior")}
-                    Box(Modifier.align(Alignment.CenterEnd).padding(16.dp).clickable{send("next")}){Glyph("next",Color.DarkGray,32,"Siguiente")}
-                    Box(Modifier.align(Alignment.BottomCenter).padding(18.dp).clickable{send("play")}){Glyph(if(running)"pause" else "play",Color.DarkGray,30,"Reproducir o pausar")}
-                    Box(Modifier.fillMaxSize(.43f).clip(CircleShape).background(Color(0xFFEAE9E5)).clickable{menuOpen=true},contentAlignment=Alignment.Center){Glyph("more",Color.DarkGray,28,"Opciones")}
-                }
-            }
-            Seek();ActionButtons6(t)
-        }
     }
     @Composable private fun Curve6(cfg:JSONObject,bands:JSONArray){
         val ten=cfg.optBoolean("useTen")
@@ -1777,7 +1623,7 @@ open class PerfHost: ComponentActivity() {
         val value=if(pending>=0)pending else clock.intValue.toFloat()
         fun time(ms:Int)=(ms/60000).toString()+":"+((ms/1000)%60).toString().padStart(2,'0')
         Column(Modifier.fillMaxWidth()){
-            if(style5=="studio"||nova.optBoolean("wave")){
+            if(nova.optBoolean("wave")){
                 val samples=wave4();val tint=accent
                 Canvas(Modifier.fillMaxWidth().height(24.dp)){
                     val step=size.width/samples.size.coerceAtLeast(1)
@@ -1789,7 +1635,7 @@ open class PerfHost: ComponentActivity() {
                 modifier=Modifier.fillMaxWidth().height(36.dp),
                 thumb={Box(Modifier.size(if(pending>=0)12.dp else 1.dp).background(if(pending>=0)Color.White else Color.Transparent,CircleShape))},
                 track={Box(Modifier.fillMaxWidth().height(if(pending>=0)8.dp else 5.dp).clip(CircleShape).background(Color.White.copy(.28f))){
-                    Box(Modifier.fillMaxHeight().fillMaxWidth((value/end).coerceIn(0f,1f)).background(Color.White,CircleShape))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth((value/end).coerceIn(0f,1f)).background(accent,CircleShape))
                 }},
                 onValueChangeFinished={if(pending>=0)send("seek",pending.toInt().toString());pending=-1f})
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){

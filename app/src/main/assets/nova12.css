@@ -1,0 +1,5 @@
+html[data-nova] {color-scheme:dark;--bg:var(--n-bg);--fg:#f7f9ff;--acc:var(--n-accent);--accfg:#091615;--mut:#b0b6c3;--card:#191c23;--line:#383d47}
+html.hbAhorroScope body>header,html.hbAhorroScope .dock,html.hbAhorroScope #now,html.hbAhorroScope:not(.hbAhorroPage) body>main{display:none!important}
+html.hbAhorroScope.hbAhorroPage body>main{padding-top:12px!important;padding-bottom:24px!important}
+html.perfHidden body>header,html.perfHidden body>main,html.perfHidden .dock,html.perfHidden #now{content-visibility:hidden}
+html[data-nova] #theme{display:none!important}

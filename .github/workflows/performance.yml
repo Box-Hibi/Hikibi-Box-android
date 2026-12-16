@@ -113,5 +113,5 @@ jobs:
         if: always()
         with:
           name: Nova12-UI
-          path: screens/nova8-*.png
+          path: screens/nova12-*.png
           if-no-files-found: ignore
