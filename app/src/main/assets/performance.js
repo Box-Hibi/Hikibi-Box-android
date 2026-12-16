@@ -10,6 +10,7 @@ function applyNova(){
 }
 const novaStyle=document.createElement('style');
 novaStyle.textContent=`
+html.novaSleeping *{animation-play-state:paused!important;transition:none!important}
 #lyricsPanel #lyrics p,#lyricsPanel #lyrics p span,#lyricsPanel #lyrics .plainLyrics,#immersive #hbVideoLyrics57 div{font-family:var(--nova-face)!important}
 #immersive.hbQuiet[data-hb-timed-lyrics="1"] #hbVideoLyrics57{opacity:var(--nova-alpha,1)!important}
 `;
@@ -81,7 +82,14 @@ function sync(force=false){
  for(const [k,v] of Object.entries(groups()))model[k]=v.map(row);
  coverIds=nextCoverIds;const raw=JSON.stringify(model);if(force||raw!==lastRaw){lastRaw=raw;N.perfState(raw,force)}
 }
-function later(){if(refresh)return;refresh=setTimeout(()=>{refresh=0;sync()},180)}
+let background4=false;
+window.novaBackground=hidden=>{
+ background4=hidden;
+ root.classList.toggle('novaSleeping',hidden);
+ if(hidden){clearTimeout(refresh);refresh=0;if(current)saveSession()}
+ else{if(mounted)sync();window.hbWakeLyrics79?.()}
+};
+function later(){if(refresh||background4)return;refresh=setTimeout(()=>{refresh=0;sync()},180)}
 const panels=()=>[...document.querySelectorAll('section.overlay,#lyricsPanel,#immersive,#noticePanel,#profilePanel')].filter(el=>!el.hidden);
 function showNative(target='Inicio'){
  if(!preferred())return;

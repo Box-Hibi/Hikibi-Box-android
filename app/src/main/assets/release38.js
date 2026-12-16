@@ -46,7 +46,7 @@ else if(key==='bands'&&Array.isArray(value)&&value.length===5)cfg.bands=value.ma
  if(key==='crossfadeEnabled'&&value)cfg.gapless=false;
  if(key==='bands'){cfg.enabled=true;cfg.useTen=false}
  save()};
-N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds));
+N?.audioEffects(JSON.stringify(cfg));N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds));
 const oldReceive=window.receive;window.receive=(ev,d)=>{if(ev==='localTracks'&&Array.isArray(d)){d=d.filter(t=>!t.download||!Object.values(savedOffline).some(x=>x.localUrl===t.url))}oldReceive(ev,d);if(ev==='offlineIndex'){const map=new Map((d||[]).map(x=>[x.localUrl,x.track]));history=unique(history.map(t=>map.get(t.url)||t));put('history',history);if(view==='home')renderHome()}};
 const prevStart38=start;start=function(t){const original=Object.values(savedOffline).find(x=>x.localUrl===t?.url);return prevStart38(original?.track||t)};
 const origTrack38=track;track=function(t,a,tile=false){const el=origTrack38(t,a,tile);if(!canPlay(t)){el.classList.add('offlineUnavailable');el.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation()},true)}return el};
