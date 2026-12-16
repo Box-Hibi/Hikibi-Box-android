@@ -31,7 +31,7 @@ final class FastAudioPlayer {
  return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(ctx)
    .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[]{new NovaProcessor(level)}).build();
  }};
- boolean effects=(level.normalize||level.limit||context.getSharedPreferences("audio",0).getBoolean("wave4",false))
+ boolean effects=(level.studio()||level.normalize||level.limit||context.getSharedPreferences("audio",0).getBoolean("wave4",false))
      &&!context.getSharedPreferences("audio",0).getBoolean("safe41",false);
  exo=(effects?new ExoPlayer.Builder(c,renderers):new ExoPlayer.Builder(c)).setLoadControl(control).setMediaSourceFactory(new DefaultMediaSourceFactory(cached)).build();
  exo.setWakeMode(C.WAKE_MODE_LOCAL);
@@ -52,10 +52,16 @@ final class FastAudioPlayer {
  private void releaseEffects(){if(eq!=null){eq.release();eq=null;}if(bass!=null){bass.release();bass=null;}if(spatial!=null){spatial.release();spatial=null;}if(loud!=null){loud.release();loud=null;}}
  void configureLevel(){
  try{org.json.JSONObject cfg=new org.json.JSONObject(context.getSharedPreferences("audio",Context.MODE_PRIVATE).getString("effects","{}"));
+ level.mono=cfg.optBoolean("mono7");level.room=cfg.optBoolean("room7");level.mixer=cfg.optBoolean("mix7");level.orbit=cfg.optBoolean("orbit7");
+ level.mix=fraction7(cfg,"wet7",35);level.size=fraction7(cfg,"size7",55);level.damp=fraction7(cfg,"damp7",30);
+ level.width=fraction7(cfg,"width7",50)*2;level.balance=fraction7(cfg,"pan7",50)*2-1;
+ level.depth=fraction7(cfg,"depth7",65);level.period=Math.max(2,Math.min(30,cfg.optInt("period7",8)));
+ level.trim=(float)Math.pow(10,Math.max(-12,Math.min(6,cfg.optInt("pre7",0)))/20.0);
  level.normalize=cfg.optBoolean("normalize");level.limit=cfg.optBoolean("limiter");}catch(Exception ignored){}
  }
+ float fraction7(org.json.JSONObject c,String k,int v){return Math.max(0,Math.min(100,c.optInt(k,v)))/100f;}
  void applyEffects(){configureLevel();if(localSource)return;org.json.JSONObject cfg;try{cfg=new org.json.JSONObject(context.getSharedPreferences("audio",Context.MODE_PRIVATE).getString("effects","{}"));}catch(Exception e){return;}
- try{float speed=(float)Math.max(.1,Math.min(8,cfg.optDouble("speed",1)));if(disk!=null){if(diskReady&&disk.isPlaying())disk.setPlaybackParams(new android.media.PlaybackParams().setSpeed(speed).setPitch(cfg.optBoolean("preservePitch",true)?1f:speed));}else exo.setPlaybackParameters(new PlaybackParameters(speed,cfg.optBoolean("preservePitch",true)?1f:speed));}catch(Exception e){android.util.Log.w("HiKibiAudio","Speed unsupported",e);}
+ try{float speed=(float)Math.max(.1,Math.min(8,cfg.optDouble("speed",1)));float pitch=(float)Math.pow(2,Math.max(-12,Math.min(12,cfg.optInt("pitch7",0)))/12.0);if(disk!=null){if(diskReady&&disk.isPlaying())disk.setPlaybackParams(new android.media.PlaybackParams().setSpeed(speed).setPitch(cfg.optBoolean("preservePitch",true)?pitch:speed));}else exo.setPlaybackParameters(new PlaybackParameters(speed,cfg.optBoolean("preservePitch",true)?pitch:speed));}catch(Exception e){android.util.Log.w("HiKibiAudio","Speed unsupported",e);}
  try{releaseEffects();}catch(Exception ignored){}int id=disk!=null?disk.getAudioSessionId():exo.getAudioSessionId();if(id<=0)return;
  if(cfg.optBoolean("enabled"))try{eq=new android.media.audiofx.Equalizer(0,id);org.json.JSONArray levels=cfg.optJSONArray("bands");if(cfg.optBoolean("useTen")&&cfg.optJSONArray("ten")!=null)levels=cfg.optJSONArray("ten");short[] range=eq.getBandLevelRange();for(short i=0;i<eq.getNumberOfBands();i++){int last=levels==null?4:levels.length()-1;int j=Math.round(i*(float)last/Math.max(1,eq.getNumberOfBands()-1));int v=levels==null?0:levels.optInt(j,0)*100;eq.setBandLevel(i,(short)Math.max(range[0],Math.min(range[1],v)));}eq.setEnabled(true);}catch(Exception e){android.util.Log.w("HiKibiAudio","EQ unavailable",e);}
  if(cfg.optBoolean("bassEnabled"))try{bass=new android.media.audiofx.BassBoost(0,id);if(bass.getStrengthSupported())bass.setStrength((short)Math.max(0,Math.min(1000,cfg.optInt("bass",400))));bass.setEnabled(true);}catch(Exception e){android.util.Log.w("HiKibiAudio","Bass unavailable",e);}

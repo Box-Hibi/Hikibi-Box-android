@@ -1,5 +1,5 @@
 (()=>{
-const defaults={normalize:false,limiter:false,useTen:false,ten:[0,0,0,0,0,0,0,0,0,0],gapless:false,crossfadeEnabled:true,crossfadeSeconds:5,enabled:false,bands:[0,0,0,0,0],speed:1,preservePitch:true,bassEnabled:false,bass:400,spatialEnabled:false,spatial:500,loudEnabled:false,loudGain:200};
+const defaults={mono7:false,room7:false,mix7:false,orbit7:false,wet7:35,size7:55,damp7:30,width7:50,pan7:50,depth7:65,period7:8,pre7:0,pitch7:0,normalize:false,limiter:false,useTen:false,ten:[0,0,0,0,0,0,0,0,0,0],gapless:false,crossfadeEnabled:true,crossfadeSeconds:5,enabled:false,bands:[0,0,0,0,0],speed:1,preservePitch:true,bassEnabled:false,bass:400,spatialEnabled:false,spatial:500,loudEnabled:false,loudGain:200};
 let cfg={...defaults,...get('hb-eq',{})};if(!get('hb-crossfade-restored-v48',false)){cfg.crossfadeEnabled=true;put('hb-eq',cfg);put('hb-crossfade-restored-v48',true)}if(!Array.isArray(cfg.bands)||cfg.bands.length!==5)cfg.bands=[0,0,0,0,0];
 let timer;function save(){put('hb-eq',cfg);clearTimeout(timer);timer=setTimeout(()=>{N?.audioEffects(JSON.stringify(cfg));N?.crossfadeSettings(cfg.crossfadeEnabled,Math.round(cfg.crossfadeSeconds));if(typeof refreshUpcoming==='function')refreshUpcoming(true)},120)}
 const lab=document.createElement('section');lab.id='hbLab38';lab.hidden=true;document.body.append(lab);

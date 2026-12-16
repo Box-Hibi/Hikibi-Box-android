@@ -1,11 +1,11 @@
 (()=>{
 'use strict';
 const variant=N.edition(), native=variant==='B', root=document.documentElement;
-const novaPrefs=Object.assign({hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,playerSkin:"",skin:"ahorro",amoled:false,dynamic:true,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080},get('nova-ui',{}));
-if(!novaPrefs.flowSeen){
- novaPrefs.flowSeen=true;
- if(get('hb-comic',{}).ahorro){novaPrefs.skin='flow';novaPrefs.playerSkin=''}
- put('nova-ui',novaPrefs)
+const novaPrefs=Object.assign({preset7:null,hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,playerSkin:"",skin:"ahorro",amoled:false,dynamic:true,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080},get('nova-ui',{}));
+const skins7=['classic','comic','ahorro','flow'];
+if(!novaPrefs.seven||!skins7.includes(novaPrefs.skin)){
+ novaPrefs.seven=true;novaPrefs.skin='classic';novaPrefs.playerSkin='';
+ put('nova-ui',novaPrefs);window.selectC2('ahorro')
 }
 function applyNova(){
  const font=['sans-serif','serif','monospace'].includes(novaPrefs.font)?novaPrefs.font:'sans-serif';
@@ -80,7 +80,7 @@ function groups(){return {results:tracks,history,favorites,queue,upNext:queue.sl
 let flowId='',flowToken=0,flowInfo={};
 function flowTrack(t){
  if(flowId===t.url)return;
- if((novaPrefs.playerSkin||novaPrefs.skin)!=='flow'&&!N.overlayEnabled6?.()){flowId=null;flowToken++;return}
+ if(!['classic','flow'].includes(novaPrefs.skin)&&!N.overlayEnabled6?.()){flowId=null;flowToken++;return}
  flowId=t.url;flowToken++;
  flowInfo={title:t.title,artist:t.artist,offset:window.novaOffset?.()||0};
  N.flowLines?.(JSON.stringify(flowInfo));
@@ -174,9 +174,9 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='nova'){const [key,val]=JSON.parse(arg);if(Object.prototype.hasOwnProperty.call(novaPrefs,key)){novaPrefs[key]=val;put('nova-ui',novaPrefs);applyNova();sync()}return}
  if(cmd==='route'){route=arg;if(arg==='Inicio'||arg==='Coleccion:suggested'){openView('home');if(window.hbConnected!==false)recommend()}return}
  if(cmd==='returnLegacy'){shared=false;legacy();openView('settings');refreshIntro();return}
- if(cmd==='skin'){const modern=['flow','ahorro','aurora','vinyl','pure','sakura','studio'].includes(arg);
- if(!modern&&!['classic','comic','deck'].includes(arg))return;
- shared=false;novaPrefs.skin=arg;put('nova-ui',novaPrefs);applyNova();
+ if(cmd==='skin'){const modern=['flow','ahorro','classic'].includes(arg);
+ if(!skins7.includes(arg))return;
+ shared=false;novaPrefs.skin=arg;novaPrefs.playerSkin='';put('nova-ui',novaPrefs);applyNova();
  window.selectC2(modern?'ahorro':arg);
  if(modern){showNative('Inicio')}else{scope=null;scopeWatcher.disconnect();root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');legacy();refreshIntro();if(current)for(const id of ['cover','miniCover','immersiveArt','lyArt'])art($(id),current);openView('home')}return}
  if(cmd==='preload'){$('preloadOption').checked=arg==='true';$('preloadOption').dispatchEvent(new Event('change'));sync();return}

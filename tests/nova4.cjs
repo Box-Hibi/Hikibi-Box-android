@@ -33,10 +33,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    for(const k of ['launcherStyle84','play','pause','stop','toggle'])Native[k]=()=>interrupted++;
    const track=current;
    hbp('nova',JSON.stringify(['intro',false]));
-   for(const id of ['classic','comic','deck','flow','aurora','vinyl','sakura','pure','studio','ahorro']){
+   for(const id of ['classic','comic','flow','ahorro']){
      hbp('skin',id);
      if(current!==track)throw Error('Track changed '+id);
-     if(['classic','comic','deck'].includes(id)){
+     if(id==='comic'){
        document.getElementById('hbInterfaceSetting').nextElementSibling.click();
        if(!model4.shared)throw Error('Shared settings');
        hbp('returnLegacy');

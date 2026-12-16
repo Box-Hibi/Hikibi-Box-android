@@ -16,6 +16,11 @@ public class NovaLevelTest {
  l.normalize=true;for(int i=0;i<60;i++)amplitude(l,20000);
  int v=amplitude(l,20000);if(v<6320||v>6480)throw new AssertionError("gain "+v);
  if(amplitude(l,0)!=0)throw new AssertionError("silence");
+ NovaLevel f=new NovaLevel();f.format(44100,2);f.mono=true;
+ if(amplitude(f,12345)!=0)throw new AssertionError("mono");
+ f.mono=false;f.mixer=true;f.balance=1;if(amplitude(f,1500)!=0)throw new AssertionError("pan");
+ f.mixer=false;f.room=true;f.orbit=true;for(int i=0;i<12;i++)amplitude(f,2000);
+ if(amplitude(f,0)==0)throw new AssertionError("room");
  System.out.println("PCM16 bypass, soft limit, gain and silence OK");
  }
 }
