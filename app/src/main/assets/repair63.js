@@ -26,9 +26,11 @@ function draw(){drawFrame=0;if(window.hbUiDormant?.())return;const list=[...acti
  playerRing.hidden=true;
  const meter=button.querySelector('.novaMeter');
  if(!meter)return;
- paint(meter,job,saved);
+ paint(meter,saved?null:job);
+ const caption=button.querySelector('.novaCaption');
+ if(caption)caption.textContent=saved?'Descargada':job?'':'Descargar';
  button.classList.toggle('meterOn',!meter.hidden);
- button.setAttribute('aria-label',meter.hidden?'Descargar':meter.getAttribute('aria-label'));
+ button.setAttribute('aria-label',saved?'Descargada':meter.hidden?'Descargar':meter.getAttribute('aria-label'));
  button.onclick=job?goDownloads:()=>$('downloadAction').click();
 }
 function schedule(){if(!window.hbUiDormant?.()&&!drawFrame)drawFrame=requestAnimationFrame(draw)}

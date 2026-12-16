@@ -28,6 +28,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  assert.deepEqual(errors,[]);
  await page.evaluate(()=>{current={url:"https://youtu.be/12345678901",title:"Error"};queue=[current,{url:"https://youtu.be/22222222222",title:"Next"}];index=0;window.playAttempts=0;start=()=>{playAttempts++};receive("audioError","Error de audio 1004 · prueba")});
  await page.waitForTimeout(1200);assert.equal(await page.evaluate(()=>window.playAttempts),0);assert.deepEqual(errors,[]);
- console.log('Nova 4 full WebView shell, audio options and backup merge OK');
+ const switches=await page.evaluate(()=>{
+   let interrupted=0;
+   for(const k of ['launcherStyle84','play','pause','stop','toggle'])Native[k]=()=>interrupted++;
+   const track=current;
+   hbp('nova',JSON.stringify(['intro',false]));
+   for(const id of ['classic','comic','deck','aurora','vinyl','sakura','pure','studio','ahorro']){
+     hbp('skin',id);
+     if(current!==track)throw Error('Track changed '+id);
+     if(['classic','comic','deck'].includes(id)){
+       document.getElementById('hbInterfaceSetting').nextElementSibling.click();
+       if(!model4.shared)throw Error('Shared settings');
+       hbp('returnLegacy');
+     }
+     if(model4.style!==id||model4.nova.intro!==false)throw Error('Style '+id);
+   }
+   return interrupted;
+ });
+ assert.equal(switches,0);assert.deepEqual(errors,[]);
+ console.log('Nova 5 full WebView shell, audio options and backup merge OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

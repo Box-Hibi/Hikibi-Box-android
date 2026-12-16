@@ -166,3 +166,4 @@ html.hbAhorroIntro85 body{background:#101512!important}html.hbAhorroIntro85[data
 #novaDownload .novaMeter.hbUnknown63{background:conic-gradient(currentColor 27%,var(--line) 0);animation:novaPulse 1s ease-in-out infinite alternate}
 @keyframes novaPulse{to{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#novaDownload .novaMeter{animation:none!important}}
+#now #hbPlayerTools79 #novaDownload .novaCaption{font-size:clamp(9px,2.65vw,12px);letter-spacing:-.25px;text-transform:none} #novaDownload .novaCaption:empty{display:none}

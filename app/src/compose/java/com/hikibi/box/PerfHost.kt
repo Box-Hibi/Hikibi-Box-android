@@ -124,19 +124,31 @@ open class PerfHost: ComponentActivity() {
     private val deck get()=false
     private val nova get()=model.optJSONObject("nova")?:JSONObject()
     private var artTone by mutableStateOf(Color(0xFFC8B2FF))
-    private val black get()=!light&&nova.optBoolean("amoled")
+    private val black get()=!light&&(style5=="pure"||nova.optBoolean("amoled"))
     private fun option(key:String,v:Any){send("nova",JSONArray().put(key).put(v).toString())}
     open fun wave4():FloatArray=FloatArray(0)
     override fun onTrimMemory(level:Int){
         super.onTrimMemory(level)
         if(level>=20)artCache.evictAll() else if(level>=10)artCache.trimToSize(2*1024*1024)
     }
-    private val light get()=model.optString("theme")=="light"
-    private val accent get()=if(light)Color(0xFF5931B3) else if(nova.optBoolean("dynamic",true))artTone else Color(0xFFC8B2FF)
-    private val panel get()=if(light)Color(0xFFFFFFFF) else Color(0xFF1C1B28)
-    private val surface2 get()=if(light)Color(0xFFEBE5FA) else Color(0xFF302941)
+    private val names5=mapOf("classic" to "Clásica","comic" to "Cómic","deck" to "Deck","ahorro" to "Nova","aurora" to "Aurora","vinyl" to "Vinyl","sakura" to "Sakura","pure" to "Pure","studio" to "Studio")
+    private val skin get()=model.optString("style","ahorro")
+    private val style5 get()=if(page=="Reproductor")nova.optString("playerSkin").ifBlank{skin} else skin
+    private val title5 get()=names5[skin]?:"Nova"
+    private fun color5(key:String)=when(key){
+        "sakura"->Color(0xFFFFA3CA)
+        "studio"->Color(0xFF7CF7B6)
+        "vinyl"->Color(0xFFF6B476)
+        "pure"->Color.White
+        "aurora"->Color(0xFF76E0F6)
+        else->Color(0xFFC8B2FF)
+    }
+    private val light get()=style5!="pure"&&model.optString("theme")=="light"
+    private val accent get()=if(light)Color(0xFF5931B3) else if(style5 in listOf("studio","vinyl","sakura","pure"))color5(style5) else if(nova.optBoolean("dynamic",true))artTone else Color(0xFFC8B2FF)
+    private val panel get()=if(light)Color(0xFFFFFFFF) else if(style5=="pure")Color(0xFF111111) else if(style5=="ahorro")Color(0xFF1C1B28) else androidx.compose.ui.graphics.lerp(Color.Black,color5(style5),.14f)
+    private val surface2 get()=if(light)Color(0xFFEBE5FA) else androidx.compose.ui.graphics.lerp(panel,accent,.13f)
     private val ink get()=if(light)Color(0xFF201B33) else Color(0xFFFAF7FF)
-    private val dark get()=if(light)Color(0xFFF6F3FC) else if(black)Color.Black else Color(0xFF0E0D15)
+    private val dark get()=if(light)Color(0xFFF6F3FC) else if(black)Color.Black else if(style5=="ahorro")Color(0xFF0E0D15) else androidx.compose.ui.graphics.lerp(Color.Black,color5(style5),.06f)
     private val dim get()=if(light)Color(0xFF645D75) else Color(0xFFBBB5CC)
     private val line get()=if(light)Color(0xFFDDD7ED) else Color(0xFF383348)
     private val contrast get()=if(light)Color.White else Color(0xFF21133C)
@@ -185,6 +197,7 @@ open class PerfHost: ComponentActivity() {
         if(!composeShown)return false
         if(menuOpen){menuOpen=false;return true};if(addOpen){addOpen=false;return true};if(newOpen){newOpen=false;return true};if(removeId!=null){removeId=null;return true}
         if(page.startsWith("Coleccion:")){page=collectionOrigin;return true}
+        if(model.optBoolean("shared")&&page=="Ajustes"){send("returnLegacy");return true}
         when(page){
             "Reproductor" -> page=origin
             "Inicio" -> moveTaskToBack(true)
@@ -335,8 +348,8 @@ open class PerfHost: ComponentActivity() {
                     }
                 }else{
                     Row(Modifier.fillMaxWidth().padding(vertical=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                        Glyph("brand",accent,34,"HiKibi")
-                        Label("Nova",25)
+                        if(model.optBoolean("shared"))KeyButton("back","Volver"){send("returnLegacy")} else Glyph("brand",accent,34,"HiKibi")
+                        Label(title5,23)
                         Spacer(Modifier.weight(1f))
                         
                         KeyButton("bell","Notificaciones",false,44){send("bell")}
@@ -360,7 +373,7 @@ open class PerfHost: ComponentActivity() {
                         }){Song(it,"",true)}
                         }
                     }
-                    Navigation()
+                    if(!model.optBoolean("shared"))Navigation()
                 }
                 if(menuOpen)PlayerMenu()
                 if(addOpen)AddDialog()
@@ -414,7 +427,16 @@ open class PerfHost: ComponentActivity() {
             }}
             item{Heading("Perfil y apariencia")}
             item{Setting("Perfil local",model.optString("name"),"user"){send("account")}}
-            item{Setting("Interfaz","Nova"){page="Interfaz"}}
+            item{Setting("Interfaz",title5){page="Interfaz"}}
+            item{Toggle("Animación de inicio","Toca la espiral para saltarla",nova.optBoolean("intro",true)){option("intro",it)}}
+            if(!model.optBoolean("shared"))item{
+                Heading("Estilo del reproductor")
+                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    for(key in listOf("","ahorro","aurora","vinyl","pure","sakura","studio")){
+                        Chip(names5[key]?:"Automático",nova.optString("playerSkin")==key){option("playerSkin",key)}
+                    }
+                }
+            }
             item{Toggle("Tema oscuro","Apariencia clara u oscura",!light){send("theme")}}
             item{Toggle("Negro AMOLED","Fondo negro en el tema oscuro",nova.optBoolean("amoled")){option("amoled",it)}}
             item{Toggle("Color de portada","Acento dinámico en el tema oscuro",nova.optBoolean("dynamic",true)){option("dynamic",it)}}
@@ -441,19 +463,37 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @Composable private fun Hero(){
-        Box(Modifier.fillMaxWidth().height(182.dp).clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF35246C),Color(0xFF6943BD),Color(0xFFE184A8))))
+        val colors=when(skin){
+            "pure"->listOf(Color.Black,Color(0xFF171717))
+            "sakura"->listOf(Color(0xFF72284F),Color(0xFFCB7096),Color(0xFFFFC2D1))
+            "studio"->listOf(Color(0xFF091B20),Color(0xFF116252))
+            "vinyl"->listOf(Color(0xFF452319),Color(0xFFAD6037))
+            "aurora"->listOf(Color(0xFF121D45),Color(0xFF394CA4),accent,color5(skin))
+            else->listOf(Color(0xFF35246C),Color(0xFF6943BD),Color(0xFFE184A8))
+        }
+        Box(Modifier.fillMaxWidth().height(if(skin=="pure")154.dp else 182.dp).clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(colors))
             .clickable{send("random")}){
             Canvas(Modifier.matchParentSize()){
-                val c=Offset(size.width*.90f,size.height*.42f)
+                val c=Offset(size.width*.86f,size.height*.42f)
+                if(skin=="pure"||skin=="sakura")return@Canvas
+                if(skin=="studio"){
+                    for(i in 0..19){
+                        val x=size.width*(.65f+i*.018f);val h=size.height*(.05f+(i*7%13)*.023f)
+                        drawLine(color5("studio"),Offset(x,center.y-h),Offset(x,center.y+h),size.width*.009f)
+                    }
+                    return@Canvas
+                }
+                if(skin=="vinyl")drawCircle(Color.Black,size.height*.65f,c)
                 for(i in 0..18){
                     drawCircle(Color.White.copy(alpha=.34f),size.height*(.10f+i*.028f),
                         c-Offset(i*size.width*.009f,0f),style=Stroke(1.3.dp.toPx()))
                 }
                 drawCircle(Color(0xFFFFD5C1),size.height*.078f,c)
             }
+            if(skin=="sakura")AsyncImage("file:///android_asset/chibi.png",null,Modifier.align(Alignment.CenterEnd).fillMaxWidth(.41f),ContentScale.Fit)
             Column(Modifier.fillMaxHeight().padding(20.dp),verticalArrangement=Arrangement.SpaceBetween){
-                Tag("NOVA  /  RADIO",Color.White)
+                Tag(title5.uppercase()+"  /  RADIO",Color.White)
                 Label("Sorpréndeme",28,Color.White)
                 Row(Modifier.clip(CircleShape).background(Color.White).padding(horizontal=16.dp,vertical=12.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -571,6 +611,41 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @Composable private fun Social(){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){Label("Social",30);Label("No disponible por el momento.",14,dim,2)}}
+    @Composable private fun StyledCover(t:JSONObject,mod:Modifier){
+        when(style5){
+            "vinyl"->Box(mod.background(panel),contentAlignment=Alignment.Center){
+                var rotation by remember{mutableFloatStateOf(0f)}
+                LaunchedEffect(running,composeShown){
+                    if(running&&composeShown){
+                        var previous=withFrameNanos{it}
+                        while(true)withFrameNanos{now->rotation=(rotation+(now-previous).coerceAtMost(100000000L)*.000000035f)%360f;previous=now}
+                    }
+                }
+                Box(Modifier.fillMaxSize(.94f).graphicsLayer{rotationZ=rotation}.clip(CircleShape).background(Color(0xFF101010)),contentAlignment=Alignment.Center){
+                    Canvas(Modifier.matchParentSize()){
+                        for(i in 0..32)drawCircle(Color.White.copy(alpha=.12f),size.minDimension*(.24f+.008f*i),style=Stroke(1f))
+                    }
+                    Cover(t,Modifier.fillMaxSize(.48f).clip(CircleShape))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
+                }
+                Canvas(Modifier.matchParentSize()){
+                    val start=Offset(size.width*.92f,size.height*.1f)
+                    val end=Offset(size.width*(if(running).74f else .94f),size.height*.53f)
+                    drawLine(Color.LightGray,start,end,4.dp.toPx());drawCircle(accent,9.dp.toPx(),start);drawCircle(Color.White,5.dp.toPx(),end)
+                }
+            }
+            "sakura","aurora"->Box(mod.background(Brush.linearGradient(listOf(accent,Color.White.copy(alpha=.2f),color5(style5)))).padding(6.dp)){
+                Cover(t,Modifier.fillMaxSize().clip(RoundedCornerShape(if(style5=="sakura")44.dp else 24.dp)))
+                if(style5=="sakura")Canvas(Modifier.matchParentSize()){
+                    for(i in 0..4){
+                        val a=i*1.256637
+                        drawCircle(color5("sakura"),size.width*.028f,Offset(size.width*(.09f+.04f*cos(a).toFloat()),size.height*(.91f+.04f*sin(a).toFloat())))
+                    }
+                }
+            }
+            else->Cover(t,mod)
+        }
+    }
     @Composable private fun Player(t:JSONObject){
         BoxWithConstraints(Modifier.fillMaxSize()){
             val wide=maxWidth>maxHeight
@@ -578,12 +653,12 @@ open class PerfHost: ComponentActivity() {
             val landscapeCoverSize=minOf(maxWidth*.37f,maxHeight*.78f)
             if(wide)Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(18.dp)){
                 Column(Modifier.weight(.42f),horizontalAlignment=Alignment.CenterHorizontally){
-                    PlayerHead();Cover(t,Modifier.size(landscapeCoverSize).then(coverGestures()))
+                    PlayerHead();StyledCover(t,Modifier.size(landscapeCoverSize).then(coverGestures()))
                 }
                 Column(Modifier.weight(.58f).verticalScroll(rememberScrollState())){Controls(t)}
             }else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
                 PlayerHead()
-                Spacer(Modifier.height(8.dp));Cover(t,Modifier.size(w).clip(RoundedCornerShape(26.dp)).then(coverGestures()))
+                Spacer(Modifier.height(8.dp));StyledCover(t,Modifier.size(w).clip(RoundedCornerShape(26.dp)).then(coverGestures()))
                 Spacer(Modifier.height(14.dp));Controls(t)
             }
         }
@@ -617,6 +692,7 @@ open class PerfHost: ComponentActivity() {
                 }
                 Box(Modifier.size(40.dp).clickable{send("like")},contentAlignment=Alignment.Center){Glyph(if(t.optBoolean("liked"))"heartFilled" else "heart",if(t.optBoolean("liked"))accent else ink,23,if(t.optBoolean("liked"))"Quitar de favoritos" else "Favorito")}
             }
+            if(style5=="studio")Chip("Ecualizador"){auxiliary("Audio")}
             Seek()
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                 Box(Modifier.size(40.dp).clickable{send("shuffle")},contentAlignment=Alignment.Center){Glyph("shuffle",if(model.optBoolean("shuffle"))accent else ink,24,"Aleatorio")}
@@ -632,7 +708,7 @@ open class PerfHost: ComponentActivity() {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                 listOf(Triple("Letras","lyrics","lyricsHint"),Triple("Video","video","fullAction"),Triple("Descarga","download","downloadAction")).forEach{(label,icon,action)->
                     Column(Modifier.weight(1f).card(panel,7).clickable{if(action=="downloadAction"&&t.optBoolean("saved"))removeId=t.optString("id") else send(action)}.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-                        if(action=="downloadAction"){val job=list("jobs").firstOrNull{it.optString("id")==t.optString("id")};if(job!=null&&job.optString("state") in listOf("running","queued","paused")){ProgressRing(job);Label("Descargando",11,accent)}else{Glyph(if(t.optBoolean("saved"))"download" else icon,if(t.optBoolean("saved"))accent else ink,21);Label(if(t.optBoolean("saved"))"Guardada" else label,12,dim)}}else{Glyph(icon,ink,21);Label(label,12,dim)}
+                        if(action=="downloadAction"){val job=list("jobs").firstOrNull{it.optString("id")==t.optString("id")};if(job!=null&&job.optString("state") in listOf("running","queued","paused")){ProgressRing(job);Label(if(job.optString("state")=="paused")"Pausa" else if(job.optLong("total")>0)"%d%%".format((100*job.optLong("bytes")/job.optLong("total")).coerceIn(0L,100L)) else "En cola",11,accent)}else{Glyph(if(t.optBoolean("saved"))"download" else icon,if(t.optBoolean("saved"))accent else ink,21);Label(if(t.optBoolean("saved"))"Descargada" else label,11,dim)}}else{Glyph(icon,ink,21);Label(label,12,dim)}
                     }
                 }
             }
@@ -668,15 +744,17 @@ open class PerfHost: ComponentActivity() {
     private fun Modifier.weightInColumnSafe()=fillMaxHeight()
     @Composable private fun StyleScreen(){
         AuxHead("Interfaz","Elige cómo quieres ver HiKibi.")
-        val styles=listOf(Triple("classic","Clásica","Blanco y negro"),Triple("comic","Cómic","Colores y viñetas"),Triple("deck","HiKibi Deck","Estética de casete"),Triple("ahorro","Nova","Diseño ligero y nativo"))
+        val styles=listOf(Triple("classic","Clásica","Blanco y negro"),Triple("comic","Cómic","Colores y viñetas"),Triple("deck","HiKibi Deck","Estética de casete"),Triple("ahorro","Nova","Diseño ligero y nativo"),
+            Triple("aurora","Aurora","Luz y cristal"),Triple("vinyl","Vinyl","Tocadiscos animado"),
+            Triple("pure","Pure","Negro AMOLED"),Triple("sakura","Sakura","Flores y tonos pastel"),Triple("studio","Studio","Onda y ecualizador"))
         LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)){
             items(styles.chunked(2)){pair->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 pair.forEach{(key,title,desc)->
-                    val swatch=when(key){"comic"->Color(0xFFFFD400);"deck"->Color(0xFFFFB32B);"ahorro"->accent;else->Color.Gray}
-                    Column(Modifier.weight(1f).height(142.dp).card(panel,10).clickable{if(key!="ahorro")send("skin",key) else page="Ajustes"}.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                    val swatch=when(key){"comic"->Color(0xFFFFD400);"deck"->Color(0xFFFFB32B);"classic"->Color.Gray;else->color5(key)}
+                    Column(Modifier.weight(1f).heightIn(min=150.dp).card(panel,10).clickable{if(key!=skin)send("skin",key) else page="Ajustes"}.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                         Box(Modifier.size(42.dp).clip(shape).background(swatch),contentAlignment=Alignment.Center){Glyph("brand",Color.Black,27)}
                         Label(title,16);Label(desc,11,dim,2)
-                        if(key=="ahorro")Label("Actual",11,accent)
+                        if(key==skin)Label("Actual",11,accent)
                     }
                 }
             }}
@@ -842,7 +920,7 @@ open class PerfHost: ComponentActivity() {
         val value=if(pending>=0)pending else clock.intValue.toFloat()
         fun time(ms:Int)=(ms/60000).toString()+":"+((ms/1000)%60).toString().padStart(2,'0')
         Column(Modifier.fillMaxWidth()){
-            if(nova.optBoolean("wave")){
+            if(style5=="studio"||nova.optBoolean("wave")){
                 val samples=wave4();val tint=accent
                 Canvas(Modifier.fillMaxWidth().height(24.dp)){
                     val step=size.width/samples.size.coerceAtLeast(1)

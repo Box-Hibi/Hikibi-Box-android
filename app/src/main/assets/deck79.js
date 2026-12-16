@@ -42,7 +42,7 @@ for(const [label,icon,target] of [['Letras','Lyrics',$('lyricsHint')],['Video','
  b.type='button';b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+paths(icon)+'</svg>';
  b.append(label);b.onclick=()=>target.click();actions.append(b);
  if(icon==='Download'){
-   b.id='novaDownload';
+   b.id='novaDownload';b.lastChild.remove();const caption=document.createElement('span');caption.className='novaCaption';caption.textContent=label;b.append(caption);
    const ring=document.createElement('span');
    ring.className='novaMeter';ring.hidden=true;
    ring.innerHTML='<span></span>';b.append(ring);
