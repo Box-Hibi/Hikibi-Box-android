@@ -464,8 +464,9 @@ open class PerfHost: ComponentActivity() {
                 }
             }
         }
-        if(wide)Column(Modifier.padding(start=8.dp).card(panel,16).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-            Spacer(Modifier.height(2.dp));Glyph("brand",accent,36,"HiKibi");buttons()
+        if(wide)Column(Modifier.padding(start=8.dp).card(panel,16).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
+            if(androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp>=330)Glyph("brand",accent,36,"HiKibi")
+            buttons()
         }else Row(Modifier.fillMaxWidth().pill().padding(5.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){buttons()}
     }
     @Composable private fun Mini(t:JSONObject){
@@ -520,7 +521,7 @@ open class PerfHost: ComponentActivity() {
                 if(intensity>0f)drawRect(Brush.radialGradient(listOf(tint.copy(intensity),Color.Transparent),
                     Offset(size.width*.78f,0f),size.width.coerceAtLeast(size.height*.61f)))
             }.windowInsetsPadding(WindowInsets.safeDrawing).imePadding()){
-                val wide=maxWidth>=720.dp&&maxHeight>=440.dp
+                val wide=maxWidth>=600.dp&&maxHeight>=288.dp
                 val margin=if(wide)28.dp else if(maxWidth<355.dp)12.dp else 18.dp
                 val main=page in tabs
                 Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){
@@ -621,8 +622,8 @@ open class PerfHost: ComponentActivity() {
         val windowSize=androidx.compose.ui.platform.LocalConfiguration.current
         val small=windowSize.screenHeightDp<700&&windowSize.fontScale<=1.1f
         BoxWithConstraints(Modifier.fillMaxWidth().height(when{
-            windowSize.screenWidthDp>=600->268.dp
             small->194.dp
+            windowSize.screenWidthDp>=600->268.dp
             else->235.dp
         })
             .clip(shape).background(Brush.linearGradient(listOf(surface2,panel,Color(0xFF292838))))
@@ -911,7 +912,7 @@ open class PerfHost: ComponentActivity() {
                 IconButton(onClick={send("like")}){Glyph(if(liked)"heartFilled" else "heart",if(liked)accent else ink,26,"Favorito")}
             }
             if(nova.optBoolean("inline6",true)&&(line6.isNotBlank()||times6.isNotEmpty())){
-                Row(Modifier.fillMaxWidth().card(panel,9).clickable{send("lyricsHint")}.padding(13.dp),
+                Row(Modifier.fillMaxWidth().card(panel,9).clickable{send("lyricsHint")}.padding(if(compact)10.dp else 13.dp),
                     horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
                     Glyph("lyrics",accent,18)
                     Box(Modifier.weight(1f)){Label(line6.ifBlank{"♪"},14,ink,1,translate=false)}
@@ -951,7 +952,7 @@ open class PerfHost: ComponentActivity() {
             return
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=20.dp,vertical=8.dp)){
-            val landscape=maxWidth>=620.dp||maxWidth>maxHeight
+            val landscape=maxWidth>=500.dp&&maxWidth>maxHeight
             val compact=maxHeight<735.dp||landscape
             val head:@Composable ()->Unit={
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
@@ -965,14 +966,19 @@ open class PerfHost: ComponentActivity() {
             }
             if(landscape){
                 Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(20.dp)){
-                    ArtStage(t,Modifier.fillMaxHeight().weight(1f))
-                    Column(Modifier.weight(1.07f).widthIn(max=560.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement=Arrangement.spacedBy(13.dp)){head();Controls(t,true)}
+                    // Keep transport and secondary actions visible on short landscape windows.
+                    Column(Modifier.fillMaxHeight().weight(1f)){
+                        head()
+                        ArtStage(t,Modifier.fillMaxWidth().weight(1f))
+                    }
+                    Column(Modifier.weight(1.07f).widthIn(max=560.dp).verticalScroll(rememberScrollState())){
+                        Controls(t,true)
+                    }
                 }
             }else{
                 val stageHeight=(maxHeight-(if(compact)390.dp else 448.dp)-
                     (if(nova.optBoolean("bands12"))50.dp else 0.dp)).coerceIn(175.dp,maxOf(180.dp,maxWidth*1.2f))
-                Column(Modifier.fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()),
+                Column(Modifier.align(Alignment.Center).widthIn(max=584.dp).fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 10.dp,Alignment.CenterVertically)){
                     head()
                     ArtStage(t,Modifier.fillMaxWidth().height(stageHeight))
