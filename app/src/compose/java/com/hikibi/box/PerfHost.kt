@@ -190,6 +190,7 @@ open class PerfHost: ComponentActivity() {
     private val trail=mutableListOf<String>()
     val menuVisible12 get()=selected!=null
     var editorOpen by mutableStateOf(false)
+        private set
     private data class Selection(val source:String,val track:JSONObject)
     private var selected by mutableStateOf<Selection?>(null)
     private var playlistTarget by mutableStateOf<Selection?>(null)
@@ -554,7 +555,7 @@ open class PerfHost: ComponentActivity() {
                                 }
                             }
                         }
-                        if(!player&&maxHeight>=385.dp&&song!=null&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
+                        if(!player&&this@BoxWithConstraints.maxHeight>=385.dp&&song!=null&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
                             Box(Modifier.widthIn(max=670.dp).padding(vertical=6.dp)){song?.let{Mini(it)}}
                         }
                         if(main&&!wide&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
@@ -640,7 +641,7 @@ open class PerfHost: ComponentActivity() {
                     Tag(if(song==null)"PARA TI" else if(running)"SONANDO" else "EN PAUSA",tint)
                 }
                 Column(Modifier.fillMaxWidth(.74f),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                    Label(track?.optString("title")?:if(online)"Descubre música" else "Tu música local",if(maxWidth<360.dp)26 else 31,ink,2,translate=false)
+                    Label(track?.optString("title")?:if(online)"Descubre música" else "Tu música local",if(this@BoxWithConstraints.maxWidth<360.dp)26 else 31,ink,2,translate=false)
                     if(track!=null)Label(track.optString("artist"),14,Color(0xffd1d5df),translate=false)
                 }
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
