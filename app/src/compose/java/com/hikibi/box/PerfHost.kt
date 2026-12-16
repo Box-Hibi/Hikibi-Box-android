@@ -69,7 +69,7 @@ open class PerfHost: ComponentActivity() {
         override fun sizeOf(key:String,value:Bitmap):Int = value.allocationByteCount
     }
     @Composable private fun AsyncImage(url:String,description:String?,mod:Modifier,contentScale:ContentScale,large:Boolean=false) {
-        val target=if(large) resources.displayMetrics.widthPixels.coerceIn(640,1280) else 320
+        val target=if(large&&page=="Reproductor")resources.displayMetrics.widthPixels.coerceIn(640,1280) else if(large)640 else 320
         val cacheId=target.toString()+url
         if(url.isEmpty())return
         key(cacheId) {
@@ -100,15 +100,14 @@ open class PerfHost: ComponentActivity() {
                 }
             }
             bitmap?.let{art->
-                if(large){
-                    val reveal=remember(art){Animatable(0f)}
+                // The first frame is opaque. Palette extraction must never delay the image.
+                Image(art.asImageBitmap(),description,mod,contentScale=contentScale)
+                if(large&&nova.optBoolean("dynamic")&&url==song?.optString("image")){
                     LaunchedEffect(art){
                         val mini=withContext(Dispatchers.Default){Bitmap.createScaledBitmap(art,1,1,true).getPixel(0,0)}
-                        if(url==song?.optString("image"))artTone=androidx.compose.ui.graphics.lerp(Color(mini),Color.White,.53f)
-                        if(motion)reveal.animateTo(1f,tween(225)) else reveal.snapTo(1f)
+                        artTone=androidx.compose.ui.graphics.lerp(Color(mini),Color.White,.53f)
                     }
-                    Image(art.asImageBitmap(),description,mod.graphicsLayer{this.alpha=reveal.value},contentScale=contentScale)
-                }else Image(art.asImageBitmap(),description,mod,contentScale=contentScale)
+                }
             }
         }
     }
@@ -351,22 +350,22 @@ open class PerfHost: ComponentActivity() {
             "link"->R.drawable.ah_link
             "trash"->R.drawable.ah_trash
             "home" -> R.drawable.c2_classic_home
-"search" -> R.drawable.c2_classic_search
-"library" -> R.drawable.c2_classic_library
-"user" -> R.drawable.c2_classic_user
-"lyrics" -> R.drawable.c2_classic_lyrics
-"settings" -> R.drawable.c2_classic_settings
-"heart" -> R.drawable.c2_classic_heart
-"heartFilled" -> R.drawable.ah_heart_filled87
-"prev" -> R.drawable.c2_classic_prev
-"play" -> R.drawable.c2_classic_play
-"pause" -> R.drawable.c2_classic_pause
-"next" -> R.drawable.c2_classic_next
-"more" -> R.drawable.c2_classic_more
-"shuffle" -> R.drawable.c2_classic_shuffle
-"repeat" -> R.drawable.c2_classic_repeat
-"grab" -> R.drawable.c2_classic_grab
-"bell" -> R.drawable.c2_classic_bell
+            "search" -> R.drawable.c2_classic_search
+            "library" -> R.drawable.c2_classic_library
+            "user" -> R.drawable.c2_classic_user
+            "lyrics" -> R.drawable.c2_classic_lyrics
+            "settings" -> R.drawable.c2_classic_settings
+            "heart" -> R.drawable.c2_classic_heart
+            "heartFilled" -> R.drawable.ah_heart_filled87
+            "prev" -> R.drawable.c2_classic_prev
+            "play" -> R.drawable.c2_classic_play
+            "pause" -> R.drawable.c2_classic_pause
+            "next" -> R.drawable.c2_classic_next
+            "more" -> R.drawable.c2_classic_more
+            "shuffle" -> R.drawable.c2_classic_shuffle
+            "repeat" -> R.drawable.c2_classic_repeat
+            "grab" -> R.drawable.c2_classic_grab
+            "bell" -> R.drawable.c2_classic_bell
             else->R.drawable.c2_brand
         }
         Icon(painterResource(res),desc,Modifier.size(dp.dp),tint=tint)
@@ -526,11 +525,11 @@ open class PerfHost: ComponentActivity() {
                 val main=page in tabs
                 Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){
                     if(wide&&main)Navigation(true)
-                    Column(Modifier.weight(1f).fillMaxHeight().widthIn(max=1120.dp).padding(horizontal=if(player)0.dp else margin),
+                    Column(Modifier.weight(1f,fill=false).widthIn(max=1120.dp).fillMaxWidth().fillMaxHeight().padding(horizontal=if(player)0.dp else margin),
                         horizontalAlignment=Alignment.CenterHorizontally){
                         ImportProgress86()
                         if(!model.optBoolean("online",true)&&!player)Label("Sin conexión · Música guardada",12,accent)
-                        val enter=remember(page){Animatable(if(motion)0f else 1f)}
+                        val enter=remember(page){Animatable(if(motion).38f else 1f)}
                         LaunchedEffect(enter){if(motion)enter.animateTo(1f,tween(if(player)320 else 215,easing=LinearOutSlowInEasing))}
                         Column(Modifier.weight(1f).fillMaxWidth().graphicsLayer{
                             alpha=enter.value;translationY=(1f-enter.value)*(if(player)72.dp else 14.dp).toPx()
@@ -570,7 +569,7 @@ open class PerfHost: ComponentActivity() {
     }
 
     @Composable private fun Masthead(title:String){
-        Row(Modifier.fillMaxWidth().padding(top=13.dp,bottom=14.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().padding(top=10.dp,bottom=9.dp),verticalAlignment=Alignment.CenterVertically){
             if(title=="Inicio"){
                 Glyph("brand",accent,39,"HiKibi Box")
                 Spacer(Modifier.width(8.dp))
@@ -619,7 +618,13 @@ open class PerfHost: ComponentActivity() {
                 else -> auxiliary("Importar")
             }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().height(if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600)288.dp else 236.dp)
+        val windowSize=androidx.compose.ui.platform.LocalConfiguration.current
+        val small=windowSize.screenHeightDp<700&&windowSize.fontScale<=1.1f
+        BoxWithConstraints(Modifier.fillMaxWidth().height(when{
+            windowSize.screenWidthDp>=600->268.dp
+            small->194.dp
+            else->235.dp
+        })
             .clip(shape).background(Brush.linearGradient(listOf(surface2,panel,Color(0xFF292838))))
             .border(1.dp,ink.copy(.19f),shape).clickable{if(song!=null)player() else start()}){
             val height=maxHeight
@@ -627,21 +632,22 @@ open class PerfHost: ComponentActivity() {
                 Record(track,Modifier.fillMaxSize())
             }
             val url=track?.optString("image").orEmpty().ifBlank{"file:///android_asset/wave.png"}
-            Box(Modifier.align(Alignment.CenterEnd).offset(x=(-26).dp,y=(-6).dp).size(height*.79f)
-                .rotate(9f).shadow(12.dp,shape).clip(shape).background(surface2)){
+            Box(Modifier.align(Alignment.CenterEnd).offset(x=(-19).dp,y=(-5).dp).size(minOf(height*.82f,maxWidth*.51f))
+                .rotate(8f).shadow(9.dp,shape).clip(shape).background(surface2),contentAlignment=Alignment.Center){
+                Glyph("brand",accent,65)
                 AsyncImage(url,null,Modifier.fillMaxSize(),ContentScale.Crop,true)
                 Box(Modifier.fillMaxSize().border(1.dp,ink.copy(.22f),shape))
             }
             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-                0f to Color(0xFF11141A),.28f to Color(0xEF11141A),.73f to Color(0x2411141A),1f to Color.Transparent))
+                0f to Color(0xFF11141A),.36f to Color(0xF011141A),.77f to Color(0x1011141A),1f to Color.Transparent))
                 .background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(.45f)))))
-            Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.SpaceBetween){
+            Column(Modifier.fillMaxSize().padding(if(small)14.dp else 20.dp),verticalArrangement=Arrangement.SpaceBetween){
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
                     Glyph("audio",tint,18)
                     Tag(if(song==null)"PARA TI" else if(running)"SONANDO" else "EN PAUSA",tint)
                 }
-                Column(Modifier.fillMaxWidth(.74f),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                    Label(track?.optString("title")?:if(online)"Descubre música" else "Tu música local",if(this@BoxWithConstraints.maxWidth<360.dp)26 else 31,ink,2,translate=false)
+                Column(Modifier.fillMaxWidth(.66f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    Label(track?.optString("title")?:if(online)"Descubre música" else "Tu música local",if(small)23 else if(this@BoxWithConstraints.maxWidth<360.dp)26 else 31,ink,2,translate=false)
                     if(track!=null)Label(track.optString("artist"),14,Color(0xffd1d5df),translate=false)
                 }
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -660,7 +666,7 @@ open class PerfHost: ComponentActivity() {
             listOf(Triple("heartFilled","Favoritas","favorites"),Triple("history","Recientes","history"),Triple("download","Descargas","downloads")).forEachIndexed{i,(icon,title,key)->
                 val tone=listOf(Color(0xFFFFAAC6),Color(0xFFC0B7FF),accent)[i]
                 Column(Modifier.weight(1f).card(androidx.compose.ui.graphics.lerp(panel,tone,.075f),9)
-                    .clickable{openCollection(key)}.padding(horizontal=10.dp,vertical=13.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+                    .clickable{openCollection(key)}.padding(horizontal=10.dp,vertical=11.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                         Glyph(icon,tone,20);Label(list(key).size.toString(),12,tone)
                     }
@@ -675,7 +681,7 @@ open class PerfHost: ComponentActivity() {
         Heading(title,"Ver todo"){openCollection(kind)}
         LazyRow(horizontalArrangement=Arrangement.spacedBy(13.dp)){
             items(rows.take(12)){t->
-                Column(Modifier.width(if(nova.optBoolean("compact12"))116.dp else 144.dp)
+                Column(Modifier.width(if(nova.optBoolean("compact12"))112.dp else 137.dp)
                     .combinedClickable(onClick={select(kind,t)},onLongClick={more(t,kind)}),verticalArrangement=Arrangement.spacedBy(3.dp)){
                     Cover(t,Modifier.fillMaxWidth(),(corner*.8f).dp)
                     Spacer(Modifier.height(3.dp))
@@ -904,11 +910,11 @@ open class PerfHost: ComponentActivity() {
                 }
                 IconButton(onClick={send("like")}){Glyph(if(liked)"heartFilled" else "heart",if(liked)accent else ink,26,"Favorito")}
             }
-            if(nova.optBoolean("inline6",true)&&line6.isNotBlank()){
+            if(nova.optBoolean("inline6",true)&&(line6.isNotBlank()||times6.isNotEmpty())){
                 Row(Modifier.fillMaxWidth().card(panel,9).clickable{send("lyricsHint")}.padding(13.dp),
                     horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
                     Glyph("lyrics",accent,18)
-                    Box(Modifier.weight(1f)){Label(line6,14,ink,1,translate=false)}
+                    Box(Modifier.weight(1f)){Label(line6.ifBlank{"♪"},14,ink,1,translate=false)}
                 }
             }
             if(nova.optBoolean("bands12"))Bands10()
@@ -964,7 +970,7 @@ open class PerfHost: ComponentActivity() {
                         verticalArrangement=Arrangement.spacedBy(13.dp)){head();Controls(t,true)}
                 }
             }else{
-                val stageHeight=(maxHeight-(if(compact)360.dp else 426.dp)-
+                val stageHeight=(maxHeight-(if(compact)390.dp else 448.dp)-
                     (if(nova.optBoolean("bands12"))50.dp else 0.dp)).coerceIn(175.dp,maxOf(180.dp,maxWidth*1.2f))
                 Column(Modifier.fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 10.dp,Alignment.CenterVertically)){
@@ -1296,7 +1302,7 @@ open class PerfHost: ComponentActivity() {
     var lab7 by mutableStateOf("Hibi Audio")
     private var eqTab7 by mutableStateOf("Gráfico")
     @Composable private fun Diagram7(kind:String,on:Boolean,level:Float=.6f,mod:Modifier=Modifier.fillMaxWidth().height(116.dp)){
-        val phase=if(on&&motion&&kind=="8D"){
+        val phase=if(on&&motion&&lab7!="Hibi Audio"){
             val loop=rememberInfiniteTransition(label="Efecto")
             loop.animateFloat(0f,6.2831855f,infiniteRepeatable(tween(if(kind=="8D")((1f-level)*12000+2300).toInt() else 4100,easing=LinearEasing)),label="Movimiento")
         }else remember{mutableFloatStateOf(.65f)}
@@ -1387,12 +1393,12 @@ open class PerfHost: ComponentActivity() {
                 LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     when(lab7){
                         "Hibi Audio"->{
-                            item{Column(Modifier.padding(start=8.dp,bottom=10.dp)){Label("Hibi",32,accent);Label("Audio",46)}}
+                            item{Tag("CONTROLES DE SONIDO",accent)}
                             for((name,kind) in listOf("Ecualizador" to "EQ","Efectos de audio" to "3D","Calidad de audio" to "Velocidad","Transición" to "Transición")){
                                 item{Box(Modifier.fillMaxWidth().card(panel,16).clickable{if(name=="Calidad de audio")send("settingsItem",name) else lab7=name}.padding(12.dp)){
-                                    Box(Modifier.align(Alignment.CenterEnd)){Diagram7(kind,true,.6f,Modifier.width(122.dp).height(90.dp))}
+                                    Box(Modifier.align(Alignment.CenterEnd)){Diagram7(kind,true,.6f,Modifier.fillMaxWidth(.36f).height(84.dp))}
                                     Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.62f)){
-                                        Tag("HIKIBI   /   AUDIO",dim);Label(name,20,ink,2)
+                                        Label(name,18,ink,2)
                                     }
                                 }}
                             }
@@ -1521,7 +1527,7 @@ open class PerfHost: ComponentActivity() {
         private set
     private var title6=""
     private var artist6=""
-    private var times6=listOf<Pair<Int,String>>()
+    private var times6 by mutableStateOf(listOf<Pair<Int,String>>())
     private var info6 by mutableStateOf(false)
 
     private fun allowed6()=android.provider.Settings.canDrawOverlays(this)
@@ -1642,7 +1648,7 @@ open class PerfHost: ComponentActivity() {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 Label(time(value.toInt()),12,ink,1,true);Label(time(end),12,ink,1,true)
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
         }
     }
 }

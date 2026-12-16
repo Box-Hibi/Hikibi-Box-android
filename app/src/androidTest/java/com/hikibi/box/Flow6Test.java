@@ -10,6 +10,12 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class Flow6Test {
+ static void windowSize(Instrumentation ins,String size)throws Exception{
+   try(var in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand("wm size "+size))){
+     while(in.read()!=-1){}
+   }
+   Thread.sleep(950);
+ }
  static void tap(Instrumentation ins,int x,int y)throws Exception{
    android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+x+" "+y);
    try(java.io.InputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){in.read();}
@@ -122,6 +128,21 @@ public class Flow6Test {
      assertEquals(View.GONE,a.web.getVisibility());
      assertTrue(a.getWindow().getDecorView().getWidth()>0);
     });
+   }
+   // Only the CI virtual device is resized. Restore its display even on failure.
+   if(android.os.Build.MODEL.contains("sdk")||android.os.Build.HARDWARE.contains("ranchu")){
+     try{
+       for(String size:new String[]{"860x1024","800x390"}){
+         windowSize(ins,size);
+         for(String route:new String[]{"Inicio","Reproductor"}){
+           String json=m.put("route",route).toString();
+           ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
+           Thread.sleep(1500);
+           assertFalse(a.isDestroyed());
+           capture(ins,route+"-"+size);
+         }
+       }
+     }finally{windowSize(ins,"reset");}
    }
    verifyAudio(ins,a,false);verifyAudio(ins,a,true);
   }finally{ins.runOnMainSync(a::finish);}

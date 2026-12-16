@@ -7,6 +7,18 @@ function key(link){try{const u=new URL(link);if(u.hostname.includes('youtube.com
 $('playlistImport').onclick=()=>{if(busy){offlineToast('Ya hay una importación en curso');return}
 const body=settingPanel('Importar por enlace');
 const form=document.createElement('form');form.className='hbImportForm';form.innerHTML='<div class="hbImportBrands"><div><img src="https://cdn.simpleicons.org/youtubemusic/FF0000" alt=""><span>YouTube Music</span></div><div><img src="https://cdn.simpleicons.org/spotify/1ED760" alt=""><span>Spotify</span></div><div><img src="https://cdn.simpleicons.org/deezer/A238FF" alt=""><span>Deezer</span></div></div><label for="hbImportUrl">Enlace de la playlist</label><input id="hbImportUrl" type="url" placeholder="Pega el enlace aquí" required autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit" class="primary">Importar playlist</button><small>La playlist aparecerá en tu biblioteca al terminar.</small>';
+// Keep import choices legible when the CDN is unavailable.
+for(const [i,icon] of [...form.querySelectorAll('.hbImportBrands img')].entries()){
+ const fallback=()=>{
+   const tag=document.createElement('b');
+   tag.className='service12';
+   tag.textContent=['YT','S','D'][i];
+   tag.style.color=['#ff969e','#83edaf','#d1a2ff'][i];
+   icon.replaceWith(tag)
+ };
+ icon.addEventListener('error',fallback,{once:true});
+ if(icon.complete&&!icon.naturalWidth)fallback()
+}
 body.append(form);
 form.onsubmit=e=>{e.preventDefault();if(busy)return;const link=form.querySelector('input').value.trim();if(!link)return;let url;try{url=new URL(link)}catch{offlineToast('Enlace inválido');return}if(url.protocol!=='https:'){offlineToast('Usa un enlace HTTPS');return}source=key(link);if(collections.some(p=>p.sourceId===source)){offlineToast('Esta playlist ya está en tu biblioteca');return}busy=true;lastProgress=0;panel.hidden=false;label.textContent='Analizando enlace…';progress.removeAttribute('value');progress.removeAttribute('max');publishImport86();$('editDialog').hidden=true;try{if(typeof N?.importPublic!=='function')throw Error('Importador no disponible');N.importPublic(link)}catch(err){busy=false;panel.hidden=true;publishImport86('error');offlineToast(err.message||'No se pudo iniciar la importación')}};
 };

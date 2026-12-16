@@ -3,3 +3,172 @@ html.hbAhorroScope body>header,html.hbAhorroScope .dock,html.hbAhorroScope #now,
 html.hbAhorroScope.hbAhorroPage body>main{padding-top:12px!important;padding-bottom:24px!important}
 html.perfHidden body>header,html.perfHidden body>main,html.perfHidden .dock,html.perfHidden #now{content-visibility:hidden}
 html[data-nova] #theme{display:none!important}
+
+/* WebView panels used by the native routes. */
+html[data-nova="12"][data-theme=dark] {
+  --bg:var(--n-bg); --fg:#f7f9ff; --mut:#b0b6c3; --soft:#212630;
+  --card:#191c23; --acc:var(--n-accent); --accfg:#0d1517; --hot:var(--acc); --amber:#c6ceff;
+  --line:#ffffff1f; --edge:1px solid #ffffff1c;
+  --steel:linear-gradient(142deg,#2b3039e6,#1a1d24f5 43%,#12151bf5);
+  --night:radial-gradient(ellipse at 80% -10%,#2d50473d,transparent 55%),var(--bg);
+  --rim:inset 0 1px #ffffff19,0 9px 26px #0002;
+  --pane:var(--n-corner,24px);
+}
+html[data-nova] body {background:var(--night)!important;color:var(--fg)}
+html[data-nova] :where(button,input,textarea,select){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html[data-nova] :is(button,input,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+html[data-nova] :is(button:not(:disabled),.track){transition:background-color .2s,transform .18s cubic-bezier(.21,.8,.23,1)}
+html[data-nova] button:not(:disabled):active{transform:scale(.96)}
+html[data-nova] :is(.secondary,.backBtn,.iconBtn,#noticeClose,#dialogClose,.pTop button,.playlistTools button,.controls button) {
+  border-radius:40px!important;border:var(--edge)!important;background:linear-gradient(#2a3039,#1a1e25)!important;color:var(--fg)!important;box-shadow:inset 0 1px #ffffff0d!important
+}
+html[data-nova] :is(.primary,#lyPlay,#playlistPlay,#immersivePlay,#wGo,#checkUpdates) {
+  background:linear-gradient(165deg,#ffffff63,transparent 75%),var(--acc)!important;color:var(--accfg)!important;
+  border-radius:36px!important;border:var(--edge)!important;box-shadow:var(--rim)!important
+}
+html[data-nova] :is(input:not([type=range]):not([type=file]):not([type=checkbox]),textarea,select) {
+  background:#0e1118!important;color:var(--fg)!important;border:1px solid #ffffff26!important;
+  border-radius:17px!important;min-height:48px;padding:13px 15px;max-width:100%;box-sizing:border-box
+}
+html[data-nova] input::placeholder,html[data-nova] textarea::placeholder{color:#9ca7b8}
+html[data-nova] :is(input[type=range],progress,input[type=checkbox]){accent-color:var(--acc)}
+html[data-nova] #toast{
+  background:var(--steel)!important;box-shadow:0 8px 40px #0009;border:var(--edge);border-radius:24px;
+  bottom:max(20px,env(safe-area-inset-bottom))!important;top:auto!important;max-width:min(92vw,420px);color:var(--fg)!important
+}
+html[data-nova] .overlay:not([hidden]){background:#0008!important}
+html[data-nova] .overlay .sheet{
+  width:min(100%,580px)!important;border:var(--edge)!important;border-radius:30px 30px 0 0!important;
+  background:linear-gradient(155deg,#222730,#11141a 42%)!important;
+  box-shadow:inset 0 1px #ffffff17,0 -24px 60px #0005!important;
+  max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;
+  padding:12px 19px max(24px,env(safe-area-inset-bottom))!important;box-sizing:border-box
+}
+html[data-nova] .sheet .nowhead{background:transparent!important;gap:12px;margin:4px 0 16px}
+html[data-nova] #dialogTitle{font-size:22px;letter-spacing:-.75px;line-height:1.15;overflow-wrap:anywhere}
+html[data-nova] #dialogBody>.secondary{min-height:53px!important;border-radius:17px!important;justify-content:flex-start;padding-inline:18px}
+html[data-nova] :is(.dialogForm,.hbImportForm){display:grid;gap:14px}
+html[data-nova] .hbImportBrands{gap:8px!important;margin:0 0 10px!important}
+html[data-nova] .hbImportBrands>div{background:var(--steel)!important;border-radius:17px!important;border:var(--edge);padding-inline:3px!important;min-width:0}
+html[data-nova] .hbImportBrands img{object-fit:contain}
+html[data-nova] .hbImportForm small{color:var(--mut);line-height:1.45}
+html[data-nova] .hbImportForm .primary{min-height:52px}
+html[data-nova] :is(#noticePanel,#profilePanel){background:var(--night)!important;color:var(--fg)!important;padding-inline:max(18px,calc((100% - 804px)/2))!important}
+html[data-nova] :is(#noticePanel,#profilePanel) .nowhead{background:transparent!important}
+html[data-nova] :is(#noticePanel h1,#noticePanel h2,#profilePanel h1,#playlistName,#artistName){letter-spacing:-.04em;line-height:1.1}
+html[data-nova] #noticePanel #releaseNotices>*,
+html[data-nova] :is(.pCard,.settingsGroup,.gibiCard,.dialogTrack,#offlineBody section,.platformCards button){
+  border:var(--edge)!important;border-radius:var(--pane)!important;box-shadow:var(--rim);background:var(--steel)!important
+}
+html[data-nova] .pCard{padding:18px;margin-top:16px}
+html[data-nova] #profilePanel .pBanner:not(.mini){border-radius:var(--pane);border:var(--edge)}
+html[data-nova] #profilePanel .pBanner:not([style*="url"]):not(.mini){background:radial-gradient(ellipse at 82% 0%,#53546c,transparent 70%),linear-gradient(132deg,#42695f,#121920)!important}
+html[data-nova] #profilePanel .pActions{gap:10px}
+html[data-nova] #profilePanel .badgeGrid{gap:12px}
+html[data-nova] #profilePanel .badgeItem{min-width:0;overflow-wrap:anywhere}
+
+/* Artist & playlist details. Preserve custom images and banner position. */
+html[data-nova] :is(#playlistView,#artistView){width:min(100%,1040px);margin:0 auto;padding-bottom:35px}
+html[data-nova] :is(#artistBack,#playlistBack){height:44px;padding-inline:15px;margin-bottom:13px}
+html[data-nova] :is(#playlistHero,#artistView .hero){
+  padding:17px!important;border:var(--edge)!important;border-radius:var(--pane)!important;
+  background-color:#192129!important;box-shadow:var(--rim);overflow:hidden;isolation:isolate
+}
+html[data-nova] :is(#playlistHero,#artistView .hero):not([style*="url"]){
+  background-image:radial-gradient(ellipse at 95% 10%,#46576e99,transparent 65%),linear-gradient(125deg,#223733,#14161d)!important
+}
+html[data-nova] #playlistHero{display:flex;align-items:center;gap:16px}
+html[data-nova] #playlistHero>div{min-width:0}
+html[data-nova] #playlistCover{width:clamp(90px,30vw,196px);height:auto;aspect-ratio:1;flex:none;border-radius:18px!important;box-shadow:0 10px 24px #0005;object-fit:cover}
+html[data-nova] .eyebrow{font-size:10px;letter-spacing:.14em;color:var(--acc)!important}
+html[data-nova] :is(#playlistName,#artistName){font-size:clamp(24px,6.8vw,44px)!important;overflow-wrap:anywhere}
+html[data-nova] :is(#playlistDesc,#playlistCount,#hbBio52){color:#d0d6e2!important;overflow-wrap:anywhere}
+html[data-nova] #hbArtistPortrait{background:var(--soft) url(chibi.png) center/cover!important;border:2px solid #fff3;box-shadow:0 8px 18px #0005}
+html[data-nova] #followArtist{min-height:44px;background:var(--acc)!important;color:var(--accfg)!important}
+html[data-nova] .playlistTools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:17px 0}
+html[data-nova] .playlistTools button{min-width:45px;min-height:45px}
+html[data-nova] #playlistPlay{width:68px!important;height:51px!important}
+html[data-nova] #playlistQuery{width:100%;margin-bottom:12px}
+html[data-nova] :is(#playlistTracks,#artistTracks,#queueTracks,#playlistSuggestions) .track{
+  padding:9px 0!important;gap:9px;border:0!important;background:transparent!important;min-height:64px
+}
+html[data-nova] .track .info{min-width:0;gap:12px}
+html[data-nova] :is(.track img,#lyArt,.dialogTrack img,.tile img){object-fit:cover;border-radius:15px!important;background:var(--soft) url(chibi.png) center/cover}
+html[data-nova] .track img{width:51px;height:51px}
+html[data-nova] :is(.track .info b,.track .info small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-nova] .track .info b{font-size:15px;font-weight:650}
+html[data-nova] .track .info small{font-size:13px;margin-top:3px;color:var(--mut)}
+
+/* Timed lyrics keep the existing position, seek and translation handlers. */
+html[data-nova] #lyricsPanel{
+  background:radial-gradient(ellipse at 0 5%,#253c40,transparent 72%),linear-gradient(165deg,#1f2430,var(--bg))!important;
+  padding-inline:max(17px,calc((100% - 840px)/2))!important;color:var(--fg)!important
+}
+html[data-nova] #lyricsPanel :is(.lyHeader,.lyFooter,#lyrics){background:transparent!important;border:0!important}
+html[data-nova] #lyricsPanel .lyHeader{padding-block:12px!important}
+html[data-nova] #lyricsPanel #lyrics :is(p,.plainLyrics){
+  letter-spacing:-.025em;line-height:1.32;transform-origin:left center;
+  transition:opacity .28s,transform .3s,color .3s;overflow-wrap:anywhere
+}
+html[data-nova] #lyricsPanel #lyrics p:is(.active,.current){color:var(--acc)!important;transform:translateX(4px)}
+html[data-nova] #lyricsPanel :is(.lyricsTranslation,.hbTranslation85){font-size:.66em;color:var(--mut);letter-spacing:0}
+html[data-nova] #lyricsPanel .lyFooter{padding-bottom:max(13px,env(safe-area-inset-bottom))}
+html[data-nova] #lyricsPanel .lyControls{gap:clamp(3px,1vw,12px)}
+html[data-nova] #lyricsPanel #lyPlay{height:56px;width:56px}
+html[data-nova] #immersive .immersiveInfo{background:linear-gradient(transparent,#080a10da);border-radius:26px}
+html[data-nova] #immersive #hbVideoLyrics57.novaHeld{background:#171e28db;outline-color:var(--acc)}
+
+/* Entry and new profile */
+#hbIntro{
+  position:fixed;inset:0;z-index:2147483647;width:100%;height:100%;border-radius:0;
+  background:radial-gradient(ellipse at 50% 46%,#20312f,#090b10 67%);
+  display:grid;place-items:center;color:var(--n-accent,#94f3d5)
+}
+#hbIntro svg{width:min(34vw,157px);height:auto;animation:novaMark 1.4s ease both}
+#hbIntro path{stroke-dasharray:1;animation:novaDraw .93s ease-in-out forwards}
+@keyframes novaDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes novaMark{0%{transform:scale(.7) rotate(-24deg)}70%{transform:scale(1)}100%{transform:scale(.82);opacity:0}}
+html[data-nova] .hbWelcome{background:radial-gradient(ellipse at 65% 8%,#234943,transparent 60%),var(--bg);padding:20px}
+html[data-nova] .wWindow{border-radius:30px;border:var(--edge);background:var(--steel);box-shadow:0 24px 80px #0008}
+html[data-nova] .wBar{display:none}
+html[data-nova] .wStage{margin-top:clamp(130px,21vh,200px)}
+html[data-nova] .wPeek{height:clamp(135px,22vh,205px)}
+html[data-nova] .wPeek img{width:auto;height:138%;margin:0;left:0;right:0;margin-inline:auto;animation-iteration-count:1,2}
+html[data-nova] .wBody h1{letter-spacing:-1px;line-height:1.06;font-size:30px}
+html[data-nova] .wBody h1 b{display:block;color:var(--acc)}
+html[data-nova] .wBody{padding:23px;gap:12px}
+html[data-nova] .wPreview{height:88px;background:linear-gradient(135deg,#142626,#4b887e 57%,#8996b9) center/cover}
+html[data-nova] #wGo{min-height:48px}
+html[data-nova] .wHint{text-align:center;line-height:1.4}
+
+@media(min-width:720px){
+  html[data-nova] .overlay:not([hidden]){justify-content:center;align-items:center!important}
+  html[data-nova] .overlay .sheet{border-radius:30px!important;margin:auto}
+  html[data-nova] #playlistHero{padding:24px!important;gap:25px}
+  html[data-nova] .hbWelcome .wStage{width:min(940px,98%);margin:0;display:grid;grid-template-columns:1fr 1.12fr;align-items:center}
+  html[data-nova] .hbWelcome .wPeek{position:relative;inset:auto;margin:0;width:100%;height:auto;aspect-ratio:1}
+  html[data-nova] .hbWelcome .wPeek img{width:100%;height:auto}
+  html[data-nova] .hbWelcome .wWindow{min-width:0}
+}
+@media(max-width:355px){
+  html[data-nova] .wBody{padding:14px}
+  html[data-nova] .playlistTools{gap:5px}
+  html[data-nova] :is(#playlistHero,#artistView .hero){padding:12px!important;gap:10px}
+  html[data-nova] .hbImportBrands span{font-size:10px}
+  html[data-nova] .hbWelcome .wPeek{width:265px;margin-left:-132.5px}
+}
+@media(max-height:510px){
+  html[data-nova] .hbWelcome{place-items:start center}
+  html[data-nova] #lyricsPanel .lyFooter{padding-block:4px!important}
+  html[data-nova] #lyricsPanel .lyHeader{padding-block:2px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+  html[data-nova]:not(.still12) :is(#artistView,#playlistView,#noticePanel,#profilePanel,.overlay>.sheet):not([hidden]){animation:rise12 .25s cubic-bezier(.17,.78,.25,1) both}
+}
+@keyframes rise12{from{opacity:0;translate:0 15px}to{opacity:1;translate:0 0}}
+html[data-nova].still12 *,html[data-nova].still12 *::before,html[data-nova].still12 *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){
+  html[data-nova] *,html[data-nova] *::after,html[data-nova] *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+.service12{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff0c;font-size:16px;letter-spacing:-.04em}

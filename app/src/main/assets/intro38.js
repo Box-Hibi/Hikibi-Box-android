@@ -1,13 +1,17 @@
+// Keep the original spiral. The launch screen animates only once.
 (()=>{
-const boot=document.getElementById('hbBootCover');const saver=get('hb-comic',{}).ahorro===true,light=document.documentElement.dataset.theme==='light';const target=document.querySelector('.brandMark');if(get('nova-ui',{}).intro===false||!target||matchMedia('(prefers-reduced-motion: reduce)').matches){boot?.remove();return;}
-const layer=document.createElement('div');layer.id='hbIntro';layer.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:auto;background:var(--bg,#000);overflow:hidden;transition:background .6s ease';
-const logo=document.createElement('div');logo.style.cssText='position:absolute;display:block;max-width:none;max-height:none;aspect-ratio:1;overflow:visible;color:var(--fg,#fff);transition:none;filter:drop-shadow(0 0 10px #ffffff59)';
-if(saver){layer.style.background=light?'#f6f3fc':get('nova-ui',{}).amoled?'#000':'#0e0d15';logo.style.color=light?'#5931b3':'#c8b2ff';logo.style.filter=light?'drop-shadow(0 0 10px #5931b359)':'drop-shadow(0 0 10px #c8b2ff59)';document.documentElement.classList.add('hbAhorroIntro85')}
-logo.innerHTML='<svg viewBox="0 0 1024 1024" style="display:block;width:100%;height:100%;max-width:none;max-height:none;overflow:visible"><path id="hbSnake" fill="none" stroke="currentColor" stroke-width="70" stroke-linecap="round" stroke-linejoin="round" d="M -500 1300 C -150 1650 350 1650 550 1350 S 855 900 855 700 L 855 545 A 343 343 0 0 0 169 545 A 274 274 0 0 0 717 545 A 205 205 0 0 0 307 545 A 136 136 0 0 0 579 545 A 67 67 0 0 0 445 545"/><path id="hbEntry" d="M -500 1300 C -150 1650 350 1650 550 1350 S 855 900 855 700 L 855 545" visibility="hidden"/></svg>';
-layer.append(logo);document.body.append(layer);target.style.visibility='hidden';boot?.remove();
-const snake=logo.querySelector('#hbSnake'),entry=logo.querySelector('#hbEntry'),T=snake.getTotalLength(),E=entry.getTotalLength(),S=950;
-function draw(tail,head){const len=head-tail;snake.style.opacity=len<1?0:1;snake.style.strokeDasharray=Math.max(0,len)+' '+T*3;snake.style.strokeDashoffset=-tail}
-function place(big){const w=innerWidth,h=innerHeight,b=Math.min(w*.96,h*.78,660),r=target.getBoundingClientRect();logo.style.width=(big?b:r.width)+'px';logo.style.height=(big?b:r.height)+'px';logo.style.left=(big?(w-b)/2:r.left)+'px';logo.style.top=(big?h*.44-b/2:r.top)+'px'}
-let done=false;function finish(){if(done)return;done=true;target.style.visibility='';layer.remove();document.documentElement.classList.remove('hbAhorroIntro85');document.dispatchEvent(new Event('hbIntroDone85'))}
-place(true);draw(0,0);let t0=null;function step(ts){if(done)return;if(t0===null)t0=ts;const t=ts-t0;if(t<2300){const h=T*(-(Math.cos(Math.PI*t/2300)-1)/2);draw(Math.max(0,h-S),h)}else if(t<3100){const p=1-Math.pow(1-(t-2300)/800,3);draw(T-S+(E-(T-S))*p,T)}else{draw(E,T);setTimeout(()=>{if(done)return;logo.style.filter='none';logo.style.transition='left .95s cubic-bezier(.65,0,.25,1),top .95s cubic-bezier(.65,0,.25,1),width .95s cubic-bezier(.65,0,.25,1),height .95s cubic-bezier(.65,0,.25,1)';place(false);setTimeout(()=>{layer.style.background='transparent';const els=[document.querySelector('.headerActions'),$('homeSearch'),document.querySelector('.shuffleHero'),$('sections'),document.querySelector('.dock')].filter(Boolean);els.forEach((el,i)=>el.animate?.([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:600,delay:i*100,fill:'backwards',easing:'ease-out'}))},700);setTimeout(finish,1400)},350);return}requestAnimationFrame(step)}requestAnimationFrame(step);setTimeout(finish,5500);layer.addEventListener("click",finish,{once:true});
+ const prefs=get('nova-ui',{})||{},boot=$('hbBootCover');
+ if(prefs.intro===false||prefs.motion12===false||matchMedia('(prefers-reduced-motion: reduce)').matches){
+   boot?.remove();return
+ }
+ const layer=document.createElement('button');
+ layer.id='hbIntro';layer.type='button';layer.setAttribute('aria-label','Saltar animación');
+ layer.innerHTML='<svg viewBox="0 0 1024 1024" aria-hidden="true"><path pathLength="1" fill="none" stroke="currentColor" stroke-width="76" stroke-linecap="round" d="M855 545 A343 343 0 0 0 169 545 A275 275 0 0 0 718 545 A206 206 0 0 0 306 545 A137 137 0 0 0 580 545 A68 68 0 0 0 444 545"/></svg>';
+ document.body.append(layer);boot?.remove();
+ function finish(){
+   if(!layer.isConnected)return;
+   layer.remove();document.dispatchEvent(new Event('hbIntroDone85'))
+ }
+ layer.addEventListener('click',finish,{once:true});
+ setTimeout(finish,1420)
 })();
