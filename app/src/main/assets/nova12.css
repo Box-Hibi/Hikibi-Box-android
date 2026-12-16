@@ -172,3 +172,5 @@ html[data-nova].still12 *,html[data-nova].still12 *::before,html[data-nova].stil
 }
 
 .service12{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff0c;font-size:16px;letter-spacing:-.04em}
+
+html[data-nova].hideMini12 :is(#mini,#miniPlay,#miniNext,#miniProgress){display:none!important}

@@ -1,7 +1,7 @@
 // Run from the repository root with Playwright and Chrome installed: node tests/nova12.cjs
 const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=require('path');
 (async()=>{const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'});try{
-const p=await b.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});p.setDefaultTimeout(2500);p.on('pageerror',e=>{throw e});await p.route('https://**',r=>r.abort());await p.addInitScript(()=>{window.Native=new Proxy({edition:()=>'B',perfState:(s)=>window.m=s?JSON.parse(s):null,initialNetwork:()=>true,play:()=>{},officialVideo:(t,a,s,id)=>window.videoToken=id,readLocalState:()=>'{}'}, {get:(o,k)=>o[k]||(()=>undefined)});localStorage.setItem('hb-profile',JSON.stringify('Kibi'));if(!localStorage.getItem('hb-comic'))localStorage.setItem('hb-comic',JSON.stringify({deck:true}));localStorage.setItem('history',JSON.stringify([{url:'https://youtu.be/12345678901',title:'Luces de medianoche',artist:'Orbital Demo',image:'mix1.png',duration:203}]))});
+const p=await b.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});p.setDefaultTimeout(2500);p.on('pageerror',e=>{throw e});await p.route('https://**',r=>r.abort());await p.addInitScript(()=>{window.Native=new Proxy({edition:()=>'B',perfState:(s)=>window.m=s?JSON.parse(s):null,initialNetwork:()=>true,play:()=>{},officialVideo:(t,a,s,id)=>window.videoToken=id,readLocalState:()=>window.restorePrefs||'{}',writeLocalState:(k,v)=>{if(k==='nova-ui')window.nativePrefs=v}}, {get:(o,k)=>o[k]||(()=>undefined)});localStorage.setItem('hb-profile',JSON.stringify('Kibi'));if(!localStorage.getItem('hb-comic'))localStorage.setItem('hb-comic',JSON.stringify({deck:true}));localStorage.setItem('history',JSON.stringify([{url:'https://youtu.be/12345678901',title:'Luces de medianoche',artist:'Orbital Demo',image:'mix1.png',duration:203}]))});
 await p.goto(pathToFileURL(path.resolve('app/src/main/assets/index.html')).href);await p.waitForTimeout(650);
 await p.evaluate(()=>networkState(true));const assert=require('assert');const click=async s=>{await p.locator(s).first().click();await p.waitForTimeout(270)};
 assert.equal(await p.evaluate(()=>window.m.style),'nova12');
@@ -49,15 +49,36 @@ for(const [i,id,close] of [[1,'lyricsPanel','#lyricsClose'],[2,'immersive','#imm
 console.log("Nova 12 · panel navigation, lyrics and video OK");
 const prefs = await p.evaluate(()=>{
    const initial=window.m.nova.quality;
+   window.hbp('nova',JSON.stringify(['showMini12',false]));
    window.hbp('studio12',JSON.stringify({style12:1,accent12:'Sakura',dynamic:false,face12:2,weight12:3,italic12:true,speed12:2,transition12:3,rail1x12:false,quality:360,depth12:77,inline6:'wrong'}));
-   return {view:window.m.nova,store:JSON.parse(localStorage.getItem('nova-ui')),initial};
+   return {view:window.m.nova,native:window.nativePrefs,store:JSON.parse(localStorage.getItem('nova-ui')),initial};
 });
 assert.equal(prefs.view.quality,prefs.initial);
 assert.equal(prefs.view.inline6,true);
+assert.equal(prefs.view.showMini12,false);
+assert(await p.evaluate(()=>document.documentElement.classList.contains('hideMini12')));
 assert.equal(prefs.store.face12,2);assert.equal(prefs.store.rail1x12,false);assert.equal(prefs.store.accent12,'Sakura');
 assert.deepEqual(prefs.store,prefs.view);
-await p.reload();await p.waitForFunction(()=>window.m?.nova?.style12===1);
+// Restore through the Android preferences bridge, which takes precedence over file URL storage.
+assert.deepEqual(JSON.parse(prefs.native),prefs.store);
+await p.addInitScript(raw=>{window.restorePrefs=JSON.stringify({'nova-ui':raw})},prefs.native);
+await p.goto(pathToFileURL(path.resolve('app/src/main/assets/index.html')).href);
+await p.waitForFunction(()=>!!window.m?.nova,null,{polling:100,timeout:10000});
+assert.equal(await p.evaluate(()=>window.m.nova.style12),1);
 assert.equal(await p.evaluate(()=>window.m.nova.transition12),3);
+assert.equal(await p.evaluate(()=>window.m.nova.showMini12),false);
+const catalog=await p.evaluate(()=>{
+   window.hbp('nova',JSON.stringify(['showMini12',true]));
+   const a={url:'local:a',title:'Alba',artist:'HiKibi'},b={url:'local:b',title:'Brisa',artist:'HiKibi'};
+   favorites=[b,a];local=[a];
+   const currentId=current?.url;
+   window.hbp('route','Coleccion:all12');
+   window.hbp('hideTrack12',JSON.stringify([a.url,true]));
+   const hidden=window.m.all12.filter(t=>t.hidden12).map(t=>t.title);
+   window.hbp('hideTrack12',JSON.stringify([a.url,false]));
+   return [hidden,window.m.all12.filter(t=>!t.hidden12).map(t=>t.title),local.length,favorites.length,currentId===current?.url,window.m.nova.showMini12];
+});
+assert.deepEqual(catalog,[['Alba'],['Alba','Brisa'],1,2,true,true]);
 const queued=await p.evaluate(()=>{
   const make=n=>({url:'local:'+n,title:'Demo '+n,artist:'HiKibi',duration:160});
   queue=[make(0),make(1),make(2),make(3),make(4)];

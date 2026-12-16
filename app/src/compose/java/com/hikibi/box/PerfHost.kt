@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.*
@@ -581,7 +582,7 @@ open class PerfHost: ComponentActivity() {
                                 }
                             }
                         }
-                        if(!player&&this@BoxWithConstraints.maxHeight>=385.dp&&song!=null&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
+                        if(!player&&nova.optBoolean("showMini12",true)&&this@BoxWithConstraints.maxHeight>=385.dp&&song!=null&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
                             Box(Modifier.widthIn(max=670.dp).padding(vertical=6.dp)){song?.let{Mini(it)}}
                         }
                         if(main&&!wide&&WindowInsets.ime.getBottom(LocalDensity.current)==0){
@@ -606,6 +607,7 @@ open class PerfHost: ComponentActivity() {
                     if(name.isNotEmpty())Label("Hola, "+name,12,dim)
                 }
             }else Box(Modifier.weight(1f)){Label(title,31)}
+            if(song!=null&&!nova.optBoolean("showMini12",true))KeyButton("audio","Abrir reproductor",true,40){player()}
             if(title=="Biblioteca")KeyButton("add","Importar música"){auxiliary("Importar")}
             else KeyButton("bell","Notificaciones"){send("bell")}
             Box(Modifier.size(44.dp).pill().clickable{send("account")},contentAlignment=Alignment.Center){
@@ -629,7 +631,7 @@ open class PerfHost: ComponentActivity() {
                 val title=t.optString("title").take(40).uppercase()
                 val artist=t.optString("artist").take(34).uppercase()
                 Box(Modifier.fillMaxSize().drawWithCache{
-                    val ring=android.graphics.Path().apply{addCircle(center.x,center.y,size.minDimension*.321f,android.graphics.Path.Direction.CW)}
+                    val ring=android.graphics.Path().apply{addCircle(size.width/2f,size.height/2f,size.minDimension*.321f,android.graphics.Path.Direction.CW)}
                     val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
                         color=0xBCCBD1DD.toInt();letterSpacing=.19f
                         textSize=size.minDimension*.021f
@@ -830,6 +832,7 @@ open class PerfHost: ComponentActivity() {
             item{FilterField(filter,"Buscar en tu biblioteca",{filter=it})}
             if(filter.isBlank()){
                 item{Quick()}
+                item{Setting("Todas las canciones","Por título · Favoritas, playlists y archivos","library"){openCollection("all12")}}
                 item{RowBar{
                     Chip("Artistas"){go("Artistas")};Chip("Locales"){openCollection("local")}
                     Chip("Cola"){openCollection("queue")};Chip("Más escuchadas"){openCollection("top")}
@@ -880,7 +883,104 @@ open class PerfHost: ComponentActivity() {
             }
         }
     }
+    @Composable private fun LibraryTrack12(item:JSONObject,open:String,onReveal:(String)->Unit){
+        val id=item.optString("id")
+        val hidden=item.optBoolean("hidden12")
+        val offline=item.optBoolean("saved")||id.startsWith("local:")
+        val pending=list("jobs").any{it.optString("id")==id}
+        val density=LocalDensity.current
+        val reveal=with(density){135.dp.toPx()}
+        var drag by remember(id){mutableFloatStateOf(0f)}
+        var moving by remember(id){mutableStateOf(false)}
+        val target=when(open){"L"+id->reveal;"R"+id->-reveal;else->0f}
+        val settle by animateFloatAsState(if(moving)drag else target,
+            if(moving||!motion)snap() else spring(dampingRatio=.86f,stiffness=530f),label="Acción de canción")
+        val offset=if(moving)drag else settle
+        val left=offset>0f
+        val label=if(left){if(hidden)"Restaurar" else "Quitar"}else if(offline)"Disponible" else if(pending)"Descargas" else "Descargar"
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+            .pointerInput(id,target){
+                detectHorizontalDragGestures(onDragStart={drag=target;moving=true},
+                    onDragCancel={moving=false},onDragEnd={
+                        onReveal(if(drag>reveal*.38f)"L"+id else if(drag< -reveal*.38f)"R"+id else "")
+                        moving=false
+                    }){change,dx->change.consume();drag=(drag+dx).coerceIn(-reveal,reveal)}
+            },contentAlignment=Alignment.CenterStart){
+            if(abs(offset)>1f){
+                Row(Modifier.align(if(left)Alignment.CenterStart else Alignment.CenterEnd).width(127.dp).height(55.dp)
+                    .graphicsLayer{alpha=(abs(offset)/reveal).coerceIn(0f,1f);scaleX=.76f+.24f*alpha;scaleY=scaleX}
+                    .clip(CircleShape).background(if(left)Color(0xFFA076FF) else Color(0xFF148CFF))
+                    .clickable{
+                        onReveal("")
+                        when{
+                            left->send("hideTrack12",JSONArray().put(id).put(!hidden).toString())
+                            offline->showNotice11("Ya está en tu dispositivo")
+                            pending->openCollection("downloads")
+                            else->send("downloadTrack12",JSONArray().put("all12").put(id).toString())
+                        }
+                    },horizontalArrangement=Arrangement.spacedBy(7.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
+                    Glyph(if(left)"library" else "download",Color.White,18);Label(label,13,Color.White)
+                }
+            }
+            Box(Modifier.fillMaxWidth().graphicsLayer{translationX=offset}
+                .clip(RoundedCornerShape(22.dp)).background(if(abs(offset)>1f)surface2 else dark)){
+                Song(item,"all12")
+                if(abs(offset)>1f)Box(Modifier.matchParentSize().clickable{onReveal("")})
+            }
+        }
+    }
+    @Composable private fun AllSongs12(){
+        var query12 by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf("")}
+        var hidden by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(false)}
+        var open by remember{mutableStateOf("")}
+        val tracks=list("all12")
+        val rows=remember(tracks,query12,hidden){tracks.filter{it.optBoolean("hidden12")==hidden&&
+            (it.optString("title")+" "+it.optString("artist")).contains(query12.trim(),true)}}
+        val groups=remember(rows){rows.groupBy{
+            it.optString("title").trim().firstOrNull()?.uppercaseChar()?.takeIf{c->c.isLetter()}?.toString()?:"#"
+        }}
+        val state=rememberLazyListState()
+        val scope=rememberCoroutineScope()
+        LaunchedEffect(state.isScrollInProgress){if(state.isScrollInProgress)open=""}
+        AuxHead(if(hidden)"Ocultas" else "Todas las canciones",rows.size.toString()+" canciones")
+        Row(Modifier.fillMaxSize()){
+            LazyColumn(Modifier.weight(1f),state=state,verticalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(vertical=12.dp)){
+                item{
+                    RowBar{
+                        if(rows.isNotEmpty()&&!hidden){
+                            Chip("Reproducir",true){select("all12",rows.first())}
+                            KeyButton("shuffle","Al azar"){select("all12",rows.random())}
+                        }
+                        if(hidden||tracks.any{it.optBoolean("hidden12")})Chip(if(hidden)"Ver todas" else "Ocultas"){
+                            hidden=!hidden;open="";query12=""
+                        }
+                    }
+                }
+                item{FilterField(query12,"Buscar por título o artista",{query12=it;open=""})}
+                item{Label(if(hidden)"Desliza a la derecha para restaurar." else "Desliza para quitar de esta vista o descargar.",12,dim,2)}
+                if(rows.isEmpty())item{Setting("Sin canciones","Buscar música","search"){go("Buscar")}}
+                groups.forEach{(key,items12)->
+                    item{Box(Modifier.padding(top=10.dp,start=5.dp)){Tag(key)}}
+                    items(items12,key={it.optString("id")}){t->LibraryTrack12(t,open){open=it}}
+                }
+            }
+            if(groups.size>1){
+                Column(Modifier.width(25.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+                    var index=3
+                    groups.forEach{(key,items12)->
+                        val dest=index
+                        Box(Modifier.size(25.dp).clip(CircleShape).clickable{scope.launch{state.scrollToItem(dest)}},contentAlignment=Alignment.Center){
+                            Label(key,11,accent)
+                        }
+                        index+=items12.size+1
+                    }
+                }
+            }
+        }
+    }
     @Composable private fun Collection(kind:String){
+        if(kind=="all12"){AllSongs12();return}
         val rows=list(kind)
         val jobs=if(kind=="downloads")list("jobs") else emptyList()
         var q by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf("")}
@@ -1077,13 +1177,19 @@ open class PerfHost: ComponentActivity() {
                 }
             }
         }
+        if(kind=="all12"){
+            val hide=!t.optBoolean("hidden12")
+            Setting(if(hide)"Quitar de la biblioteca" else "Restaurar en la biblioteca","Conserva las playlists, favoritas y archivos","library"){
+                selected=null;send("hideTrack12",JSONArray().put(id).put(hide).toString())
+            }
+        }
         Setting("Ir al artista",t.optString("artist"),"user"){selected=null;if(now)send("artist") else send("artistName",t.optString("artist"))}
         if(now){
             Setting("A continuación","Abrir cola de reproducción","queue"){selected=null;auxiliary("Cola")}
             Setting("Personalizar reproductor","Portada, movimiento y controles","brand"){selected=null;openStudio()}
             Setting("Hibi Audio","Ecualizador y efectos","audio"){selected=null;auxiliary("Audio")}
             Setting("Temporizador","Programar una pausa","timer"){selected=null;auxiliary("Temporizador")}
-            Toggle("Letras flotantes","Sobre otras aplicaciones",floatOn){enable6(it)}
+            FloatingOptions12()
             Setting("Información de transmisión","Origen y formato","link"){selected=null;info6=true}
         }
     }
@@ -1123,6 +1229,12 @@ open class PerfHost: ComponentActivity() {
             dismissButton={TextButton(onClick={removeId=null}){Label("Cancelar",14,dim)}})}
     }
 
+    @Composable private fun FloatingOptions12(){
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Toggle("Reproductor flotante","Barra de reproducción dentro de HiKibi",nova.optBoolean("showMini12",true)){option("showMini12",it)}
+            Toggle("Burbuja sobre otras apps","Controles y letras al salir de HiKibi",floatOn){enable6(it)}
+        }
+    }
     @Composable private fun Customization(playerOnly:Boolean=false){
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
             val chosen=nova.optString("accent12","Menta")
@@ -1162,7 +1274,8 @@ open class PerfHost: ComponentActivity() {
             Toggle("Disco de vinilo","Junto a la portada",nova.optBoolean("disc12",true)){option("disc12",it)}
             Toggle("Línea sincronizada","Mostrar la letra actual",nova.optBoolean("inline6",true)){option("inline6",it)}
             Toggle("Espectro","Visualización de frecuencias",nova.optBoolean("bands12")){option("bands12",it)}
-            Toggle("Minirreproductor compacto","Reducir su altura",nova.optBoolean("mini12")){option("mini12",it)}
+            FloatingOptions12()
+            if(nova.optBoolean("showMini12",true))Toggle("Minirreproductor compacto","Reducir su altura",nova.optBoolean("mini12")){option("mini12",it)}
             AudioSlider("Bordes de portada",nova.optInt("corner8",24).toFloat(),0f..60f,{it.toInt().toString()}){option("corner8",it.roundToInt())}
             AudioSlider("Tamaño del título",nova.optInt("font8",25).toFloat(),17f..36f,{it.toInt().toString()}){option("font8",it.roundToInt())}
             Heading("Movimiento y tacto")
@@ -1187,6 +1300,7 @@ open class PerfHost: ComponentActivity() {
                 Glyph("user",accent,23)
             }}
             item{Heading("Personalización")}
+            item{FloatingOptions12()}
             item{Setting("Apariencia","Color, cristal, reproductor y movimiento","brand"){go("Apariencia")}}
             item{Setting("Iconos",chosen.title+" · Pantalla de inicio","home"){go("Iconos")}}
             item{Heading("Música")}
@@ -1599,6 +1713,7 @@ open class PerfHost: ComponentActivity() {
                 .onFailure{awaitingOverlay=false;showNotice11("Activa Mostrar sobre otras apps en Android")}
             return
         }
+        awaitingOverlay=false
         floatOn=enable;floatingPrefs.edit().putBoolean("enabled",enable).apply()
         if(!enable)hide6() else send("requestLines6")
     }
@@ -1623,7 +1738,7 @@ open class PerfHost: ComponentActivity() {
         val current=times6.getOrNull(n)?.second.orEmpty()
         if(!background){line6=current;return}
         if(!bubbleActive6()||(!playing&&floating?.visible!=true))return
-        val bubble=floating?:FloatingLyrics(this){cmd->if(cmd=="play")webLayer.evaluateJavascript("window.hbp(\"play\",\"toggle\")",null) else send(cmd)}.also{floating=it}
+        val bubble=floating?:FloatingLyrics(this){cmd->if(cmd=="disableOverlay")enable6(false) else if(cmd=="play")webLayer.evaluateJavascript("window.hbp(\"play\",\"toggle\")",null) else send(cmd)}.also{floating=it}
         bubble.show(current.ifEmpty{title6},times6.getOrNull(n+1)?.second?:artist6,playing,art)
     }
     @Composable private fun Details6(){

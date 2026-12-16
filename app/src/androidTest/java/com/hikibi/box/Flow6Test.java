@@ -79,17 +79,24 @@ public class Flow6Test {
    org.json.JSONArray list=new org.json.JSONArray().put(song);
    String[] titles={"","", "Otra dimensión", "Satélite", "Días de verano"};
    for(int n=2;n<=4;n++)list.put(new JSONObject().put("title",titles[n]).put("artist","HiKibi").put("liked",n==2).put("id","local:"+n).put("image","file:///android_asset/mix"+n+".png"));
-   m.put("upNext",new org.json.JSONArray().put(list.get(1)).put(list.get(2)).put(list.get(3))).put("history",list).put("suggested",list).put("name","Nova").put("favorites",list).put("downloads",list).put("lists",new org.json.JSONArray().put(new JSONObject().put("id","fav").put("name","Mis favoritas").put("count",4))).put("artists",new org.json.JSONArray().put(new JSONObject().put("name","HiKibi").put("image","file:///android_asset/mix2.png")));
+   m.put("upNext",new org.json.JSONArray().put(list.get(1)).put(list.get(2)).put(list.get(3))).put("all12",list).put("history",list).put("suggested",list).put("name","Nova").put("favorites",list).put("downloads",list).put("lists",new org.json.JSONArray().put(new JSONObject().put("id","fav").put("name","Mis favoritas").put("count",4))).put("artists",new org.json.JSONArray().put(new JSONObject().put("name","HiKibi").put("image","file:///android_asset/mix2.png")));
    String lyrics=new JSONObject().put("title","Cielo").put("raw","[00:01.00]Primera\n[00:04.00]Segunda").toString();
    ins.runOnMainSync(()->{a.acceptLines6(lyrics);a.tick6(false,1500,true,null);});
    assertEquals("Primera",a.getLine6());
-   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Importar","Artistas","Coleccion:downloads","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","AjustesLetras","Temporizador","Cola","Reproductor"}){
+   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Importar","Artistas","Coleccion:downloads","Coleccion:all12","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","AjustesLetras","Temporizador","Cola","Reproductor"}){
     boolean lab=route.equals("Ecualizador")||route.equals("Efectos de audio")||route.equals("Transición");
     if(lab)ins.runOnMainSync(()->a.setLab7(route));
     String json=m.put("route",lab?"Audio":route).toString();
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
-    capture(ins,route.replace("Coleccion:downloads","Descargas"));
+    capture(ins,route.replace("Coleccion:downloads","Descargas").replace("Coleccion:all12","Todas"));
+    if(route.equals("Ajustes")){
+     cfg.put("showMini12",false);
+     String hidden=m.toString();
+     ins.runOnMainSync(()->a.statePerf(hidden,true));
+     Thread.sleep(600);capture(ins,"SinBarra");
+     cfg.put("showMini12",true);
+    }
     if(route.equals("Inicio")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      for(String name:new String[]{"Mix","Ruleta","Marcador"}){

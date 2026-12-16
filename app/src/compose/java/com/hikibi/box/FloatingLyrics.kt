@@ -33,7 +33,7 @@ internal class FloatingLyrics(private val host:Activity, private val control:(St
     private var shown=false
     val visible get()=shown
     private var lastArt:Bitmap?=null
-    private val close=label(19).apply{gravity=Gravity.CENTER;text="×";contentDescription="Cerrar letras";setOnClickListener{dismissed=true;hide()};setOnLongClickListener{prefs.edit().putBoolean("enabled",false).apply();hide();true}}
+    private val close=label(19).apply{gravity=Gravity.CENTER;text="×";contentDescription="Cerrar letras";setOnClickListener{dismissed=true;hide()};setOnLongClickListener{control("disableOverlay");true}}
     private val bar=LinearLayout(host).apply{gravity=Gravity.CENTER}
     private var waiting=false
     private val single=Runnable{
