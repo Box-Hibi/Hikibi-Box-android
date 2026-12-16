@@ -194,6 +194,7 @@ open class PerfHost: ComponentActivity() {
             if(next.optBoolean("shared")&&next.optString("route")=="Audio"&&page!="Audio")auxOrigin="Inicio"
             page=next.optString("route","Inicio")
             if(page=="Reproductor"&&origin=="Reproductor")origin="Inicio"
+            if(next.optBoolean("showStyles9")&&page=="Reproductor")openGallery8()
             composeShown=true
             webLayer.visibility=View.GONE
             layer.visibility=View.VISIBLE
@@ -208,6 +209,7 @@ open class PerfHost: ComponentActivity() {
         if(gallery8){closeGallery8();return true}
         if(page=="Audio"&&lab7!="Hibi Audio"){lab7="Hibi Audio";return true}
         if(menuOpen){menuOpen=false;return true};if(addOpen){addOpen=false;return true};if(newOpen){newOpen=false;return true};if(removeId!=null){removeId=null;return true}
+        if(page=="Reproductor"&&model.optBoolean("comicPlayer9")){send("returnLegacy");return true}
         if(page in sub9){page="Ajustes";return true}
         if(page.startsWith("Coleccion:")){page=collectionOrigin;return true}
         if(model.optBoolean("shared")&&page=="Audio"&&auxOrigin=="Inicio"){send("returnLegacy");return true}
@@ -527,10 +529,11 @@ open class PerfHost: ComponentActivity() {
                     item{IconGrid9()}
                 }
                 "Apariencia"->{
-                    item{Heading("Pantalla de inicio")}
-                    item{Toggle("Portada destacada","Imagen completa y mix aleatorio",nova.optBoolean("hero6",true)){option("hero6",it)}}
-                    item{Toggle("Accesos rápidos","Canciones al alcance de un toque",nova.optBoolean("quick6",true)){option("quick6",it)}}
-                    item{Toggle("Tus mixes","Mostrar en el inicio",nova.optBoolean("radio6",true)){option("radio6",it)}}
+                    if(nova.optString("playerSkin").isNotBlank())item{Setting("Usar reproductor original","Volver al diseño de "+title5,"play"){option("playerSkin","")}}
+                    if(skin!="comic")item{Heading("Pantalla de inicio")}
+                    if(skin!="comic")item{Toggle("Portada destacada","Imagen completa y mix aleatorio",nova.optBoolean("hero6",true)){option("hero6",it)}}
+                    if(skin!="comic")item{Toggle("Accesos rápidos","Canciones al alcance de un toque",nova.optBoolean("quick6",true)){option("quick6",it)}}
+                    if(skin!="comic")item{Toggle("Tus mixes","Mostrar en el inicio",nova.optBoolean("radio6",true)){option("radio6",it)}}
                     item{Heading("Movimiento y tacto")}
                     item{Toggle("Animación de inicio","Toca la espiral para saltarla",nova.optBoolean("intro",true)){option("intro",it)}}
                     item{Toggle("Respuesta háptica","Vibrar al controlar la música",nova.optBoolean("haptic",true)){option("haptic",it)}}
@@ -798,7 +801,7 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun PlayerHead(){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
             KeyButton("grab","Minimizar"){backPerf()}
-            Tag((names5[style5]?:"Nova").uppercase()+"  /  AHORA")
+            Tag("HIKIBI  /  AHORA")
             KeyButton("queue","Opciones"){menuOpen=true}
         }
     }
@@ -978,13 +981,13 @@ open class PerfHost: ComponentActivity() {
                     AnimatedContent(targetState=url,transitionSpec={fadeIn(tween(550)) togetherWith fadeOut(tween(480))},label="Portada"){src->
                         AsyncImage(src.ifBlank{"file:///android_asset/mix1.png"},null,Modifier.fillMaxSize(),ContentScale.Crop)
                     }
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(.62f),.28f to Color.Transparent,.45f to Color.Black.copy(.08f),.76f to Color.Black.copy(.73f),1f to Color.Black)))
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(.62f),.28f to Color.Transparent,.42f to Color.Black.copy(.17f),.66f to Color.Black.copy(.68f),1f to Color.Black)))
                 }
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=20.dp,vertical=15.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                         Tag(if(song==null)"PARA DESCUBRIR" else if(running)"AHORA SUENA" else "CONTINUAR",orange9)
                         Label(t?.optString("title")?:"Descubre tu música",26,Color.White,2,translate=false)
-                        if(t!=null)Label(t.optString("artist"),14,Color.White.copy(.83f),translate=false)
+                        if(t!=null)Label(t.optString("artist"),14,Color.White.copy(.93f),translate=false)
                         Spacer(Modifier.height(6.dp))
                         Row(Modifier.clip(CircleShape).background(orange9).clickable{send("mix8")}.padding(horizontal=15.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically){
                             Glyph("shuffle",Color.Black,18);Label("  Mix aleatorio",14,Color.Black)
@@ -1476,38 +1479,12 @@ open class PerfHost: ComponentActivity() {
         val bubble=floating?:FloatingLyrics(this){send(it,if(it=="play")"toggle" else "")}.also{floating=it}
         bubble.show(current.ifEmpty{title6},times6.getOrNull(n+1)?.second?:artist6,playing,art)
     }
-    @Composable private fun FlowHero(){
-        val item=song?:list("history").firstOrNull()?:list("suggested").firstOrNull()
-        if(item==null){Hero();return}
-        val image=item.optString("image")
-        Box(Modifier.fillMaxWidth().height(316.dp).clip(RoundedCornerShape(22.dp)).clickable{
-            if(song==null)send("select",JSONArray().put(if(list("history").isNotEmpty())"history" else "suggested").put(item.optString("id")).toString())
-            player()
-        }){
-            AsyncImage(image,null,Modifier.matchParentSize().blur(30.dp),ContentScale.Crop)
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(.24f),Color.Transparent,Color.Black))))
-            Box(Modifier.align(Alignment.TopEnd).padding(16.dp)){
-                Cover(item,Modifier.size(164.dp).clip(RoundedCornerShape(22.dp)))
-            }
-            Box(Modifier.align(Alignment.TopStart).padding(start=25.dp,top=62.dp)){
-                KeyButton(if(song!=null&&running)"pause" else "play","Escuchar",true,64){if(song!=null)send("play") else send("mix8")}
-            }
-            Column(Modifier.align(Alignment.BottomStart).padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                Label(if(song!=null)"En reproducción" else "Para ti",12,Color.White.copy(.8f))
-                Label(item.optString("title"),22,Color.White,2,translate=false)
-                Label(item.optString("artist"),13,Color.White,translate=false)
-                Row(Modifier.clip(CircleShape).background(Color.White).clickable{send("mix8")}.padding(horizontal=14.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
-                    Glyph("shuffle",Color.Black,17);Label("  Mix aleatorio",13,Color.Black)
-                }
-            }
-        }
-    }
     @Composable private fun MoodGrid(genres:Boolean=false){
         val moods=if(genres)listOf("Africana","Árabe","Bachata","Blues","Bollywood","Brasileña","Clásica","Country","Dance","Electrónica","Latina","Rock") else listOf("Para entrenar","Concentración","Fiesta","Románticas","Viaje","Relajación","Salsa","En vivo","Anime","Para dormir")
         val colors=listOf(0xFF793455,0xFF254565,0xFF764219,0xFF503E75,0xFF175348)
         val pics=list("suggested")+list("history")
         Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
-            Heading(if(genres)"Géneros" else "Estados de ánimo y momentos")
+            Heading(if(genres)"Géneros" else "Para cada momento")
             moods.chunked(2).forEachIndexed{i,pair->
                 Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
                     pair.forEachIndexed{j,m->

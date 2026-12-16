@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
      hbp('skin',id);
      if(current!==track)throw Error('Track changed '+id);
      if(id==='comic'){
-       document.getElementById('hbInterfaceSetting').nextElementSibling.click();
+       openView('settings');
        if(!model4.shared)throw Error('Shared settings');
        hbp('returnLegacy');
      }

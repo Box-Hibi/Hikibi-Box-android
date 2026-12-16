@@ -81,6 +81,19 @@ public class Flow6Test {
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
     if(route.equals("Inicio")||route.equals("Reproductor")||route.equals("Buscar")||route.equals("Ajustes")||route.equals("Iconos"))capture(ins,route);
+    if(route.equals("Iconos")){
+     int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
+     for(int x:new int[]{w*3/4,w/4}){
+      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+x+" "+(h*36/100))){
+       new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
+      }
+      Thread.sleep(500);
+      String alias=x>w/2?"LightLauncher":"DarkLauncher";
+      android.content.ComponentName name=new android.content.ComponentName(a,"com.hikibi.box."+alias);
+      assertEquals(alias,1,a.getPackageManager().getComponentEnabledSetting(name));
+      assertFalse(a.isFinishing());
+     }
+    }
     if(route.equals("Reproductor")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input swipe "+w/2+" "+h/3+" "+w/2+" "+h/3+" 880")){
@@ -93,7 +106,7 @@ public class Flow6Test {
        new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
      }
      Thread.sleep(1100);
-     capture(ins,"Vinilo");
+     capture(ins,"Flow");
      try(android.os.ParcelFileDescriptor fd=ins.getUiAutomation().executeShellCommand("input tap "+w/2+" "+h/2)){
        new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).read();
      }

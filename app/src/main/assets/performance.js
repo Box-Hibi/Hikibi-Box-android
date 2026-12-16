@@ -50,7 +50,7 @@ function novaRestore(data){
  put('nova-ui',novaPrefs);applyNova();sync();
 }
 
-let shared=false;const preferred=()=>shared||get('hb-comic',{}).ahorro===true;
+let shared=false,comicPlayer9=false,showStyles9=false;const preferred=()=>shared||get('hb-comic',{}).ahorro===true;
 let route='Inicio',mounted=false,refresh=0,lastMeta='',lastPlaying=false,scope=null;
 const dlJobs=new Map(),dlTracks=new Map(),coverRefs=new Map();let coverIds=new Map(),nextCoverIds=new Map(),coverSeq=0,lastRaw='',mixSignature='',mixLabels=[];let searchCleared=false;
 window.hbCover86=id=>coverRefs.get(id)||'';
@@ -92,7 +92,7 @@ function sync(force=false){
  clearTimeout(refresh);refresh=0;publishMeta86();
  if(!mounted)return;
  const look=get('hb-comic',{})||{};coverRefs.clear();nextCoverIds=new Map();liked86=new Set(favorites.map(t=>t.url));
- const model={shared,nova:novaPrefs,upcoming:row(queue[plannedNext>=0?plannedNext:index+1]),route,playFailure:audioFailed,style:look.ahorro?novaPrefs.skin:look.deck?'deck':look.on?'comic':'classic',look,online:window.hbConnected!==false,deckColor:root.style.getPropertyValue(root.dataset.theme==='light'?'--deck-day':'--deck-night'),artists:get('hb-followed-artists',[]).map(a=>typeof a==='string'?{name:a,image:''}:a).filter(a=>a?.name).slice(0,100),audio:get('hb-eq',{}),language:get('hb-language52','es'),words:window.hbNativeWords84?.()||{},importState:window.hbImportState86?.()||{},jobs:[...dlJobs.values()].filter(d=>d.state!=='done'&&!savedOffline[d.id]).map(d=>({...d,image:trackImage(dlTracks.get(d.id))})),lyricsAuto:get('hb-lyrics-auto85',false),lyricsTarget:get('hb-lyrics-target85','es'),lyricsSize:get('hb-lyrics-size58',125),lyricsWord:get('hb-lyrics-word58',true),lyricsSmooth:get('hb-lyrics-smooth58',true),lyricsAdjust:window.novaOffset?.()||0,sleepMode,sleepUntil,cacheMB:get('hb-cache-mb',512),name:get('hb-profile',''),preload:$('preloadOption').checked,listenTotal:$('listenTotal').textContent,listenToday:$('listenToday').textContent,listenWeek:$('listenWeek').textContent,playing:lastPlaying,theme:root.dataset.theme,shuffle,repeat,current:row(current),status:$('status').textContent,search:$('searchStatus').textContent,lists:[{name:'Mis favoritas',id:'fav',count:favorites.length},...collections.filter(p=>p.id!=='fav').map(p=>({name:p.name,id:p.id,count:p.tracks?.length||0,image:imageRef(p.cover)||trackImage(p.tracks?.[0])}))],mixes:mixInfo()};
+ const model={shared,comicPlayer9,showStyles9,nova:novaPrefs,upcoming:row(queue[plannedNext>=0?plannedNext:index+1]),route,playFailure:audioFailed,style:look.ahorro?novaPrefs.skin:look.deck?'deck':look.on?'comic':'classic',look,online:window.hbConnected!==false,deckColor:root.style.getPropertyValue(root.dataset.theme==='light'?'--deck-day':'--deck-night'),artists:get('hb-followed-artists',[]).map(a=>typeof a==='string'?{name:a,image:''}:a).filter(a=>a?.name).slice(0,100),audio:get('hb-eq',{}),language:get('hb-language52','es'),words:window.hbNativeWords84?.()||{},importState:window.hbImportState86?.()||{},jobs:[...dlJobs.values()].filter(d=>d.state!=='done'&&!savedOffline[d.id]).map(d=>({...d,image:trackImage(dlTracks.get(d.id))})),lyricsAuto:get('hb-lyrics-auto85',false),lyricsTarget:get('hb-lyrics-target85','es'),lyricsSize:get('hb-lyrics-size58',125),lyricsWord:get('hb-lyrics-word58',true),lyricsSmooth:get('hb-lyrics-smooth58',true),lyricsAdjust:window.novaOffset?.()||0,sleepMode,sleepUntil,cacheMB:get('hb-cache-mb',512),name:get('hb-profile',''),preload:$('preloadOption').checked,listenTotal:$('listenTotal').textContent,listenToday:$('listenToday').textContent,listenWeek:$('listenWeek').textContent,playing:lastPlaying,theme:root.dataset.theme,shuffle,repeat,current:row(current),status:$('status').textContent,search:$('searchStatus').textContent,lists:[{name:'Mis favoritas',id:'fav',count:favorites.length},...collections.filter(p=>p.id!=='fav').map(p=>({name:p.name,id:p.id,count:p.tracks?.length||0,image:imageRef(p.cover)||trackImage(p.tracks?.[0])}))],mixes:mixInfo()};
  for(const [k,v] of Object.entries(groups()))model[k]=v.map(row);
  coverIds=nextCoverIds;const raw=JSON.stringify(model);if(force||raw!==lastRaw){lastRaw=raw;N.perfState(raw,force)}
 }
@@ -149,6 +149,25 @@ const checkScope=()=>{
  if(!panels().length&&!scope.detail)finishScope();
 };
 const scopeWatcher=new MutationObserver(checkScope);
+function nativeComic9(styles){
+ if(!current||mounted||shared||scope||!get('hb-comic',{}).on)return;
+ shared=true;comicPlayer9=true;showStyles9=styles;showNative("Reproductor");showStyles9=false
+}
+const comicNow9=$('now');
+new MutationObserver(()=>{
+ if(!comicNow9.hidden&&novaPrefs.playerSkin)nativeComic9(false)
+}).observe(comicNow9,{attributes:true,attributeFilter:['hidden']});
+let press9=0;
+function stopPress9(){clearTimeout(press9);press9=0}
+comicNow9.addEventListener("pointerdown",event=>{
+ stopPress9();
+ if(mounted||shared||scope||event.target.closest("button,input,select,a")||!get("hb-comic",{}).on)return;
+ const x=event.clientX,y=event.clientY;
+ const move=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>12)stopPress9()};
+ comicNow9.onpointermove=move;
+ press9=setTimeout(()=>{if(!comicNow9.hidden)nativeComic9(true)},500)
+},{passive:true});
+for(const event of ["pointerup","pointercancel","lostpointercapture"])comicNow9.addEventListener(event,stopPress9);
 const originalView=openView;
 openView=function(v){
  if(v==='settings'&&!scope&&!mounted&&get('hb-comic',{}).on){shared=true;showNative('Ajustes');return}
@@ -203,10 +222,14 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='import4'){N?.import4();return}
  if(cmd==='nova'){const [key,val]=JSON.parse(arg);if(Object.prototype.hasOwnProperty.call(novaPrefs,key)){novaPrefs[key]=val;put('nova-ui',novaPrefs);applyNova();sync()}return}
  if(cmd==='route'){route=arg;if(arg==='Inicio'||arg==='Coleccion:suggested'){openView('home');if(window.hbConnected!==false)recommend()}return}
- if(cmd==='returnLegacy'){shared=false;legacy();openView('home');refreshIntro();return}
+ if(cmd==='returnLegacy'){
+   shared=false;comicPlayer9=false;legacy();
+   if(current)for(const id of ['cover','miniCover','immersiveArt','lyArt'])art($(id),current);
+   openView('home');refreshIntro();return
+ }
  if(cmd==='skin'){const modern=['flow','ahorro','classic'].includes(arg);
  if(!skins7.includes(arg))return;
- shared=false;novaPrefs.skin=arg;novaPrefs.playerSkin='';put('nova-ui',novaPrefs);applyNova();
+ shared=false;comicPlayer9=false;novaPrefs.skin=arg;novaPrefs.playerSkin='';put('nova-ui',novaPrefs);applyNova();
  window.selectC2(modern?'ahorro':arg);
  if(modern){showNative('Inicio')}else{scope=null;scopeWatcher.disconnect();root.classList.remove('hbAhorroScope','hbAhorroPage','hbAccountScope');legacy();refreshIntro();if(current)for(const id of ['cover','miniCover','immersiveArt','lyArt'])art($(id),current);openView('home')}return}
  if(cmd==='preload'){$('preloadOption').checked=arg==='true';$('preloadOption').dispatchEvent(new Event('change'));sync();return}
@@ -246,6 +269,7 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='seek')N.seek(Math.max(0,Number(arg)||0));
  if(cmd==='play'){
    if(!current)return;
+   if(arg==='pause'){N.control9('pause');return}
    if(audioFailed||restored){const resume=restored?position:0;start(current);resumeAt=resume;return}
    N.control9(arg||'');return
  }
@@ -270,7 +294,13 @@ const receive=window.receive;window.receive=(ev,data)=>{
    if(ev==='lyrics:flow6-'+flowToken)N.flowLines?.(JSON.stringify({...flowInfo,raw:String(data||'').slice(0,75000)}));
    return
  }
- if(ev==='audioError'){lastPlaying=false}
+ if(ev==='audioError'){
+   lastPlaying=false;
+   if(current&&savedOffline[current.url]?.localUrl&&/archivo local|audio local/i.test(String(data))&&window.hbConnected!==false){
+     delete savedOffline[current.url];const failed=current;
+     setTimeout(()=>{if(current===failed)start(failed)},0);return
+   }
+ }
  if(ev==='perfBackup'){N?.notice4?.(String(data));return}
  if(ev==='novaImport'){try{novaRestore(data);N?.notice4?.('Favoritos y listas combinados')}catch{N?.notice4?.('No se pudo importar la copia')}return}
  if(ev==='novaQueued'){dlTracks.set(data.url,data);downloadBusy.add(data.url);return}
