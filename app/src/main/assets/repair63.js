@@ -28,7 +28,7 @@ function draw(){drawFrame=0;if(window.hbUiDormant?.())return;const list=[...acti
  if(!meter)return;
  paint(meter,saved?null:job);
  const caption=button.querySelector('.novaCaption');
- if(caption)caption.textContent=saved?'Descargada':job?'':'Descargar';
+ if(caption)caption.textContent=saved?'Descargada':!job?'Descarga':job.state==='paused'?'Pausa':job.state==='queued'?'En cola':job.total>0?meter.firstElementChild.textContent:'Descargando';
  button.classList.toggle('meterOn',!meter.hidden);
  button.setAttribute('aria-label',saved?'Descargada':meter.hidden?'Descargar':meter.getAttribute('aria-label'));
  button.onclick=job?goDownloads:()=>$('downloadAction').click();

@@ -50,10 +50,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await page.addStyleTag({content:read('deck79.css')});
  await page.addScriptTag({content:`const $=id=>document.getElementById(id),current={url:'one'},active=new Map(),view='now',homeWrap={},homeRing=document.createElement('button'),playerRing={},goDownloads=()=>{};homeRing.innerHTML='<span></span>';let drawFrame=0,savedSong=false;function availableOffline(){return savedSong}
  ${repair.slice(repair.indexOf('function paint('),repair.indexOf('function schedule()',repair.indexOf('function paint(')))}
- window.check=(theme,pct,state)=>{document.documentElement.className=theme;savedSong=state==='done';active.set('one',{state,total:100,bytes:pct});draw();return $('novaDownload').querySelector(savedSong?'.novaCaption':'.novaMeter').innerText}`});
+ window.check=(theme,pct,state)=>{document.documentElement.className=theme;savedSong=state==='done';active.set('one',{state,total:100,bytes:pct});draw();return $('novaDownload').querySelector('.novaCaption').innerText}`});
  for(const theme of ['','cx','deck79']){
    assert.equal(await page.evaluate(t=>check(t,47,'running'),theme),'47%');
-   assert.equal(await page.evaluate(t=>check(t,47,'paused'),theme),'Ⅱ');
+   assert.equal(await page.evaluate(t=>check(t,47,'paused'),theme),'Pausa');
    assert.equal(await page.evaluate(t=>check(t,100,'done'),theme),'Descargada');
  }
  console.log('Nova controls, tap, long press and rotation OK');

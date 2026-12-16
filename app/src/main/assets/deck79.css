@@ -167,3 +167,12 @@ html.hbAhorroIntro85 body{background:#101512!important}html.hbAhorroIntro85[data
 @keyframes novaPulse{to{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#novaDownload .novaMeter{animation:none!important}}
 #now #hbPlayerTools79 #novaDownload .novaCaption{font-size:clamp(9px,2.65vw,12px);letter-spacing:-.25px;text-transform:none} #novaDownload .novaCaption:empty{display:none}
+
+#now #hbPlayerTools79 button{flex-direction:column;gap:5px!important;padding:9px 2px!important;min-height:62px;font-size:12px}
+#now #hbPlayerTools79 #novaDownload.meterOn{gap:5px!important}
+#now #hbPlayerTools79 #novaDownload .novaMeter{width:24px;height:24px;order:-1;position:relative}
+#now #hbPlayerTools79 #novaDownload .novaMeter>span{width:18px;height:18px;background:var(--card,var(--bg));font-size:0}
+#now #hbPlayerTools79 #novaDownload.meterOn .novaCaption{font-size:11px!important}
+#now #hbPlayerTools79 #novaDownload .novaMeter.hbUnknown63{animation:spinNova5 1s linear infinite}
+@keyframes spinNova5{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#now #hbPlayerTools79 #novaDownload .novaMeter.hbUnknown63{animation:none!important}}

@@ -46,6 +46,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    return interrupted;
  });
  assert.equal(switches,0);assert.deepEqual(errors,[]);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.reload();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('nova-ui')).intro),false);
+ assert.equal(await page.locator('#hbIntro').count(),0);
+ await page.evaluate(()=>hbp('nova',JSON.stringify(['intro',true])));
+ await page.reload();
+ await page.waitForTimeout(1100);
+ assert.equal(await page.locator('#hbIntro').count(),1);
+ await page.locator('#hbIntro').tap();
+ assert.equal(await page.locator('#hbIntro').count(),0);
+ assert.deepEqual(errors,[]);
  console.log('Nova 5 full WebView shell, audio options and backup merge OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

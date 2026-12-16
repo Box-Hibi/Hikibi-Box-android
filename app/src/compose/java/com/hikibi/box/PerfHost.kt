@@ -674,7 +674,7 @@ open class PerfHost: ComponentActivity() {
     @Composable private fun PlayerHead(){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
             KeyButton("grab","Minimizar"){backPerf()}
-            Tag("NOVA  /  AHORA")
+            Tag((names5[style5]?:"Nova").uppercase()+"  /  AHORA")
             KeyButton("more","Más opciones"){menuOpen=true}
         }
     }
@@ -708,7 +708,7 @@ open class PerfHost: ComponentActivity() {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                 listOf(Triple("Letras","lyrics","lyricsHint"),Triple("Video","video","fullAction"),Triple("Descarga","download","downloadAction")).forEach{(label,icon,action)->
                     Column(Modifier.weight(1f).card(panel,7).clickable{if(action=="downloadAction"&&t.optBoolean("saved"))removeId=t.optString("id") else send(action)}.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-                        if(action=="downloadAction"){val job=list("jobs").firstOrNull{it.optString("id")==t.optString("id")};if(job!=null&&job.optString("state") in listOf("running","queued","paused")){ProgressRing(job);Label(if(job.optString("state")=="paused")"Pausa" else if(job.optLong("total")>0)"%d%%".format((100*job.optLong("bytes")/job.optLong("total")).coerceIn(0L,100L)) else "En cola",11,accent)}else{Glyph(if(t.optBoolean("saved"))"download" else icon,if(t.optBoolean("saved"))accent else ink,21);Label(if(t.optBoolean("saved"))"Descargada" else label,11,dim)}}else{Glyph(icon,ink,21);Label(label,12,dim)}
+                        if(action=="downloadAction"){val job=list("jobs").firstOrNull{it.optString("id")==t.optString("id")};if(!t.optBoolean("saved")&&job!=null&&job.optString("state") in listOf("running","queued","paused")){ProgressRing(job);Label(if(job.optString("state")=="paused")"Pausa" else if(job.optString("state")=="queued")"En cola" else if(job.optLong("total")>0)"%d%%".format((100*job.optLong("bytes")/job.optLong("total")).coerceIn(0L,100L)) else "Descargando",11,accent)}else{Glyph(if(t.optBoolean("saved"))"download" else icon,if(t.optBoolean("saved"))accent else ink,21);Label(if(t.optBoolean("saved"))"Descargada" else label,11,dim)}}else{Glyph(icon,ink,21);Label(label,12,dim)}
                     }
                 }
             }
