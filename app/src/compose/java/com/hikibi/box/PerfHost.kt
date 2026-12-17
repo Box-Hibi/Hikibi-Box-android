@@ -1679,7 +1679,7 @@ open class PerfHost: ComponentActivity() {
         val state=job.optString("state");val total=job.optLong("total",-1)
         Row(Modifier.fillMaxWidth().card(panel).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
             if(state=="failed")Glyph("download",dim,24) else ProgressRing(job)
-            Column(Modifier.weight(1f)){Label(job.optString("title"),14,translate=false);Label(when(state){"paused"->"En pausa";"failed"->"Error";"queued"->"En cola";else->if(total>0)"Descargando · "+(job.optLong("bytes")*100/total).coerceIn(0,100).toString()+"%" else "Descargando"},12,dim);if(state=="running"&&job.optString("rate").isNotEmpty())Label(job.optString("rate"),11,accent,2)}
+            Column(Modifier.weight(1f)){Label(job.optString("title"),14,translate=false);Label(when(state){"paused"->"En pausa";"failed"->"Error";"queued"->"En cola";else->if(total<0&&job.optString("rate").startsWith("Preparando"))"Preparando" else if(total>0)"Descargando · "+(job.optLong("bytes")*100/total).coerceIn(0,100).toString()+"%" else "Descargando"},12,dim);if(state in listOf("running","failed")&&job.optString("rate").isNotEmpty()&&!job.optString("rate").startsWith("Preparando"))Label(job.optString("rate"),11,accent,2)}
             if(state=="failed")KeyButton("download","Reintentar"){send("retryDownload",job.optString("id"))}
             if(state in listOf("queued","running","paused"))KeyButton(if(state=="paused")"play" else "pause",if(state=="paused")"Reanudar" else "Pausar"){send(if(state=="paused")"resumeDownload" else "pauseDownload",job.optString("id"))}
         }
@@ -1733,13 +1733,14 @@ open class PerfHost: ComponentActivity() {
             }
         }.filter{it.second.isNotBlank()}.sortedBy{it.first}.toList()
     }
+    open fun overlayPlay12(){send("play","toggle")}
     fun tick6(background:Boolean,ms:Int,playing:Boolean,art:Bitmap?){
         if(background&&!floatOn)return
         val n=times6.binarySearchBy(ms){it.first}.let{if(it<0)-it-2 else it}
         val current=times6.getOrNull(n)?.second.orEmpty()
         if(!background){line6=current;return}
         if(!bubbleActive6()||(!playing&&floating?.visible!=true))return
-        val bubble=floating?:FloatingLyrics(this){cmd->if(cmd=="disableOverlay")enable6(false) else if(cmd=="play")webLayer.evaluateJavascript("window.hbp(\"play\",\"toggle\")",null) else send(cmd)}.also{floating=it}
+        val bubble=floating?:FloatingLyrics(this){cmd->if(cmd=="disableOverlay")enable6(false) else if(cmd=="play")overlayPlay12() else send(cmd)}.also{floating=it}
         bubble.show(current.ifEmpty{title6},times6.getOrNull(n+1)?.second?:artist6,playing,art)
     }
     @Composable private fun Details6(){

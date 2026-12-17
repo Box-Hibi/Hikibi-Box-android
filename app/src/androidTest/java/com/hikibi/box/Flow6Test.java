@@ -61,6 +61,29 @@ public class Flow6Test {
     ins.runOnMainSync(()->{if(a.player!=null&&a.player.isPlaying()&&a.player.getCurrentPosition()>paused+120)resumed.set(true);});
    }
    assertTrue("Resume "+id,resumed.get());
+   int temporary=android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT;
+   int gain=android.media.AudioManager.AUDIOFOCUS_GAIN;
+   ins.runOnMainSync(()->{
+     a.focusListener.onAudioFocusChange(temporary);a.focusListener.onAudioFocusChange(temporary);
+     assertTrue("Resume intent survives repeated loss",a.resumeFocus);assertFalse(a.wantsPlay);
+     a.focusListener.onAudioFocusChange(gain);assertTrue(a.wantsPlay);
+     a.focusListener.onAudioFocusChange(temporary);
+     a.novaBridge.control9("pause");
+   });
+   ins.waitForIdleSync();
+   ins.runOnMainSync(()->{
+     a.focusListener.onAudioFocusChange(gain);assertFalse("Respect manual pause",a.wantsPlay);
+     a.overlayPlay12();
+   });
+   Thread.sleep(400);
+   ins.runOnMainSync(()->{
+     assertTrue("Native floating resume",a.wantsPlay);assertTrue(a.player.isPlaying());
+     a.focusListener.onAudioFocusChange(android.media.AudioManager.AUDIOFOCUS_LOSS);
+     a.focusListener.onAudioFocusChange(gain);
+     assertFalse("No restart after permanent loss",a.wantsPlay);
+   });
+   assertTrue(DlpAudio.restricted(new Exception("HTTP Error 403")));
+   assertFalse(DlpAudio.restricted(new Exception("Temporary network error")));
    assertEquals("\"ok\"",js(ins,a,"window.hbp('play','pause')"));
 
  }
