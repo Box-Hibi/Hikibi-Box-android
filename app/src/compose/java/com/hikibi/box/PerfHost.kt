@@ -151,22 +151,6 @@ open class PerfHost: ComponentActivity() {
     private var artTone by mutableStateOf(Color(0xFF00F5BC))
     private fun option(key:String,v:Any){send("nova",JSONArray().put(key).put(v).toString())}
     open fun spectrum10(enabled:Boolean):FloatArray=FloatArray(0)
-    @Composable private fun Bands10(){
-        var levels by remember{mutableStateOf(FloatArray(0))}
-        LaunchedEffect(running,composeShown,editorOpen){
-            try{
-                if(running&&composeShown&&!editorOpen)while(true){levels=spectrum10(true);kotlinx.coroutines.delay(55)}
-            }finally{spectrum10(false);levels=FloatArray(0)}
-        }
-        Canvas(Modifier.fillMaxWidth().height(40.dp)){
-            val dx=size.width/32f
-            for(i in 0..31){
-                val v=levels.getOrNull(i/2)?:0f
-                val y=size.height*(.90f-.23f*(i/31f)*(i/31f))
-                drawLine(Color.White.copy(.7f),Offset(dx*(i+.5f),y),Offset(dx*(i+.5f),y-3.dp.toPx()-size.height*.55f*v),3.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round)
-            }
-        }
-    }
     open fun wave4():FloatArray=FloatArray(0)
     override fun onTrimMemory(level:Int){
         super.onTrimMemory(level)
@@ -873,7 +857,7 @@ open class PerfHost: ComponentActivity() {
         var picked by remember{mutableStateOf<JSONObject?>(null)}
         val sort=nova.optInt("sort12").coerceIn(0,2)
         val sortNames=listOf("Más recientes","Nombre","Más canciones")
-        val lists=list("lists").filter{it.optString("id")!="fav"&&it.optString("name").contains(term,true)}
+        val lists=list("lists").filter{(it.optString("id")!="fav"||it.optBoolean("pinned"))&&it.optString("name").contains(term,true)}
         val pinned=lists.filter{it.optBoolean("pinned")}
         val normal=lists.filterNot{it.optBoolean("pinned")}
         val ordered=when(sort){1->normal.sortedBy{fold12(it.optString("name"))};2->normal.sortedByDescending{it.optInt("count")};else->normal.asReversed()}
@@ -920,7 +904,7 @@ open class PerfHost: ComponentActivity() {
                 }
                 if(term.isNotBlank()){
                     val matches=(list("all12")+list("history")).distinctBy{it.optString("id")}.filter{(it.optString("title")+" "+it.optString("artist")).contains(term,true)}
-                    val ids=remember(model){list("all12").map{it.optString("id")}.toSet()}
+                    val ids=list("all12").map{it.optString("id")}.toSet()
                     item{Heading(if(matches.isEmpty()&&lists.isEmpty())"Sin coincidencias" else if(matches.isEmpty())"" else "Canciones")}
                     items(matches){t->Song(t,if(t.optString("id") in ids)"all12" else "history")}
                 }
@@ -1238,7 +1222,6 @@ open class PerfHost: ComponentActivity() {
                     Box(Modifier.weight(1f)){Type12(line6.ifBlank{"♪"},14,ink)}
                 }
             }
-            if(nova.optBoolean("bands12")&&!editorOpen)Bands10()
             Seek()
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
                 val loop=model.optInt("repeat")
@@ -1299,8 +1282,7 @@ open class PerfHost: ComponentActivity() {
                     }
                 }
             }else{
-                val stageHeight=(maxHeight-(if(compact)390.dp else 448.dp)-
-                    (if(nova.optBoolean("bands12"))50.dp else 0.dp)).coerceIn(175.dp,maxOf(180.dp,maxWidth*1.2f))
+                val stageHeight=(maxHeight-(if(compact)390.dp else 448.dp)).coerceIn(175.dp,maxOf(180.dp,maxWidth*1.2f))
                 Column(Modifier.align(Alignment.Center).widthIn(max=584.dp).fillMaxWidth().heightIn(min=maxHeight).verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 10.dp,Alignment.CenterVertically)){
                     head()
@@ -1450,8 +1432,8 @@ open class PerfHost: ComponentActivity() {
             Heading("Reproductor")
             if(!playerOnly)Setting("Estilos",styles12[nova.optInt("style12").coerceIn(0,styles12.lastIndex)]+" · Tipografía y animaciones","brand"){openStudio()}
             Toggle("Disco de vinilo","Junto a la portada",nova.optBoolean("disc12",true)){option("disc12",it)}
-            Toggle("Línea sincronizada","Mostrar la letra actual",nova.optBoolean("inline6",true)){option("inline6",it)}
-            Toggle("Espectro","Visualización de frecuencias",nova.optBoolean("bands12")){option("bands12",it)}
+            Toggle("Verso sincronizado","Mostrar la letra actual",nova.optBoolean("inline6",true)){option("inline6",it)}
+            OrbitSettings122()
             FloatingOptions12()
             if(nova.optBoolean("showMini12",true))Toggle("Minirreproductor compacto","Reducir su altura",nova.optBoolean("mini12")){option("mini12",it)}
             AudioSlider("Bordes de portada",nova.optInt("corner8",24).toFloat(),0f..60f,{it.toInt().toString()}){option("corner8",it.roundToInt())}
@@ -1635,7 +1617,7 @@ open class PerfHost: ComponentActivity() {
                 "Apariencia"-> item{Customization()}
                 "Escucha"->{
                     item{Toggle("Precarga inteligente","Preparar próximas canciones",model.optBoolean("preload",true)){send("preload",it.toString())}}
-                    item{Toggle("Onda de audio","Se activa en la próxima canción",nova.optBoolean("wave")){option("wave",it)}}
+                    item{OrbitSettings122()}
                     item{Setting("Temporizador","Programar la pausa","timer"){auxiliary("Temporizador")}}
                     item{Setting("Transiciones","Fundido y reproducción continua","audio"){auxiliary("Audio");lab7="Transición"}}
                     item{Setting("Restablecer sonido","Desactivar efectos y recuperar el volumen original","audio"){audioChange("reset",true);showNotice11("Sonido restablecido")}}
@@ -2036,7 +2018,7 @@ open class PerfHost: ComponentActivity() {
         }
     }
     @OptIn(ExperimentalMaterial3Api::class)
-    private val styles12=listOf("HiKibi","Tocadiscos","Portada","Órbita","Inmersivo","Reloj","Tiempo","Video")
+    private val styles12=listOf("HiKibi","Tocadiscos","Portada","Órbita","Inmersivo","Reloj","Tiempo","Video","Obsidiana")
     private val titleSize get()=nova.optInt("font8",25).coerceIn(17,36)
     private val speed12 get()=nova.optInt("speed12",1).coerceIn(0,2)
     private val spinMillis get()=when(speed12){0->24000;2->6600;else->13000}
@@ -2206,9 +2188,8 @@ open class PerfHost: ComponentActivity() {
                             }
                             if(style in 1..4||style==7)Toggle("Mandos verticales","Controles a la derecha",nova.optBoolean("rail"+style+"x12",style==1||style==3)){change12("rail"+style+"x12",it)}
                             Toggle("Reproductor flotante","Barra dentro de HiKibi",nova.optBoolean("showMini12",true)){change12("showMini12",it)}
-                            Toggle("Línea sincronizada","",nova.optBoolean("inline6",true)){change12("inline6",it)}
-                            Toggle("Forma de onda","En la barra de progreso",nova.optBoolean("wave")){change12("wave",it)}
-                            Toggle("Espectro","Frecuencias durante la reproducción",nova.optBoolean("bands12")){change12("bands12",it)}
+                            Toggle("Verso sincronizado","",nova.optBoolean("inline6",true)){change12("inline6",it)}
+                            if(style==3)OrbitSettings122(true)
                             Toggle("Vibración","",nova.optBoolean("haptic",true)){change12("haptic",it)}
                         }
                     }
@@ -2289,7 +2270,7 @@ open class PerfHost: ComponentActivity() {
             if(tuning12&&preview&&active&&motion)replay++
         }
         Box(Modifier.fillMaxSize().then(if(preview)Modifier else Modifier.hold12()),contentAlignment=Alignment.Center){
-            Backdrop12(t)
+            if(style==8)Box(Modifier.fillMaxSize().background(Color.Black)) else Backdrop12(t)
             AnimatedContent(targetState=t to replay,contentKey={it.first.optString("id") to it.second},
                 transitionSpec={
                     val entry=when(effect){
@@ -2304,7 +2285,7 @@ open class PerfHost: ComponentActivity() {
                 val rotation=remember{Animatable(if(effect==3&&motion&&(iteration>0||!preview)) -8f else 0f)}
                 LaunchedEffect(rotation){rotation.animateTo(0f,tween(duration))}
                 Box(Modifier.fillMaxSize().graphicsLayer{rotationZ=rotation.value}){
-                    if(style==0)Original12(track) else Immersive12(track,style,active)
+                    when(style){0->Original12(track);8->Obsidian122(track);else->Immersive12(track,style,active)}
                 }
             }
             if(!preview)Pulse12()
@@ -2404,6 +2385,177 @@ open class PerfHost: ComponentActivity() {
             Type12(if(sync)line6 else if(next!=null)"Después · "+next.optString("title") else "Ver letras",14,ink,light=true)
         }
     }
+    @Composable private fun OrbitSettings122(studio:Boolean=false){
+        Label("Visualización de Órbita",14,dim)
+        val modes=listOf("Sin efecto","Anillo","Progreso")
+        if(studio)Choices12("orbitMode12",modes,1)
+        else RowBar{modes.forEachIndexed{i,value->Chip(value,nova.optInt("orbitMode12",1)==i){option("orbitMode12",i)}}}
+    }
+
+    // One active spectrum consumer. Only invalidate the drawing node on animation frames.
+    @Composable private fun Orbit122(t:JSONObject,mod:Modifier,active:Boolean,top:Boolean){
+        val ring=nova.optInt("orbitMode12",1)==1
+        val animate=ring&&active&&composeShown&&!editorOpen&&motion&&running&&t.optString("id")==song?.optString("id")
+        val smooth=remember{FloatArray(16)}
+        val frame=remember{mutableIntStateOf(0)}
+        LaunchedEffect(animate){
+            if(!animate){smooth.fill(0f);frame.intValue++;return@LaunchedEffect}
+            var last=0L
+            var next=0L
+            var target=FloatArray(0)
+            try{
+                while(true)withFrameNanos{now->
+                    if(now>=next){target=spectrum10(true);next=now+48_000_000L}
+                    val dt=if(last==0L)16f else ((now-last)/1000000f).coerceAtMost(50f)
+                    last=now
+                    for(i in smooth.indices){
+                        val delta=(target.getOrNull(i)?:0f)-smooth[i]
+                        smooth[i]+=delta*(1f-exp(-dt/(if(delta>0)94f else 285f)))
+                    }
+                    frame.intValue++
+                }
+            }finally{spectrum10(false)}
+        }
+        val color=accent
+        BoxWithConstraints(mod.padding(top=if(top)54.dp else 0.dp),contentAlignment=Alignment.Center){
+            val d=minOf(maxWidth*.96f,maxHeight).coerceAtLeast(0.dp)
+            val scale=if(ring).735f else .90f
+            if(ring)Canvas(Modifier.size(d)){
+                frame.intValue
+                val outer=size.minDimension*.5f
+                val r=outer*scale+4.dp.toPx()
+                val reach=(outer-r-3.dp.toPx()).coerceAtLeast(0f)
+                val count=112
+                for(i in 0 until count){
+                    val angle=(i*2*PI/count-PI/2).toFloat()
+                    val direction=Offset(cos(angle),sin(angle))
+                    val x=abs(i-count/2)*30f/count
+                    val k=x.toInt().coerceIn(0,14)
+                    val level=(smooth[k]+(smooth[k+1]-smooth[k])*(x-k)).coerceIn(0f,1f)
+                    val height=reach*level
+                    drawLine(color.copy(alpha=.36f+.64f*level),center+direction*r,center+direction*(r+.5f+height),
+                        (outer*.019f).coerceAtLeast(1f),cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+            Box(Modifier.size(d*scale).clip(CircleShape).background(Color(0xff131317))
+                .border(1.dp,Color.White.copy(.14f),CircleShape),contentAlignment=Alignment.Center){
+                Glyph("brand",color,70)
+                AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop,true)
+            }
+        }
+    }
+
+    // Store only audio heard in each interval. Seeking forward leaves unheard intervals dotted.
+    @Composable private fun ProgressTrace122(fraction:Float){
+        val values=remember(song?.optString("id")){FloatArray(72)}
+        val frame=remember{mutableIntStateOf(0)}
+        val active=running&&motion&&composeShown&&!editorOpen
+        LaunchedEffect(values,active){
+            if(active)while(true){
+                val idx=(clock.intValue.toFloat()/length.intValue.coerceAtLeast(1)*values.size).toInt().coerceIn(values.indices)
+                val samples=wave4()
+                var avg=0f
+                for(i in (samples.size-5).coerceAtLeast(0) until samples.size)avg+=samples[i].coerceIn(0f,1f)/5f
+                if(avg>values[idx]){values[idx]+=(avg-values[idx])*.32f;frame.intValue++}
+                kotlinx.coroutines.delay(65)
+            }
+        }
+        val tint=accent
+        Canvas(Modifier.fillMaxWidth().height(32.dp)){
+            frame.intValue
+            val step=size.width/values.size
+            val y=size.height-step*.55f
+            val current=(fraction*values.size).toInt().coerceIn(values.indices)
+            values.forEachIndexed{i,v->
+                val played=i<=current
+                val x=(i+.5f)*step
+                val h=if(played)v*(size.height-step) else 0f
+                drawLine(if(played)tint else Color.White.copy(.29f),Offset(x,y),Offset(x,y-h-.25f),
+                    step*.63f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        }
+    }
+
+    @Composable private fun Obsidian122(t:JSONObject){
+        val white=Color.White
+        val cover:@Composable (Modifier)->Unit={mod->
+            Box(mod,contentAlignment=Alignment.Center){
+                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(9.dp)).background(Color(0xFF101012))
+                    .pointerInput(t.optString("id")){
+                        var dx=0f;var dy=0f
+                        detectDragGestures(onDragStart={dx=0f;dy=0f},onDragEnd={
+                            if(abs(dx)>abs(dy)&&abs(dx)>60.dp.toPx())send(if(dx<0)"next" else "prev")
+                            else if(dy< -60.dp.toPx())openVerses() else if(dy>60.dp.toPx())backPerf()
+                        }){change,d->change.consume();dx+=d.x;dy+=d.y}
+                    }.combinedClickable(onClick={openVerses()},onDoubleClick={love12(t,true)},onLongClick={openStudio()}),
+                    contentAlignment=Alignment.Center){
+                    Glyph("brand",white.copy(.50f),78)
+                    AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop,true)
+                }
+            }
+        }
+        val controls:@Composable (Modifier)->Unit={mod->
+            Column(mod,verticalArrangement=Arrangement.spacedBy(10.dp)){
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Type12(t.optString("title"),titleSize,white,2)
+                        Type12(t.optString("artist"),16,white.copy(.68f),1,true,
+                            Modifier.clickable{openArtist12(t)}.padding(vertical=3.dp))
+                    }
+                    Heart12(t)
+                    IconButton(onClick={playlistTarget=Selection("",t);addOpen=true}){
+                        Box(Modifier.size(24.dp).border(1.7.dp,white,CircleShape),contentAlignment=Alignment.Center){
+                            Glyph("add",white,19,"Añadir a playlist")
+                        }
+                    }
+                }
+                Seek(plain=true)
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                    KeyButton("shuffle","Aleatorio",model.optBoolean("shuffle"),40){send("shuffle")}
+                    KeyButton("prev","Anterior",false,48){send("prev")}
+                    Box(Modifier.size(68.dp).clip(CircleShape).background(white).clickable{send("play")},contentAlignment=Alignment.Center){
+                        Glyph(if(running)"pause" else "play",Color.Black,34,if(running)"Pausar" else "Reproducir")
+                    }
+                    KeyButton("next","Siguiente",false,48){send("next")}
+                    KeyButton("repeat","Repetir",model.optInt("repeat")!=0,40){send("repeat")}
+                }
+                Row(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.SpaceBetween){
+                    KeyButton("audio","Audio",false,42){auxiliary("Audio")}
+                    KeyButton("lyrics","Letras",false,42){openVerses()}
+                    val saved=t.optBoolean("saved")||t.optString("id").startsWith("local:")
+                    KeyButton("download",if(saved)"Disponible sin conexión" else "Descargar",saved,42){
+                        if(saved)showNotice11("Disponible sin conexión") else send("downloadAction")
+                    }
+                    KeyButton("timer","Temporizador",false,42){auxiliary("Temporizador")}
+                    KeyButton("queue","Cola",false,42){auxiliary("Cola")}
+                }
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black),contentAlignment=Alignment.Center){
+            val wide=maxWidth>=500.dp&&maxWidth>maxHeight
+            Column(Modifier.widthIn(max=if(wide)1080.dp else 580.dp).fillMaxSize().padding(horizontal=if(maxWidth<365.dp)15.dp else 23.dp)){
+                Row(Modifier.fillMaxWidth().height(56.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                    KeyButton("down","Minimizar"){backPerf()}
+                    Column(Modifier.clickable{openStudio()}.padding(horizontal=12.dp,vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        Tag("REPRODUCIENDO",white.copy(.68f))
+                        Type12("Obsidiana",13,white)
+                    }
+                    KeyButton("more","Opciones de canción"){more(t)}
+                }
+                if(wide){
+                    Row(Modifier.fillMaxWidth().weight(1f).padding(bottom=12.dp),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(28.dp)){
+                        cover(Modifier.weight(1f).fillMaxHeight())
+                        controls(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    }
+                }else{
+                    cover(Modifier.weight(1f).fillMaxWidth().padding(vertical=10.dp))
+                    controls(Modifier.fillMaxWidth().heightIn(max=maxHeight*.62f).verticalScroll(rememberScrollState()).padding(vertical=14.dp))
+                }
+            }
+        }
+    }
+
     @Composable private fun Immersive12(t:JSONObject,style:Int,active:Boolean){
         val portraitRail=nova.optBoolean("rail"+style+"x12",style==1||style==3)
         var hidden by remember{mutableStateOf(false)}
@@ -2428,11 +2580,10 @@ open class PerfHost: ComponentActivity() {
             val visual:@Composable (Modifier)->Unit={mod->
                 when(style){
                     1->Platter12(t,mod,active)
+                    3->Orbit122(t,mod,active,!hidden&&!wide)
                     5,6->Dial12(style==6,mod)
                     else->Box(mod,contentAlignment=Alignment.Center){
-                        val round=style==3
-                        Box(if(round)Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(0,0,88,0))
-                            else Modifier.fillMaxSize()){
+                        Box(Modifier.fillMaxSize()){
                             Glyph("brand",accent,80)
                             AsyncImage(t.optString("image"),null,Modifier.fillMaxSize(),ContentScale.Crop,true)
                         }
@@ -2443,7 +2594,7 @@ open class PerfHost: ComponentActivity() {
                                 Glyph("video",contrast,22);Label("Ver video",15,contrast)
                             }
                         }
-                        if(!round)Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
                             0f to Color.Black.copy(.44f),.29f to Color.Transparent,.56f to Color.Transparent,
                             1f to if(style==4||style==7)dark.copy(.82f) else dark)))
                     }
@@ -2462,8 +2613,7 @@ open class PerfHost: ComponentActivity() {
                         }
                         if(!rail)Heart12(t)
                     }
-                    if(!editorOpen&&nova.optBoolean("bands12"))Bands10()
-                    Seek()
+                    Seek(orbit=style==3)
                     if(!rail)Transport12()
                     if((!wide||height>370.dp)&&!(style==3&&line6.isNotBlank()&&nova.optBoolean("inline6",true)))Snippet12()
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
@@ -2499,7 +2649,7 @@ open class PerfHost: ComponentActivity() {
                 if(style==2&&!hidden)Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(dark,accent.copy(.17f)))))
                 visual(Modifier.fillMaxWidth().height(artHeight).then(hold))
                 if(!hidden){
-                    if(style==2||style==4||style==7||style==3)Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    if(style==2||style==4||style==7)Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0f to Color.Transparent,.40f to Color.Transparent,.72f to dark.copy(.91f),1f to dark)))
                     if(rail){
                         Column(Modifier.align(Alignment.BottomEnd).padding(end=14.dp,bottom=height*.107f),
@@ -2886,25 +3036,19 @@ open class PerfHost: ComponentActivity() {
         }
     }
 
-    @Composable private fun Seek(){
+    @Composable private fun Seek(orbit:Boolean=false,plain:Boolean=false){
         val end=length.intValue.coerceAtLeast(1)
         var pending by remember(song?.optString("id")){mutableFloatStateOf(-1f)}
         val value=if(pending>=0)pending else clock.intValue.toFloat()
         fun time(ms:Int)=(ms/60000).toString()+":"+((ms/1000)%60).toString().padStart(2,'0')
         Column(Modifier.fillMaxWidth()){
-            if(nova.optBoolean("wave")){
-                val samples=wave4();val tint=accent
-                Canvas(Modifier.fillMaxWidth().height(24.dp)){
-                    val step=size.width/samples.size.coerceAtLeast(1)
-                    samples.forEachIndexed{i,v->val x=step*(i+.5f);val h=size.height*.48f*v.coerceIn(.06f,1f)
-                        drawLine(tint,Offset(x,size.height/2-h),Offset(x,size.height/2+h),step*.6f)}
-                }
-            }
+            val trace=orbit&&nova.optInt("orbitMode12",1)==2
+            val fraction=(value/end).coerceIn(0f,1f)
             Slider(value=value.coerceIn(0f,end.toFloat()),onValueChange={pending=it},valueRange=0f..end.toFloat(),
                 modifier=Modifier.fillMaxWidth().height(36.dp),
-                thumb={Box(Modifier.size(if(pending>=0)12.dp else 1.dp).background(if(pending>=0)Color.White else Color.Transparent,CircleShape))},
-                track={Box(Modifier.fillMaxWidth().height(if(pending>=0)8.dp else 5.dp).clip(CircleShape).background(Color.White.copy(.28f))){
-                    Box(Modifier.fillMaxHeight().fillMaxWidth((value/end).coerceIn(0f,1f)).background(accent,CircleShape))
+                thumb={Box(Modifier.size(if(pending>=0)12.dp else if(plain)8.dp else 1.dp).background(if(pending>=0||plain)Color.White else Color.Transparent,CircleShape))},
+                track={if(trace)ProgressTrace122(fraction) else Box(Modifier.fillMaxWidth().height(if(pending>=0)8.dp else if(plain)3.dp else 5.dp).clip(CircleShape).background(Color.White.copy(.28f))){
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(if(plain)Color.White else accent,CircleShape))
                 }},
                 onValueChangeFinished={if(pending>=0)send("seek",pending.toInt().toString());pending=-1f})
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){

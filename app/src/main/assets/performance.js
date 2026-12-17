@@ -4,8 +4,8 @@ const variant=N.edition(), native=variant==='B', root=document.documentElement;
 const palette12={Menta:'#00f5bc',Glaciar:'#16caff',Iris:'#a175ff',Sakura:'#ff419a','Ámbar':'#ff8032',Plata:'#b3caff'};
 const defaults12={
  corner8:24,font8:25,preset7:null,hero6:true,quick6:true,radio6:true,round6:24,inline6:true,intro:true,
- amoled:false,dynamic:false,haptic:true,wave:false,opacity:100,font:'sans-serif',quality:1080,
- motion12:true,hz12:true,accent12:'Menta',glass12:72,compact12:false,disc12:true,bands12:false,mini12:false,showMini12:true,sort12:0,orbitMode12:1,
+ amoled:false,dynamic:false,haptic:true,opacity:100,font:'sans-serif',quality:1080,
+ motion12:true,hz12:true,accent12:'Menta',glass12:72,compact12:false,disc12:true,mini12:false,showMini12:true,sort12:0,orbitMode12:1,
  style12:0,face12:0,weight12:2,italic12:false,transition12:1,speed12:1,back12:0,
  depth12:65,lyricScale12:28,rail1x12:true,rail2x12:false,rail3x12:true,rail4x12:false,rail5x12:false,rail6x12:false,rail7x12:false,heart12:true,align12:0
 };
@@ -253,7 +253,7 @@ window.hbp=(cmd,arg='',from=route)=>{
  if(cmd==='import4'){N?.import4();return}
  if(cmd==='studio12'){
    const patch=JSON.parse(arg);
-   const keys=['orbitMode12','showMini12','style12','face12','weight12','italic12','transition12','speed12','back12','depth12','lyricScale12','rail1x12','rail2x12','rail3x12','rail4x12','rail5x12','rail6x12','rail7x12','heart12','align12','font8','corner8','inline6','disc12','wave','motion12','bands12','accent12','dynamic','glass12','haptic','hz12'];
+   const keys=['orbitMode12','showMini12','style12','face12','weight12','italic12','transition12','speed12','back12','depth12','lyricScale12','rail1x12','rail2x12','rail3x12','rail4x12','rail5x12','rail6x12','rail7x12','heart12','align12','font8','corner8','inline6','disc12','motion12','accent12','dynamic','glass12','haptic','hz12'];
    const wasInline=novaPrefs.inline6;
    mergePrefs12(Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(patch,k)).map(k=>[k,patch[k]])));
    novaPrefs.font=['sans-serif','serif','monospace','cursive','sans-serif-condensed'][novaPrefs.face12]||'sans-serif';
@@ -472,7 +472,7 @@ function profile12(){
    if(ev==='catalog12:'+serial)renderCatalog(data);
    if(ev==='recommend'&&data?.key===artistKey&&view==='artist'&&!mounted){
      rows=unique(data.tracks||[]);random.disabled=play.disabled=!rows.some(t=>canPlay(t));
-     if(rows.length)$('artistStatus').textContent=rows.length===1?'1 canción':rows.length+' canciones'+(rows.length>3?' · Desliza para ver más':'');
+     if(rows.length)$('artistStatus').textContent=rows.length===1?'1 canción':rows.length+' canciones';
    }
  };
 }
@@ -493,12 +493,15 @@ function detail122(){
  const photo=document.createElement('img');photo.className='portrait122';photo.alt='';
  artistIdentity.prepend(photo);
  const update=()=>{
-    const src=portrait.querySelector('img')?.getAttribute('src');
+    const src=portrait.querySelector('img')?.getAttribute('src')||
+       ($('hbArtistBannerFrame76').hidden&&$('artistTracks').querySelector('img')?.getAttribute('src'));
     if(!src){photo.hidden=true;photo.removeAttribute('src');return}
     if(photo.getAttribute('src')!==src){photo.hidden=false;photo.src=src}
  };
  photo.onerror=()=>{photo.hidden=true};
- new MutationObserver(update).observe(portrait,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});update();
+ new MutationObserver(update).observe(portrait,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+ new MutationObserver(update).observe($('artistTracks'),{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+ new MutationObserver(update).observe($('hbArtistBannerFrame76'),{attributes:true,attributeFilter:['hidden']});update();
  let expanded=null;
  function reset(){if(expanded)expanded.close();expanded=null}
  function attach(el,t){

@@ -8,7 +8,27 @@ public class NovaLevelTest {
   if(b.remaining()!=0||o.position()!=8192)throw new AssertionError();
   return o.getShort(8188);
  }
+ static void band(int target){
+  NovaLevel level=new NovaLevel();level.format(44100,2);level.spectrumOn=true;
+  double frequency=80*Math.pow(12000.0/80,target/15.0);
+  ByteBuffer samples=ByteBuffer.allocateDirect(4096).order(ByteOrder.nativeOrder());
+  for(int i=0;i<1024;i++){
+   short value=(short)Math.round(11500*Math.sin(2*Math.PI*frequency*i/44100));
+   samples.putShort(value).putShort(value);
+  }
+  samples.flip();
+  ByteBuffer original=samples.duplicate();
+  ByteBuffer output=ByteBuffer.allocateDirect(4096);
+  level.process(samples,output);
+  if(!original.equals(output.flip()))throw new AssertionError("Spectrum changed audio");
+  float[] values=level.spectrum();int peak=0;
+  for(int i=1;i<values.length;i++)if(values[i]>values[peak])peak=i;
+  if(peak!=target||values[target]<.5f)throw new AssertionError("Frequency "+target+" read as "+peak);
+  float[] wave=level.wave();
+  if(wave[wave.length-1]<=.2f)throw new AssertionError("No peak for timeline");
+ }
  public static void main(String[] args){
+ band(3);band(13);
  NovaLevel l=new NovaLevel();
  ByteBuffer empty=ByteBuffer.allocateDirect(0);l.process(empty,empty);l.limit=true;l.process(empty,empty);l.limit=false;
  if(amplitude(l,22001)!=22001)throw new AssertionError("bypass");

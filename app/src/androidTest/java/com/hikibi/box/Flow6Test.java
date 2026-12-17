@@ -193,13 +193,17 @@ public class Flow6Test {
      assertTrue(a.getWindow().getDecorView().getWidth()>0);
     });
    }
-   for(int i=1;i<=7;i++){
+   for(int i=1;i<=8;i++){
      cfg.put("style12",i).put("accent12",i==1?"Sakura":"Glaciar").put("face12",i==2?1:0);
      String preview=m.put("route","Reproductor").toString();
      ins.runOnMainSync(()->{a.statePerf(preview,true);a.clockPerf(71000,205000,true);});
      Thread.sleep(950);capture(ins,"Estilo-"+i);
      assertFalse(a.isDestroyed());
    }
+   cfg.put("style12",3).put("orbitMode12",2);
+   String trace=m.put("route","Reproductor").toString();
+   ins.runOnMainSync(()->{a.statePerf(trace,true);a.clockPerf(95000,205000,true);});
+   Thread.sleep(650);capture(ins,"Progreso");
    String verses=new JSONObject().put("title","Luz de madrugada").put("raw","[00:55.00]Mira las luces\n[01:01.00]Cruzan la ciudad\n[01:05.00]En la madrugada\n[01:09.00]Vuelve a sonar\n[01:13.00]Nuestra melodía\n[01:19.00]Una vez más\n[01:23.00]Cerca del mar").toString();
    String full=m.put("route","Versos").toString();
    ins.runOnMainSync(()->{a.statePerf(full,true);a.acceptLines6(verses);a.clockPerf(71000,205000,true);a.tick6(false,71000,true,null);});

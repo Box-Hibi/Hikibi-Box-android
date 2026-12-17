@@ -268,3 +268,5 @@ html[data-nova] .track.swipe122>.reveal122:not([hidden]){display:flex;position:a
 html[data-nova] .track.swipe122>.reveal122.right122:not([hidden]){left:auto;right:0;background:#65bbff!important}
 html[data-nova] .swipe122.drag122>*,html[data-nova].still12 .swipe122>*{transition:none!important}
 @media(min-width:680px){html[data-nova] #playlistView #playlistHero,html[data-nova] #artistView .hero:not([style*="url"]){margin-inline:0;border-radius:22px!important}}
+
+html[data-nova] .track.swipe122>.reveal122[hidden]{display:none!important}
