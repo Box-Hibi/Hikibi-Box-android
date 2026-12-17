@@ -112,7 +112,32 @@ assert.deepEqual(queued.one,['local:3','local:4','local:2']);
 assert.deepEqual(queued.one,queued.two);assert.deepEqual(queued.session.queue.slice(2).map(t=>t.url),queued.one);
 assert.deepEqual(queued.three,['local:0','local:1','local:2','local:3','local:4']);
 assert.equal(queued.index,1);assert.equal(queued.id,'local:1');assert.equal(queued.position,35840);assert.equal(queued.plannedNext,-1);
-console.log('Nova 12.1 · editor persistence and queue guard OK');
+console.log('Nova 12.2 · editor persistence and queue guard OK');
+const gesture=await p.evaluate(()=>{
+  hbp('studio12',JSON.stringify({style12:8,orbitMode12:2}));
+  const mode=[window.m.nova.style12,window.m.nova.orbitMode12];
+  const pl=collections.find(v=>v.id==='pin-122');
+  pl.tracks=[{url:'https://youtu.be/01234567890',artist:'Solo',title:'Lluvia'}];
+  hbp('playlist',pl.id,'Biblioteca');
+  const row=document.querySelector('#playlistTracks .track');
+  const reveal=row.querySelector('.reveal122');
+  function touch(type,x){
+   const ev=new Event(type,{bubbles:true,cancelable:true});
+   Object.defineProperty(ev,'touches',{value:type==='touchend'?[]:[{clientX:x,clientY:84}]});
+   row.dispatchEvent(ev);
+  }
+  touch('touchstart',200);touch('touchmove',70);touch('touchend',70);
+  const download=[reveal.hidden,reveal.textContent];
+  touch('touchstart',60);touch('touchmove',315);touch('touchend',315);
+  const enqueue=[reveal.hidden,reveal.textContent];
+  const before=current.url;
+  reveal.click();
+  const ok=current.url===before&&queue.at(-1).url===pl.tracks[0].url;
+  hbBack();
+  return [mode,download,enqueue,ok];
+});
+assert.deepEqual(gesture,[[8,2],[false,'Descargar'],[false,'A la cola'],true]);
+console.log('Nova 12.2 · Obsidiana, Órbita and playlist swipe controls OK');
 await p.evaluate(()=>{
   window.hbp('artistName','HiKibi','Biblioteca');
   receive('recommend',{key:artistKey,tracks:[{url:'local:demo',title:'Estrella',artist:'HiKibi'}]});

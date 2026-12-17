@@ -2550,7 +2550,7 @@ open class PerfHost: ComponentActivity() {
                     }
                 }else{
                     cover(Modifier.weight(1f).fillMaxWidth().padding(vertical=10.dp))
-                    controls(Modifier.fillMaxWidth().heightIn(max=maxHeight*.62f).verticalScroll(rememberScrollState()).padding(vertical=14.dp))
+                    controls(Modifier.fillMaxWidth().heightIn(max=this@BoxWithConstraints.maxHeight*.62f).verticalScroll(rememberScrollState()).padding(vertical=14.dp))
                 }
             }
         }

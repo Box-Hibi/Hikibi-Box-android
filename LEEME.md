@@ -1,6 +1,14 @@
-# HiKibi Box · Nova 12
+# HiKibi Box · Nova 12.2
 
-Edición de prueba para Android 8 o superior. La rama `nova-12-ui` parte del commit `1962822478b67b4eae0ed915927b9cb467c04033` de `nova-lab`. Su identificador es `com.hikibi.box.nova4`. La versión `12.0-nova.1` usa el código 99.
+Edición de prueba para Android 8 o superior. La rama `nova-12-ui` parte del commit `1962822478b67b4eae0ed915927b9cb467c04033` de `nova-lab`. Su identificador es `com.hikibi.box.nova4`. La versión `12.2-nova.1` usa el código 101.
+
+## Novedades de Nova 12.2
+
+- En Biblioteca puedes fijar playlists con una pulsación larga. El filtro de Canciones conserva favoritas, recientes y descargas. En Inicio → Ver todo alterna entre cuadrícula y lista.
+- Busca opciones con la lupa de Ajustes. La barra flotante y la burbuja sobre otras aplicaciones tienen interruptores independientes.
+- En una fila de canción, desliza a la derecha para revelar A la cola o a la izquierda para revelar Descargar. Toca la acción para confirmarla. Usa Biblioteca → Artistas y el botón + del perfil para seguir a un artista. Tocar un crédito múltiple permite elegir a quién abrir.
+- Mantén pulsado el reproductor para elegir Obsidiana o editar Órbita. En Editar → Controles selecciona Anillo, Progreso o Sin efecto. La visualización depende del audio procesado durante la reproducción y de la opción Movimiento. Las letras se configuran por separado.
+- El motor de descarga se prepara en segundo plano. Un rechazo de acceso explícito no provoca reintentos de la cola. Los archivos autorizados también se pueden importar desde Biblioteca → Locales.
 
 ## Uso
 
@@ -8,8 +16,8 @@ Edición de prueba para Android 8 o superior. La rama `nova-12-ui` parte del com
 - En Ajustes → Iconos se conservan los ocho iconos del lanzador. El cambio puede tardar en aparecer en la pantalla de inicio.
 - La portada del reproductor abre la letra al tocarla. Mantenerla pulsada o tocar el nombre de HiKibi abre la personalización. Desliza a los lados para cambiar de canción, hacia arriba para abrir la letra o hacia abajo para minimizar.
 - Toca el minirreproductor para ampliarlo. También admite deslizamientos horizontales y hacia arriba. Mantenerlo pulsado abre las acciones de la canción.
-- En Biblioteca → Importar música se pueden elegir canciones, carpetas o una playlist pública por enlace. En Ajustes → Biblioteca y datos se exportan e importan las copias de listas, favoritas en línea y preferencias. Los archivos locales y las descargas se conservan por separado en el teléfono.
-- Para usar la burbuja, habilita Letras flotantes en Ajustes → Letras y video y concede el permiso de Android. Un toque muestra los controles, dos muestran la letra. Arrastra la burbuja para moverla.
+- En Biblioteca → + → Importar música se pueden elegir canciones, carpetas o una playlist pública por enlace. En Ajustes → Biblioteca y datos se exportan e importan las copias de listas, favoritas en línea y preferencias. Los archivos locales y las descargas se conservan por separado en el teléfono.
+- Para usar la burbuja, habilita Burbuja sobre otras apps en Ajustes y concede el permiso de Android. Un toque muestra los controles, dos muestran la letra. Arrastra la burbuja para moverla.
 - La notificación usa MediaSession. Android decide la composición final en la pantalla bloqueada. La opción Alta frecuencia solicita hasta 120 Hz según los modos compatibles de la pantalla y las decisiones de Android.
 
 ## Arquitectura
