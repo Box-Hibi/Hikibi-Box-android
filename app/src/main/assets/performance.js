@@ -366,6 +366,18 @@ const renderHome84=renderHome;renderHome=function(){if(!mounted)renderHome84()};
 const library84=library;library=function(){if(!mounted)library84()};
 const list84=list;list=function(el,items){if(!mounted||!['results','libraryList','queueTracks','artistTracks','playlistTracks'].includes(el.id))return list84(el,items)};
 const original=start;start=function(t){const r=original(t);publishMeta86();if(mounted)$('now').hidden=true;if(scope?.ready&&scope.detail)finishScope('Reproductor');later();return r};
+// A free-text result can match the title alone. Artist playback must use credits.
+const creditKey122=value=>String(value||'').normalize('NFC').toLowerCase()
+  .replace(/ - topic$/,'').replace(/\s+/g,' ').trim();
+function credited122(track,person){
+ const key=creditKey122(person);
+ return !!key&&credits122(track).some(n=>creditKey122(n)===key);
+}
+function artistRows122(person,results){
+ const localMatches=libraryTracks12().filter(t=>!hidden12.has(t.url));
+ const matches=unique([...localMatches,current,...history,...tracks,...results].filter(t=>t?.url&&credited122(t,person)));
+ return window.hbConnected===false?matches.filter(canPlay):matches;
+}
 // Keep album and video discovery on the current artist page. Track actions use
 // the existing player, search and follow handlers, including offline checks.
 function profile12(){
@@ -400,7 +412,7 @@ function profile12(){
    finishScope('Reproductor');window.hbp('fullAction','','Reproductor');
  };
  let serial=0,artist='',rows=[],cache=new Map();
- const normalized=n=>String(n||'').replace(/ - Topic$/i,'').trim().toLowerCase();
+
  const playFirst=()=>{const first=rows.find(t=>canPlay(t));if(first)pick(first,rows);else N?.notice4?.('No hay canciones disponibles')};
  play.onclick=playFirst;
  const observeName=new IntersectionObserver(([e])=>bar.classList.toggle('pinned12',!e.isIntersecting&&e.boundingClientRect.bottom<62),{rootMargin:'-56px 0px 0px 0px'});
@@ -464,7 +476,13 @@ function profile12(){
    viewEl.querySelector('h2').textContent='Canciones';
    $('artistTracks').scrollLeft=0;
    window.scrollTo(0,0);
-   active.hidden=!current||normalized(current.artist)!==normalized(artist);
+   active.hidden=!current||!credited122(current,artist);
+   // Show matching library items as soon as the page opens, including offline.
+   rows=artistRows122(artist,[]);
+   if(rows.length){
+     list($('artistTracks'),rows);random.disabled=play.disabled=!rows.some(canPlay);
+     $('artistStatus').textContent=rows.length===1?'1 canción':rows.length+' canciones';
+   }else if(window.hbConnected===false)$('artistStatus').textContent='Sin canciones disponibles sin conexión';
    if(!active.hidden){art(videoArt,current);caption.textContent='Ver video · '+current.title}
    if(cache.has(artist))renderCatalog(cache.get(artist));
  };
@@ -586,6 +604,9 @@ const receive=window.receive;window.receive=(ev,data)=>{
  if(ev==='novaQueued'){dlTracks.set(data.url,data);downloadBusy.add(data.url);return}
  if(searchCleared&&['results','searchError'].includes(ev))return;
  if(ev==='downloadProgress'){const old=dlJobs.get(data.url)||{};const t=dlTracks.get(data.url)||[current,...local,...history,...favorites,...tracks,...queue,...collections.flatMap(p=>p.tracks||[])].find(t=>t?.url===data.url);if(t)dlTracks.set(data.url,t);dlJobs.set(data.url,{...old,id:data.url,title:t?.title||old.title||'Canción',artist:t?.artist||old.artist||'',state:data.state,rate:data.rate||"",bytes:data.bytes,total:data.total});if(data.state==='done'){dlJobs.delete(data.url);dlTracks.delete(data.url)}later()}
+ if(ev==='recommend'&&data?.key===artistKey&&view==='artist'&&!mounted){
+    data={...data,tracks:artistRows122($('artistName').textContent,Array.isArray(data.tracks)?data.tracks:[])};
+ }
  receive(ev,data);
  if(ev==="recommend")profileEvent12(ev,data);
  if(['artwork','started','ready','nativeRestore75','offlineIndex'].includes(ev))publishMeta86();

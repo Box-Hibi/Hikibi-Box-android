@@ -140,12 +140,17 @@ assert.deepEqual(gesture,[[8,2],[false,'Descargar'],[false,'A la cola'],true]);
 console.log('Nova 12.2 · Obsidiana, Órbita and playlist swipe controls OK');
 await p.evaluate(()=>{
   window.hbp('artistName','HiKibi','Biblioteca');
-  receive('recommend',{key:artistKey,tracks:[{url:'local:demo',title:'Estrella',artist:'HiKibi'}]});
+  receive('recommend',{key:artistKey,tracks:[
+    {url:'local:demo',title:'Estrella',artist:'Luna feat. HiKibi'},
+    {url:'local:other',title:'HiKibi',artist:'Otra banda'}
+  ]});
   $('artistLoad12').click();
   receive('catalog12:'+(window.catalogToken12-1),{releases:[{title:'Anterior'}]});
 });
 assert.equal(await p.locator('.artistLead12 button').count(),0);
 assert(await p.locator('#artistPlay12').isEnabled());
+const visibleTracks=await p.locator('#artistTracks .track .info b').allTextContents();
+assert(visibleTracks.includes('Estrella')&&!visibleTracks.includes('HiKibi'),JSON.stringify(visibleTracks));
 await p.evaluate(()=>receive('catalog12:'+window.catalogToken12,{
   releases:[{title:'Primavera',date:'2021-11-03',kind:'album'},{title:'Luces',date:'2026-05-04',kind:'single'}],
   related:[{title:'Indigo'}]
