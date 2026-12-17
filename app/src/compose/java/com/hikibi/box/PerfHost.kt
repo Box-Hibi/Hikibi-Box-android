@@ -140,6 +140,7 @@ open class PerfHost: ComponentActivity() {
     private var addOpen by mutableStateOf(false)
     private var newForSong by mutableStateOf(false)
     private var removeId by mutableStateOf<String?>(null)
+    private var heardTrace12 = FloatArray(72)
     private val clock = mutableIntStateOf(0)
     private val length = mutableIntStateOf(0)
     private var running by mutableStateOf(false)
@@ -317,6 +318,7 @@ open class PerfHost: ComponentActivity() {
         if(failed&&(!model.optBoolean("playFailure")||song?.optString("id")!=next.optJSONObject("current")?.optString("id"))){
             showNotice11("No se pudo reproducir "+next.optString("status"))
         }else if(!failed&&retry11){notice11="";retry11=false}
+        if(song?.optString("id")!=next.optJSONObject("current")?.optString("id"))heardTrace12=FloatArray(72)
         rowCache.clear()
         model=next
         if(show) {
@@ -1470,7 +1472,6 @@ open class PerfHost: ComponentActivity() {
         val entries=listOf(
             Pref12("Personalización","Apariencia","display","Apariencia","tema color fondo cristal esquinas animaciones gestos vibración OLED hz frecuencia portada","Oscuro"),
             Pref12("Personalización","Estilo del reproductor","video","studio","fuente letra estilos tipografía movimiento portada tocadiscos órbita progreso espectro obsidiana",styles12[nova.optInt("style12").coerceIn(0,styles12.lastIndex)]),
-            Pref12("Personalización","Icono de la app","grid","Iconos","logo mascota lanzador"),
             Pref12("Reproducción","Audio y ecualizador","audio","Audio","calidad bajos hibi velocidad ganancia efectos transición normalización canales sonido fundido"),
             Pref12("Reproducción","Reproductor flotante","window","mini","barra mini minirreproductor"),
             Pref12("Reproducción","Burbuja sobre otras apps","window","bubble","flotante letras permiso superposición"),
@@ -1480,6 +1481,7 @@ open class PerfHost: ComponentActivity() {
             Pref12("Biblioteca","Descargas","download","downloads","offline sin conexión guardadas"),
             Pref12("Biblioteca","Importar música","folder","Importar","archivos carpetas enlaces playlist local"),
             Pref12("Biblioteca","Biblioteca y datos","library","Biblioteca y datos","almacenamiento caché memoria espacio copia seguridad exportar"),
+            Pref12("Sistema","Icono de la app","grid","Iconos","logo mascota lanzador"),
             Pref12("Sistema","Idioma","settings","Idioma","lenguaje",languageName(model.optString("language","es"))),
             Pref12("Sistema","Notificaciones","bell","bell","novedades avisos"),
             Pref12("Sistema","Preferencias","filter","Preferencias","actualizaciones versión"),
@@ -1499,7 +1501,7 @@ open class PerfHost: ComponentActivity() {
         LaunchedEffect(term){state.scrollToItem(0)}
         LazyColumn(Modifier.fillMaxSize(),state=state,contentPadding=PaddingValues(bottom=20.dp)){
             if(!search)item{
-                Row(Modifier.fillMaxWidth().clickable{go("Perfil y actividad")}.padding(top=7.dp,bottom=20.dp),
+                Row(Modifier.fillMaxWidth().clickable{go("Perfil y actividad")}.padding(top=5.dp,bottom=10.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                     AsyncImage(model.optString("avatar").ifBlank{"file:///android_asset/chibi.png"},"Mi perfil",Modifier.size(60.dp).clip(CircleShape).background(panel),ContentScale.Crop)
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -1512,7 +1514,7 @@ open class PerfHost: ComponentActivity() {
             found.groupBy{it.group}.forEach{(title,items12)->
                 item{
                     HorizontalDivider(Modifier.padding(top=9.dp),color=Color.White.copy(.14f))
-                    Text(title.uppercase(),Modifier.padding(top=18.dp,bottom=10.dp),fontSize=11.sp,color=grey12,letterSpacing=1.7.sp,fontWeight=FontWeight.SemiBold)
+                    Text(title.uppercase(),Modifier.padding(top=14.dp,bottom=5.dp),fontSize=11.sp,color=grey12,letterSpacing=1.7.sp,fontWeight=FontWeight.SemiBold)
                 }
                 items(items12){e->
                     val checked=when(e.target){"mini"->nova.optBoolean("showMini12",true);"bubble"->floatOn;else->null}
@@ -1524,7 +1526,7 @@ open class PerfHost: ComponentActivity() {
                         "bell"->send("bell")
                         else->auxiliary(e.target)
                     }}
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable{act()}.heightIn(min=51.dp).padding(vertical=3.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable{act()}.heightIn(min=48.dp),
                         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                         Glyph(e.symbol,ink,22)
                         Box(Modifier.weight(1f)){Text(translated86(e.label),fontWeight=FontWeight.Medium,fontSize=16.sp,color=ink,maxLines=2,overflow=TextOverflow.Ellipsis)}
@@ -2447,7 +2449,7 @@ open class PerfHost: ComponentActivity() {
 
     // Store only audio heard in each interval. Seeking forward leaves unheard intervals dotted.
     @Composable private fun ProgressTrace122(fraction:Float){
-        val values=remember(song?.optString("id")){FloatArray(72)}
+        val values=heardTrace12
         val frame=remember{mutableIntStateOf(0)}
         val active=running&&motion&&composeShown&&!editorOpen
         LaunchedEffect(values,active){
@@ -2478,6 +2480,7 @@ open class PerfHost: ComponentActivity() {
 
     @Composable private fun Obsidian122(t:JSONObject){
         val white=Color.White
+        val small=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<710
         val cover:@Composable (Modifier)->Unit={mod->
             Box(mod,contentAlignment=Alignment.Center){
                 Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(9.dp)).background(Color(0xFF101012))
@@ -2495,10 +2498,10 @@ open class PerfHost: ComponentActivity() {
             }
         }
         val controls:@Composable (Modifier)->Unit={mod->
-            Column(mod,verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Column(mod,verticalArrangement=Arrangement.spacedBy(if(small)5.dp else 10.dp)){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                        Type12(t.optString("title"),titleSize,white,2)
+                        Type12(t.optString("title"),if(small)minOf(titleSize,21) else titleSize,white,2)
                         Type12(t.optString("artist"),16,white.copy(.68f),1,true,
                             Modifier.clickable{openArtist12(t)}.padding(vertical=3.dp))
                     }
@@ -2523,7 +2526,7 @@ open class PerfHost: ComponentActivity() {
                     KeyButton("audio","Audio",false,42){auxiliary("Audio")}
                     KeyButton("lyrics","Letras",false,42){openVerses()}
                     val saved=t.optBoolean("saved")||t.optString("id").startsWith("local:")
-                    KeyButton("download",if(saved)"Disponible sin conexión" else "Descargar",saved,42){
+                    KeyButton(if(saved)"saved" else "download",if(saved)"Disponible sin conexión" else "Descargar",false,42){
                         if(saved)showNotice11("Disponible sin conexión") else send("downloadAction")
                     }
                     KeyButton("timer","Temporizador",false,42){auxiliary("Temporizador")}
@@ -2534,7 +2537,7 @@ open class PerfHost: ComponentActivity() {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black),contentAlignment=Alignment.Center){
             val wide=maxWidth>=500.dp&&maxWidth>maxHeight
             Column(Modifier.widthIn(max=if(wide)1080.dp else 580.dp).fillMaxSize().padding(horizontal=if(maxWidth<365.dp)15.dp else 23.dp)){
-                Row(Modifier.fillMaxWidth().height(56.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                Row(Modifier.fillMaxWidth().height(if(small)49.dp else 56.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
                     KeyButton("down","Minimizar"){backPerf()}
                     Column(Modifier.clickable{openStudio()}.padding(horizontal=12.dp,vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         Tag("REPRODUCIENDO",white.copy(.68f))
@@ -2550,7 +2553,7 @@ open class PerfHost: ComponentActivity() {
                     }
                 }else{
                     cover(Modifier.weight(1f).fillMaxWidth().padding(vertical=10.dp))
-                    controls(Modifier.fillMaxWidth().heightIn(max=this@BoxWithConstraints.maxHeight*.62f).verticalScroll(rememberScrollState()).padding(vertical=14.dp))
+                    controls(Modifier.fillMaxWidth().heightIn(max=this@BoxWithConstraints.maxHeight*.62f).verticalScroll(rememberScrollState()).padding(vertical=if(small)6.dp else 14.dp))
                 }
             }
         }
@@ -2608,7 +2611,7 @@ open class PerfHost: ComponentActivity() {
                     }
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
-                            Type12(t.optString("title"),if(style==3)19 else titleSize,ink,if(wide)1 else 2)
+                            Type12(t.optString("title"),if(style==3)titleSize.coerceAtMost(21) else titleSize,ink,if(wide)1 else 2)
                             Box(Modifier.clickable{openArtist12(t)}){Type12(t.optString("artist"),16,ink.copy(.83f),light=true)}
                         }
                         if(!rail)Heart12(t)

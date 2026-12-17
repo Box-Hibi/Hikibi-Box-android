@@ -231,14 +231,29 @@ public class Flow6Test {
        }
      }finally{windowSize(ins,"reset");}
    }
+   boolean virtual=android.os.Build.MODEL.contains("sdk")||android.os.Build.HARDWARE.contains("ranchu");
+   try{
+     if(virtual)windowSize(ins,"408x880");
+     for(String dest:new String[]{"Biblioteca","Ajustes","Obsidiana","Orbita"}){
+       cfg.put("style12",dest.equals("Obsidiana")?8:3).put("orbitMode12",1).put("accent12","Glaciar");
+       String snapshot=m.put("route",dest.equals("Biblioteca")||dest.equals("Ajustes")?dest:"Reproductor").toString();
+       ins.runOnMainSync(()->{a.statePerf(snapshot,true);a.clockPerf(71000,205000,true);});
+       Thread.sleep(540);
+       ins.runOnMainSync(()->a.statePerf(snapshot,false));
+       Thread.sleep(720);capture(ins,dest+"-alto");
+     }
+     assertEquals("\"ok\"",js(ins,a,"const field=$('wName');if(field){field.value='Nova';field.dispatchEvent(new Event('input'));$('wGo').click()}"));
+     Thread.sleep(2650);
+     assertEquals("Profile completed","false",js(ins,a,"return !!document.querySelector('.hbWelcome')"));
    assertEquals("\"ok\"",js(ins,a,"window.hbConnected=false;const demo=newList('Medianoche');demo.id='demo122';demo.cover='mix1.png';demo.tracks=['Luz de madrugada','Satélite','Otra dimensión'].map((title,i)=>({title,artist:'HiKibi',url:'local:demo'+i}));hbp('playlist','demo122','Biblioteca');document.querySelectorAll('#playlistTracks img').forEach((el,i)=>el.src='mix'+(1+i)+'.png')"));
-   Thread.sleep(850);capture(ins,"Playlist");
+   Thread.sleep(950);assertEquals("Playlist visible","true",js(ins,a,"return $('playlistHero').getBoundingClientRect().height>0"));capture(ins,"Playlist");
    assertEquals("\"ok\"",js(ins,a,"hbBack()"));
    Thread.sleep(500);
    assertEquals("\"ok\"",js(ins,a,"hbp('artistName','HiKibi','Biblioteca');receive('recommend',{key:artistKey,tracks:collections.find(p=>p.id==='demo122').tracks});const im=document.createElement('img');im.src='mix2.png';$('hbArtistPortrait').replaceChildren(im);document.querySelectorAll('#artistTracks img').forEach((el,i)=>el.src='mix'+(1+i)+'.png')"));
-   Thread.sleep(900);capture(ins,"Artista");
+   Thread.sleep(950);assertEquals("Artist visible","true",js(ins,a,"return $('artistPlay12').getBoundingClientRect().height>0"));capture(ins,"Artista");
    assertEquals("\"ok\"",js(ins,a,"hbBack();window.hbConnected=true"));
    Thread.sleep(450);
+   }finally{if(virtual)windowSize(ins,"reset");}
    verifyAudio(ins,a,false);verifyAudio(ins,a,true);
   }finally{ins.runOnMainSync(a::finish);}
  }
