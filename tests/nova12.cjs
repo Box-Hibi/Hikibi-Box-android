@@ -79,6 +79,19 @@ const catalog=await p.evaluate(()=>{
    return [hidden,window.m.all12.filter(t=>!t.hidden12).map(t=>t.title),local.length,favorites.length,currentId===current?.url,window.m.nova.showMini12];
 });
 assert.deepEqual(catalog,[['Alba'],['Alba','Brisa'],1,2,true,true]);
+const changes=await p.evaluate(()=>{
+  const names=hbCredits122({artist:'A & B feat. C x D - Topic'});
+  const band=hbCredits122({artist:'A & B',artists:['A & B']});
+  current={title:'Current',artist:'Singer',url:'local:now'};queue=[current];index=0;position=19999;
+  const p=newList('Test');p.id='pin-122';p.tracks=[local[0]];
+  hbp('route','Biblioteca');
+  const pinned=()=>window.m.lists.find(x=>x.id===p.id).pinned;
+  const was=pinned();hbp('pin122',p.id);const toggled=was!==pinned();
+  hbp('enqueue122',JSON.stringify(['local','local:a']));
+  hbp('enqueue122',JSON.stringify(['local','local:a']));
+  return [names,band,toggled,current.url,position,queue.map(x=>x.url)];
+});
+assert.deepEqual(changes,[['A','B','C','D'],['A & B'],true,'local:now',19999,['local:now','local:a']]);
 const queued=await p.evaluate(()=>{
   const make=n=>({url:'local:'+n,title:'Demo '+n,artist:'HiKibi',duration:160});
   queue=[make(0),make(1),make(2),make(3),make(4)];

@@ -103,21 +103,25 @@ public class Flow6Test {
    String[] titles={"","", "Otra dimensión", "Satélite", "Días de verano"};
    for(int n=2;n<=4;n++)list.put(new JSONObject().put("title",titles[n]).put("artist","HiKibi").put("liked",n==2).put("id","local:"+n).put("image","file:///android_asset/mix"+n+".png"));
    m.put("upNext",new org.json.JSONArray().put(list.get(1)).put(list.get(2)).put(list.get(3))).put("all12",list).put("history",list).put("suggested",list).put("name","Nova").put("favorites",list).put("downloads",list).put("lists",new org.json.JSONArray().put(new JSONObject().put("id","fav").put("name","Mis favoritas").put("count",4))).put("artists",new org.json.JSONArray().put(new JSONObject().put("name","HiKibi").put("image","file:///android_asset/mix2.png")));
+   String[] playlists={"Medianoche","En bucle","Viaje nocturno","Pausa"};
+   for(int k=0;k<4;k++)m.getJSONArray("lists").put(new JSONObject().put("name",playlists[k]).put("id","list"+k)
+     .put("image","file:///android_asset/mix"+(k+1)+".png").put("count",13+k).put("pinned",k<2));
+   song.put("people",new org.json.JSONArray().put("HiKibi").put("Luna"));
    String lyrics=new JSONObject().put("title","Cielo").put("raw","[00:01.00]Primera\n[00:04.00]Segunda").toString();
    ins.runOnMainSync(()->{a.acceptLines6(lyrics);a.tick6(false,1500,true,null);});
    assertEquals("Primera",a.getLine6());
-   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Importar","Artistas","Coleccion:downloads","Coleccion:all12","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","AjustesLetras","Temporizador","Cola","Reproductor"}){
+   for(String route:new String[]{"Inicio","Buscar","Biblioteca","Importar","Artistas","Coleccion:history","Coleccion:downloads","Coleccion:all12","Ajustes","Iconos","Apariencia","Audio","Ecualizador","Efectos de audio","Transición","AjustesLetras","Temporizador","Cola","Reproductor"}){
     boolean lab=route.equals("Ecualizador")||route.equals("Efectos de audio")||route.equals("Transición");
     if(lab)ins.runOnMainSync(()->a.setLab7(route));
     String json=m.put("route",lab?"Audio":route).toString();
     ins.runOnMainSync(()->{a.statePerf(json,true);a.clockPerf(71000,205000,true);});
     Thread.sleep(route.equals("Inicio")||route.equals("Buscar")?2900:1200);
-    if(route.equals("Coleccion:all12")){
+    if(route.equals("Coleccion:all12")||route.equals("Biblioteca")||route.equals("Artistas")){
      // Inject the synthetic rows after the WebView sends the on-demand library.
      ins.runOnMainSync(()->a.statePerf(json,false));
      Thread.sleep(650);
     }
-    capture(ins,route.replace("Coleccion:downloads","Descargas").replace("Coleccion:all12","Todas"));
+    capture(ins,route.replace("Coleccion:downloads","Descargas").replace("Coleccion:all12","Todas").replace("Coleccion:history","Catalogo"));
     if(route.equals("Coleccion:all12")){
      int w=a.getWindow().getDecorView().getWidth(),h=a.getWindow().getDecorView().getHeight();
      try(var in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand(
@@ -223,6 +227,14 @@ public class Flow6Test {
        }
      }finally{windowSize(ins,"reset");}
    }
+   assertEquals("\"ok\"",js(ins,a,"window.hbConnected=false;const demo=newList('Medianoche');demo.id='demo122';demo.cover='mix1.png';demo.tracks=['Luz de madrugada','Satélite','Otra dimensión'].map((title,i)=>({title,artist:'HiKibi',url:'local:demo'+i}));hbp('playlist','demo122','Biblioteca');document.querySelectorAll('#playlistTracks img').forEach((el,i)=>el.src='mix'+(1+i)+'.png')"));
+   Thread.sleep(850);capture(ins,"Playlist");
+   assertEquals("\"ok\"",js(ins,a,"hbBack()"));
+   Thread.sleep(500);
+   assertEquals("\"ok\"",js(ins,a,"hbp('artistName','HiKibi','Biblioteca');receive('recommend',{key:artistKey,tracks:collections.find(p=>p.id==='demo122').tracks});const im=document.createElement('img');im.src='mix2.png';$('hbArtistPortrait').replaceChildren(im);document.querySelectorAll('#artistTracks img').forEach((el,i)=>el.src='mix'+(1+i)+'.png')"));
+   Thread.sleep(900);capture(ins,"Artista");
+   assertEquals("\"ok\"",js(ins,a,"hbBack();window.hbConnected=true"));
+   Thread.sleep(450);
    verifyAudio(ins,a,false);verifyAudio(ins,a,true);
   }finally{ins.runOnMainSync(a::finish);}
  }

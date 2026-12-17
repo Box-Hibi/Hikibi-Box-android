@@ -26,6 +26,7 @@ object InnerTubeCatalog {
                         put("url", "https://www.youtube.com/watch?v=" + song.id)
                         put("title", song.title)
                         put("artist", song.artists.joinToString(", ") { it.name })
+                        put("artists", JSONArray(song.artists.map { it.name }))
                         put("duration", song.durationSeconds ?: 0)
                         put("image", song.thumbnail.orEmpty())
                     })

@@ -220,3 +220,51 @@ html[data-nova] #artistView .artistClip12:not([hidden]){display:block;position:r
 .artistClip12 span{background:linear-gradient(transparent,#090c15dc);font-size:17px;font-weight:650;padding:17px}
 .catalogSource12{display:block;padding:15px 0 5px}
 @media(max-height:510px){html[data-nova] #artistView #hbArtistHeader77{min-height:150px}}
+
+/* Nova 12.2 • dark cover-to-content transition, shared actions, and tactile track rows. */
+html[data-nova].hbAhorroPage body{background:#09090c!important}
+html[data-nova].hbAhorroPage body>main{padding-top:0!important}
+html[data-nova] :is(#artistView,#playlistView){--acc:#92a4ff;--bg:#09090c;--card:#19191d;--sky:clamp(270px,46vh,500px);font-family:var(--nova-face),sans-serif}
+html[data-nova] #playlistView .playlistNav122,html[data-nova] #artistView .artistBar12{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:6;min-height:62px;margin:0 0 -62px;padding:8px 0}
+html[data-nova] #playlistView .playlistTools{display:flex;flex-wrap:nowrap;align-items:center;gap:3px;margin:0 0 0 auto}
+html[data-nova] #playlistView #playlistBack,html[data-nova] #artistView #artistBack,html[data-nova] #playlistView .playlistTools button{background:#0b0b10aa!important;border:1px solid #ffffff20!important;color:#fff!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;border-radius:50%!important}
+html[data-nova] #playlistView #playlistBack{display:grid;place-items:center;font-size:0!important;gap:0!important}
+html[data-nova] #playlistBack svg{height:21px;width:21px}
+html[data-nova] #playlistView #playlistHero,html[data-nova] #artistView .hero:not([style*="url"]){position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:end;gap:8px;margin:0 -18px 15px;min-height:var(--sky);padding:70px 18px 11px!important;background-color:#09090c!important;background-size:cover!important;background-position:center!important;isolation:isolate;border:none!important;border-radius:0!important;box-shadow:none!important;text-align:center}
+html[data-nova] #playlistView #playlistHero:not([style*="url"]){background:#111116!important}
+html[data-nova] #playlistView #playlistHero #playlistCover{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 37%;z-index:-2;border-radius:0!important;box-shadow:none!important;background:#161822 url(chibi.png) center/cover}
+html[data-nova] #playlistView #playlistHero[style*="url"] #playlistCover{width:84px!important;height:84px!important;position:static!important;z-index:1;border-radius:13px!important}
+html[data-nova] #playlistView #playlistHero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0003,transparent 24%,#09090c88 55%,#09090cf7 88%,#09090c);pointer-events:none}
+html[data-nova] #playlistView #playlistHero>div{max-width:100%}
+html[data-nova] #playlistView #playlistName,html[data-nova] #artistView #hbArtistHeader77 #hbArtistNameRow77 #artistName{text-align:center!important;letter-spacing:-.042em!important;margin:0 auto 5px!important;line-height:1.1!important;font-size:clamp(27px,7.2vw,44px)!important;text-shadow:0 1px 12px #0006}
+html[data-nova] #playlistView .eyebrow{display:none}
+html[data-nova] #playlistView #playlistDesc{margin:5px auto 8px;font-size:14px;max-width:440px}
+html[data-nova] #playlistView #playlistCount{font-size:12px;color:#e1e1ea!important}
+html[data-nova] #artistView .hero:not([style*="url"]){padding:0 0 12px!important;margin-bottom:6px;background:#09090c!important}
+html[data-nova] #artistView #hbArtistHeader77{width:100%;min-height:calc(var(--sky) - 73px);background:linear-gradient(135deg,#232632,#151722);position:relative}
+html[data-nova] #artistView #hbArtistHeader77::after{background:linear-gradient(180deg,#0004,transparent 30%,#09090c55 53%,#09090c 100%)}
+html[data-nova] #artistView #hbArtistNameRow77{flex:1;align-items:center!important;padding:65px 16px 0!important}
+html[data-nova] #artistView #hbArtistHeader77 #hbArtistPortrait{display:none!important}
+html[data-nova] #artistView #hbArtistHeader77 .portrait122:not([hidden]){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;border-radius:0}
+html[data-nova] #artistView #hbArtistHeader77 .portrait122:not([hidden])+#hbArtistBannerFrame76{display:none!important}
+html[data-nova] #artistView #hbArtistSource{font-size:11px;line-height:1.2;opacity:.8}
+html[data-nova] #artistView .hero .artistControls12,html[data-nova] #playlistView .playlistPrimary122{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;width:100%;gap:13px;background:none!important;margin:5px 0 0;padding:0 12px}
+html[data-nova] #artistView .hero .artistControls12 button,html[data-nova] #playlistView .playlistPrimary122 button{width:45px!important;min-width:45px;height:45px!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0!important;padding:0!important;background:#ffffff17!important;color:#fff!important;border:none!important;box-shadow:none!important;border-radius:40px!important}
+html[data-nova] #artistView .hero .artistControls12 #artistPlay12,html[data-nova] #playlistView #playlistHero #playlistPlay{width:clamp(136px,42vw,203px)!important;background:#f9f9fc!important;color:#08080d!important;font-size:15px;font-weight:650}
+html[data-nova] #artistView .hero .artistControls12 #followArtist{font-size:0!important;width:45px!important;padding:0!important;gap:0!important}
+html[data-nova] #artistView .hero .artistControls12 #followArtist::before{content:"+";font:300 27px/1 sans-serif}
+html[data-nova] #artistView .hero .artistControls12 #followArtist[aria-pressed="true"]::before{content:"✓";font-size:21px;color:var(--acc)}
+html[data-nova] :is(.artistControls12,.playlistPrimary122) button svg{width:20px;height:20px;flex:none}
+html[data-nova] #artistView .artistLoad12{background:transparent;border:0;margin:0 auto;padding:13px 0;color:#a4b6ff;font-size:13px}
+html[data-nova] #artistView h2{margin:16px 0 7px}
+html[data-nova] #artistView #artistTracks:not(:empty){display:block;overflow:visible}
+html[data-nova] :is(#playlistView,#artistView) .track{min-width:0;max-width:100%}
+html[data-nova] :is(#playlistView,#artistView) .track .info{flex:1 1 0;min-width:0;overflow:hidden}
+html[data-nova] :is(#playlistView,#artistView) .track .info span{min-width:0}
+html[data-nova] :is(#playlistView,#artistView) .track>img{border-radius:9px!important;width:49px!important;height:49px!important}
+html[data-nova] :is(#playlistView,#artistView) .track.swipe122{position:relative;overflow:hidden;touch-action:pan-y;content-visibility:visible!important}
+.swipe122>:not(.reveal122){translate:var(--drag122,0px) 0;transition:translate .22s cubic-bezier(.2,.9,.2,1)!important}
+html[data-nova] .track.swipe122>.reveal122:not([hidden]){display:flex;position:absolute;top:50%;left:0;translate:0 -50%;align-items:center;justify-content:center;width:105px;min-width:105px;height:48px;padding:0;background:#ac99ff!important;border:none;color:#08090d!important;border-radius:24px;font-size:13px;font-weight:700}
+html[data-nova] .track.swipe122>.reveal122.right122:not([hidden]){left:auto;right:0;background:#65bbff!important}
+html[data-nova] .swipe122.drag122>*,html[data-nova].still12 .swipe122>*{transition:none!important}
+@media(min-width:680px){html[data-nova] #playlistView #playlistHero,html[data-nova] #artistView .hero:not([style*="url"]){margin-inline:0;border-radius:22px!important}}
